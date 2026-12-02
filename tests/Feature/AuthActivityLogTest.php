@@ -508,7 +508,7 @@ class AuthActivityLogTest extends TestCase
 
         $this->actingAs($admin)->post('/users', [
             'name'     => 'Test User Target',
-            'email'    => 'testtarget@example.com',
+            'email'    => 'testtarget@gmail.com',
             'password' => 'password',
             'role'     => 'staf',
             'seksi_id' => $seksi->id,

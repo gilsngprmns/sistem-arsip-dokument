@@ -523,12 +523,12 @@ const closeSirkulasi = () => {
                 <div class="grid grid-cols-1 gap-5">
                     <!-- Tren Sirkulasi -->
                     <div v-reveal class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-                        <div class="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap">
-                            <div class="whitespace-nowrap">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="min-w-0">
                                 <h2 class="text-sm font-bold text-brand-navy">Tren Sirkulasi</h2>
                                 <p class="text-xs text-slate-500">Peminjaman dan pengembalian</p>
                             </div>
-                            <div class="flex items-center gap-3 sm:shrink-0">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap sm:shrink-0">
                                 <div class="flex items-center gap-3 text-xs text-slate-500">
                                     <span class="flex items-center gap-1.5 whitespace-nowrap">
                                         <span class="inline-block h-2 w-2 rounded-full bg-brand-blue"></span>
@@ -539,8 +539,8 @@ const closeSirkulasi = () => {
                                         Dikembalikan
                                     </span>
                                 </div>
-                                <div class="flex shrink-0 items-center gap-1.5">
-                                    <div class="shrink-0" style="min-width: 142px">
+                                <div class="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+                                    <div class="min-w-[120px] sm:min-w-[142px]">
                                         <AppSelect
                                             :model-value="trendUnit"
                                             size="sm"
@@ -552,7 +552,7 @@ const closeSirkulasi = () => {
                                             :on-change="changeTrendUnit"
                                         />
                                     </div>
-                                    <div class="shrink-0" style="min-width: 104px">
+                                    <div class="min-w-[100px] sm:min-w-[104px]">
                                         <AppSelect
                                             :model-value="trendCount"
                                             size="sm"

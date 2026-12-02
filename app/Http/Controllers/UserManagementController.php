@@ -54,10 +54,17 @@ class UserManagementController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['name' => $this->normalizeName($request->input('name', ''))]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => [
+                'required',
+                'string',
+                'min:10',
+                'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*?_-]).{10,}$/',
+            ],
             'role' => ['required', Rule::in(['admin', 'staf'])],
             'seksi_id' => [
                 Rule::requiredIf(fn () => $request->input('role') === 'staf'),
@@ -66,8 +73,37 @@ class UserManagementController extends Controller
             ],
             'is_active' => ['boolean'],
         ], [
-            'seksi_id.required' => 'Seksi wajib diisi untuk role Staf.',
+            'name.required' => 'Nama Lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format Email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar di sistem.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
+            'password.regex' => 'Password minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
+            'role.required' => 'Role wajib dipilih.',
+            'seksi_id.required' => 'Seksi wajib dipilih untuk role Staf.',
         ]);
+
+        if ($this->nameExists(mb_strtolower($validated['name'] ?? ''))) {
+            return back()->withErrors([
+                'name' => 'Nama Lengkap sudah terdaftar di sistem.',
+            ])->onlyInput(['name', 'email', 'password', 'role', 'seksi_id', 'is_active']);
+        }
+
+        // Password tidak boleh memuat bagian dari Nama Lengkap atau bagian depan Email
+        $nameLower = mb_strtolower($validated['name'] ?? '');
+        $emailPrefix = mb_strtolower((explode('@', $validated['email'] ?? '')[0] ?? ''));
+        $passwordPlain = $request->input('password', '');
+        if ($nameLower && str_contains(mb_strtolower($passwordPlain), $nameLower)) {
+            return back()->withErrors([
+                'password' => 'Password tidak boleh memuat bagian dari Nama Lengkap.',
+            ])->onlyInput(['name', 'email', 'password', 'role', 'seksi_id', 'is_active']);
+        }
+        if ($emailPrefix && mb_strlen($emailPrefix) >= 4 && str_contains(mb_strtolower($passwordPlain), $emailPrefix)) {
+            return back()->withErrors([
+                'password' => 'Password tidak boleh memuat bagian depan dari Email.',
+            ])->onlyInput(['name', 'email', 'password', 'role', 'seksi_id', 'is_active']);
+        }
 
         if (($validated['role'] ?? null) === 'admin' && blank($validated['seksi_id'] ?? null)) {
             $validated['seksi_id'] = null;
@@ -81,6 +117,8 @@ class UserManagementController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        $request->merge(['name' => $this->normalizeName($request->input('name', ''))]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
@@ -92,8 +130,19 @@ class UserManagementController extends Controller
             ],
             'is_active' => ['boolean'],
         ], [
-            'seksi_id.required' => 'Seksi wajib diisi untuk role Staf.',
+            'name.required' => 'Nama Lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format Email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar di sistem.',
+            'role.required' => 'Role wajib dipilih.',
+            'seksi_id.required' => 'Seksi wajib dipilih untuk role Staf.',
         ]);
+
+        if ($this->nameExists(mb_strtolower($validated['name'] ?? ''), $user->id)) {
+            return back()->withErrors([
+                'name' => 'Nama Lengkap sudah terdaftar di sistem.',
+            ])->onlyInput(['name', 'email', 'role', 'seksi_id', 'is_active']);
+        }
 
         if (($validated['role'] ?? null) === 'admin' && blank($validated['seksi_id'] ?? null)) {
             $validated['seksi_id'] = null;
@@ -135,8 +184,17 @@ class UserManagementController extends Controller
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
         $validated = $request->validate([
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => [
+                'required',
+                'string',
+                'min:10',
+                'confirmed',
+                'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*?_-]).{10,}$/',
+            ],
         ], [
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
+            'password.regex' => 'Password minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
@@ -212,5 +270,25 @@ class UserManagementController extends Controller
             ->where('is_active', true)
             ->whereKeyNot($user->id)
             ->doesntExist();
+    }
+
+    protected function normalizeName(?string $name): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', $name ?? ''));
+    }
+
+    protected function nameExists(string $lowerName, ?int $ignoreUserId = null): bool
+    {
+        if ($lowerName === '') {
+            return false;
+        }
+
+        $query = User::query()->whereRaw("LOWER(name) = ?", [$lowerName]);
+
+        if ($ignoreUserId !== null) {
+            $query->whereKeyNot($ignoreUserId);
+        }
+
+        return $query->exists();
     }
 }

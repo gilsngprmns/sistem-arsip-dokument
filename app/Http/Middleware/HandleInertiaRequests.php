@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\BackupController;
 use App\Models\DokumenArsip;
 use App\Models\Seksi;
+use App\Services\Backup\BundleBackupService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -78,6 +80,18 @@ class HandleInertiaRequests extends Middleware
                         $user->seksi_id => DokumenArsip::where('seksi_id', $user->seksi_id)->count(),
                     ],
                 ];
+            },
+            // Ikon peringatan sidebar: hanya admin, dan hanya saat cadangan terakhir
+            // belum ada atau terlewat > 7 hari (logika sama persis dengan /backup).
+            'backupStale' => function () use ($request) {
+                $user = $request->user();
+                if ($user === null || $user->role !== 'admin') {
+                    return false;
+                }
+
+                return BackupController::statusCadanganTerakhir(
+                    app(BundleBackupService::class)->listBundles()
+                )['menunggak'];
             },
         ];
     }

@@ -75,6 +75,37 @@ const showResetPassword = ref(false);
 const showPasswordValue = ref(false);
 const showPasswordConfirm = ref(false);
 
+// Password strength indicators (real-time, both create + reset forms)
+const passwordStrength = (pwd) => {
+    if (!pwd) return { level: 0, label: '', color: 'bg-slate-200' };
+    const len = pwd.length;
+    const hasUpper = /[A-Z]/.test(pwd);
+    const hasLower = /[a-z]/.test(pwd);
+    const hasDigit = /\d/.test(pwd);
+    const hasSymbol = /[!@#$%^&*?_\-]/.test(pwd);
+    const score = (len >= 10 ? 1 : 0) + (hasUpper ? 1 : 0) + (hasLower ? 1 : 0) + (hasDigit ? 1 : 0) + (hasSymbol ? 1 : 0);
+    if (score <= 3 || len < 10) return { level: 1, label: 'Rendah', color: 'bg-rose-500' };
+    if (score <= 4) return { level: 2, label: 'Sedang', color: 'bg-amber-500' };
+    return { level: 3, label: 'Tinggi', color: 'bg-emerald-500' };
+};
+
+const createPasswordStrength = computed(() => passwordStrength(createForm.value.password));
+const resetPasswordStrength = computed(() => passwordStrength(resetForm.value.password));
+
+// Error helpers
+const createErrorFor = (field) => {
+    const err = createErrors.value[field];
+    return Array.isArray(err) ? err[0] : err || '';
+};
+const editErrorFor = (field) => {
+    const err = editErrors.value[field];
+    return Array.isArray(err) ? err[0] : err || '';
+};
+const resetErrorFor = (field) => {
+    const err = resetErrors.value[field];
+    return Array.isArray(err) ? err[0] : err || '';
+};
+
 const userRows = computed(() => props.users?.data ?? []);
 const pagination = computed(() => props.users);
 
@@ -300,6 +331,7 @@ const resetFilters = () => {
 const roleLabel = (role) => (role === 'admin' ? 'Admin' : 'Staf');
 
 const inputClass = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700';
+const inputErrorClass = 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20';
 const sectionTitle = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400';
 const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-700';
 </script>
@@ -385,12 +417,22 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                     <h3 :class="sectionTitle">Identitas</h3>
                     <div class="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                         <div>
-                            <label class="mb-1 block text-sm font-medium text-slate-700">Nama lengkap</label>
-                            <input v-model="createForm.name" type="text" :class="inputClass">
+                            <label class="mb-1 block text-sm font-medium text-slate-700">Nama Lengkap</label>
+                            <input
+                                v-model="createForm.name"
+                                type="text"
+                                :class="inputClass + (createErrorFor('name') ? ' ' + inputErrorClass : '')"
+                            >
+                            <p v-if="createErrorFor('name')" class="mt-1.5 text-xs text-rose-600">{{ createErrorFor('name') }}</p>
                         </div>
                         <div>
                             <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
-                            <input v-model="createForm.email" type="email" :class="inputClass">
+                            <input
+                                v-model="createForm.email"
+                                type="email"
+                                :class="inputClass + (createErrorFor('email') ? ' ' + inputErrorClass : '')"
+                            >
+                            <p v-if="createErrorFor('email')" class="mt-1.5 text-xs text-rose-600">{{ createErrorFor('email') }}</p>
                         </div>
                         <div>
                             <label class="mb-1 block text-sm font-medium text-slate-700">Password</label>
@@ -399,7 +441,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                     v-model="createForm.password"
                                     :type="showCreatePassword ? 'text' : 'password'"
                                     autocomplete="new-password"
-                                    :class="`${inputClass} pr-11`"
+                                    :class="inputClass + ' pr-11' + (createErrorFor('password') ? ' ' + inputErrorClass : '')"
                                 >
                                 <button
                                     type="button"
@@ -412,7 +454,23 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                     <AppIcon v-else name="eye-off" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
                                 </button>
                             </div>
-                            <p class="mt-0.5 text-xs text-slate-500">Minimal 8 karakter.</p>
+                            <p v-if="createErrorFor('password')" class="mt-1.5 text-xs text-rose-600">{{ createErrorFor('password') }}</p>
+                            <!-- Password strength indicator -->
+                            <div class="mt-1.5">
+                                <div v-if="createForm.password" class="flex items-center gap-2">
+                                    <div class="flex flex-1 gap-0.5">
+                                        <div class="h-1 flex-1 rounded-full" :class="createPasswordStrength.level >= 1 ? createPasswordStrength.color : 'bg-slate-200'" />
+                                        <div class="h-1 flex-1 rounded-full" :class="createPasswordStrength.level >= 2 ? createPasswordStrength.color : 'bg-slate-200'" />
+                                        <div class="h-1 flex-1 rounded-full" :class="createPasswordStrength.level >= 3 ? createPasswordStrength.color : 'bg-slate-200'" />
+                                    </div>
+                                    <span class="text-xs font-medium" :class="{
+                                        'text-rose-600': createPasswordStrength.level === 1,
+                                        'text-amber-600': createPasswordStrength.level === 2,
+                                        'text-emerald-600': createPasswordStrength.level === 3,
+                                    }">{{ createPasswordStrength.label }}</span>
+                                </div>
+                                <p v-else class="text-xs text-slate-500">Wajib minimal 10 karakter, huruf besar &amp; kecil, angka, serta karakter unik (!@#$...).</p>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -431,6 +489,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                 ]"
                                 :on-change="onCreateRoleChange"
                             />
+                            <p v-if="createErrorFor('role')" class="mt-1.5 text-xs text-rose-600">{{ createErrorFor('role') }}</p>
                         </div>
                         <div>
                             <label class="mb-1 block text-sm font-medium text-slate-700">
@@ -450,7 +509,8 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                     })),
                                 ]"
                             />
-                            <p v-if="createForm.role === 'staf'" class="mt-0.5 text-xs text-slate-500">Wajib untuk role Staf.</p>
+                            <p v-if="createErrorFor('seksi_id')" class="mt-1.5 text-xs text-rose-600">{{ createErrorFor('seksi_id') }}</p>
+                            <p v-if="!createErrorFor('seksi_id') && createForm.role === 'staf'" class="mt-0.5 text-xs text-slate-500">Wajib untuk role Staf.</p>
                         </div>
                         <div>
                             <label class="mb-1 block text-sm font-medium text-slate-700">Status</label>
@@ -467,10 +527,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                 </section>
             </div>
 
-            <div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                <div class="text-xs text-red-600">
-                    <span v-for="(message, key) in createErrors" :key="key" class="mr-3">{{ Array.isArray(message) ? message[0] : message }}</span>
-                </div>
+            <div class="mt-3 flex justify-end border-t border-slate-100 pt-3">
                 <button
                     type="button"
                     class="rounded-xl bg-brand-blue px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
@@ -646,7 +703,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                     class="h-4 w-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue/30"
                                     @change="onHeaderCheckboxChange" />
                             </th>
-                            <th class="px-3 py-3 font-semibold text-center">Nama</th>
+                            <th class="px-3 py-3 font-semibold text-center">Nama Lengkap</th>
                             <th class="px-3 py-3 font-semibold text-center">Email</th>
                             <th class="px-3 py-3 font-semibold text-center">Role</th>
                             <th class="px-3 py-3 font-semibold text-center">Seksi</th>
@@ -743,12 +800,22 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                         <h3 :class="sectionTitle">Identitas</h3>
                         <div class="mt-3 grid gap-4 sm:grid-cols-2">
                             <div class="sm:col-span-2">
-                                <label class="mb-1 block text-sm font-medium text-slate-700">Nama lengkap</label>
-                                <input v-model="editForm.name" type="text" :class="inputClass">
+                                <label class="mb-1 block text-sm font-medium text-slate-700">Nama Lengkap</label>
+                                <input
+                                    v-model="editForm.name"
+                                    type="text"
+                                    :class="inputClass + (editErrorFor('name') ? ' ' + inputErrorClass : '')"
+                                >
+                                <p v-if="editErrorFor('name')" class="mt-1.5 text-xs text-rose-600">{{ editErrorFor('name') }}</p>
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
-                                <input v-model="editForm.email" type="email" :class="inputClass">
+                                <input
+                                    v-model="editForm.email"
+                                    type="email"
+                                    :class="inputClass + (editErrorFor('email') ? ' ' + inputErrorClass : '')"
+                                >
+                                <p v-if="editErrorFor('email')" class="mt-1.5 text-xs text-rose-600">{{ editErrorFor('email') }}</p>
                             </div>
                         </div>
                     </section>
@@ -767,6 +834,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                     ]"
                                     :on-change="onEditRoleChange"
                                 />
+                                <p v-if="editErrorFor('role')" class="mt-1.5 text-xs text-rose-600">{{ editErrorFor('role') }}</p>
                             </div>
                             <div>
                                 <label class="mb-1 block text-sm font-medium text-slate-700">
@@ -786,6 +854,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                         })),
                                     ]"
                                 />
+                                <p v-if="editErrorFor('seksi_id')" class="mt-1.5 text-xs text-rose-600">{{ editErrorFor('seksi_id') }}</p>
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="mb-1 block text-sm font-medium text-slate-700">Status</label>
@@ -809,9 +878,6 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                     </section>
                 </div>
 
-                <div v-if="Object.keys(editErrors).length" class="mt-3 text-xs text-red-600">
-                    <span v-for="(message, key) in editErrors" :key="key" class="mr-3">{{ Array.isArray(message) ? message[0] : message }}</span>
-                </div>
 
                 <div class="mt-6 flex flex-wrap items-center justify-between gap-2">
                     <button
@@ -871,7 +937,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                 v-model="resetForm.password"
                                 :type="showPasswordValue ? 'text' : 'password'"
                                 autocomplete="new-password"
-                                :class="`${inputClass} pr-11`"
+                                :class="inputClass + ' pr-11' + (resetErrorFor('password') ? ' ' + inputErrorClass : '')"
                             >
                             <button
                                 type="button"
@@ -884,7 +950,20 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                 <AppIcon v-else name="eye-off" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
                             </button>
                         </div>
-                        <p class="mt-1 text-xs text-slate-500">Minimal 8 karakter.</p>
+                        <p v-if="resetErrorFor('password')" class="mt-1.5 text-xs text-rose-600">{{ resetErrorFor('password') }}</p>
+                        <div v-if="resetForm.password" class="mt-1.5 flex items-center gap-2">
+                            <div class="flex flex-1 gap-0.5">
+                                <div class="h-1 flex-1 rounded-full" :class="resetPasswordStrength.level >= 1 ? resetPasswordStrength.color : 'bg-slate-200'" />
+                                <div class="h-1 flex-1 rounded-full" :class="resetPasswordStrength.level >= 2 ? resetPasswordStrength.color : 'bg-slate-200'" />
+                                <div class="h-1 flex-1 rounded-full" :class="resetPasswordStrength.level >= 3 ? resetPasswordStrength.color : 'bg-slate-200'" />
+                            </div>
+                            <span class="text-xs font-medium" :class="{
+                                'text-rose-600': resetPasswordStrength.level === 1,
+                                'text-amber-600': resetPasswordStrength.level === 2,
+                                'text-emerald-600': resetPasswordStrength.level === 3,
+                            }">{{ resetPasswordStrength.label }}</span>
+                        </div>
+                        <p v-else class="mt-1 text-xs text-slate-500">Wajib minimal 10 karakter, huruf besar &amp; kecil, angka, serta karakter unik (!@#$...).</p>
                     </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium text-slate-700">Konfirmasi password</label>
@@ -893,7 +972,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                 v-model="resetForm.password_confirmation"
                                 :type="showPasswordConfirm ? 'text' : 'password'"
                                 autocomplete="new-password"
-                                :class="`${inputClass} pr-11`"
+                                :class="inputClass + ' pr-11' + (resetErrorFor('password_confirmation') ? ' ' + inputErrorClass : '')"
                             >
                             <button
                                 type="button"
@@ -906,12 +985,10 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                 <AppIcon v-else name="eye-off" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
                             </button>
                         </div>
+                        <p v-if="resetErrorFor('password_confirmation')" class="mt-1.5 text-xs text-rose-600">{{ resetErrorFor('password_confirmation') }}</p>
                     </div>
                 </div>
 
-                <div v-if="Object.keys(resetErrors).length" class="mt-3 text-xs text-red-600">
-                    <span v-for="(message, key) in resetErrors" :key="key" class="mr-3">{{ Array.isArray(message) ? message[0] : message }}</span>
-                </div>
 
                 <div class="mt-6 flex justify-end gap-2">
                     <button

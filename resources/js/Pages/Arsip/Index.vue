@@ -562,7 +562,8 @@ onUnmounted(() => {
                         @click="exportExcel"
                     >
                         <AppIcon name="excel" :size="16" :stroke-width="1.8" class="h-4 w-4" decorative />
-                        Ekspor Excel
+                        <span class="hidden sm:inline">Ekspor Excel</span>
+                        <span class="sm:hidden">Ekspor</span>
                     </button>
                 </div>
             </div>

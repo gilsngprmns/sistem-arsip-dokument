@@ -14,7 +14,7 @@ export const institution = {
     identityLine:
         'Kelurahan Grogol Selatan · Kecamatan Kebayoran Lama · Kota Administrasi Jakarta Selatan',
     address:
-        'Jl. Rawa Simprug VIII No.1, RT.9/RW.10, Grogol Selatan, Kec. Kebayoran Lama, Jakarta Selatan 12220',
+        'Jl. Kubur Islam No.1 RT.010 RW.010 Kelurahan Grogol Selatan, Kecamatan Kebayoran Lama, 12220',
     officeHours: 'Senin–Jumat, 08.00–16.00 WIB',
     phone: '021 - 7210317',
     email: 'kominfotikjs@jakarta.go.id',
@@ -22,7 +22,7 @@ export const institution = {
     mapsUrl: 'https://maps.app.goo.gl/xTom3WqUEhR7KhC37',
     /** URL iframe embed, lokasi Kantor Lurah Grogol Selatan */
     mapsEmbedUrl:
-        'https://maps.google.com/maps?q=Kantor+Lurah+Grogol+Selatan,+Jl.+Rawa+Simprug+VIII+No.1,+Jakarta+Selatan&z=17&output=embed',
+        'https://maps.google.com/maps?q=Kantor+Lurah+Grogol+Selatan,+Jl.+Kubur+Islam+No.1,+Jakarta+Selatan&z=17&output=embed',
     logoPath: '/images/logo-kelurahan.png',
     adminRole: 'Admin sistem arsip (bagian tata usaha)',
     adminNote:

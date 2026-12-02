@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DokumenArsip;
 use App\Services\Backup\BackupService;
 use App\Services\Backup\BundleBackupService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -31,11 +32,7 @@ class BackupController extends Controller
         $tersimpan = $this->bundles->listBundles($limit);
         $adaLebihLama = count($tersimpan) === $limit;
 
-        // Indeks "cadangan terakhir" - > 7 hari memicu peringatan merah di UI
-        $terbaru = $tersimpan[0]['diambil_pada'] ?? null;
-        $umurHari = $terbaru !== null ? now()->setTime(0, 0, 0)->diff(
-            \Carbon\Carbon::parse($terbaru)->setTime(0, 0, 0)
-        )->days : null;
+        $statusTerakhir = self::statusCadanganTerakhir($tersimpan);
 
         return Inertia::render('Backup/Index', [
             'totalArsip' => DokumenArsip::withTrashed()->count(),
@@ -43,12 +40,31 @@ class BackupController extends Controller
             'daftarBackup' => $tersimpan,
             'limit' => $limit,
             'adaLebihLama' => $adaLebihLama,
-            'cadanganTerakhir' => [
-                'diambil_pada' => $terbaru,
-                'umur_hari' => $umurHari,
-                'menunggak' => $umurHari !== null && $umurHari > 7,
-            ],
+            'cadanganTerakhir' => $statusTerakhir,
         ]);
+    }
+
+    /**
+     * Hitung status "cadangan terakhir" dari daftar bundel terurut terbaru
+     * (hasil BundleBackupService::listBundles). Satu-satunya sumber logika
+     * peringatan > 7 hari: halaman /backup dan prop sidebar admin
+     * (HandleInertiaRequests) memakai fungsi ini agar tidak bisa berbeda.
+     *
+     * @param  list<array{diambil_pada: ?string}>  $tersimpan
+     * @return array{diambil_pada: ?string, umur_hari: ?int, menunggak: bool}
+     */
+    public static function statusCadanganTerakhir(array $tersimpan): array
+    {
+        $terbaru = $tersimpan[0]['diambil_pada'] ?? null;
+        $umurHari = $terbaru !== null ? now()->setTime(0, 0, 0)->diff(
+            Carbon::parse($terbaru)->setTime(0, 0, 0)
+        )->days : null;
+
+        return [
+            'diambil_pada' => $terbaru,
+            'umur_hari' => $umurHari,
+            'menunggak' => $umurHari !== null && $umurHari > BackupService::LAG_HARI,
+        ];
     }
 
     /**

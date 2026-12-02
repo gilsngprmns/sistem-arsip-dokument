@@ -33,8 +33,11 @@ class BackupTest extends TestCase
         parent::setUp();
         $this->admin = User::factory()->create(['role' => 'admin']);
         $this->seksi = Seksi::create(['nama_seksi' => 'Pemerintahan']);
+        // Folder cadangan test di luar storage/backups nyata developer,
+        // agar test tak pernah menyentuh data cadangan produksi.
         $this->tempDir = sys_get_temp_dir().'/backup-test-'.uniqid('', true);
         mkdir($this->tempDir, 0777, true);
+        config(['backup.path' => $this->tempDir]);
     }
 
     protected function tearDown(): void
@@ -211,6 +214,68 @@ class BackupTest extends TestCase
     {
         $staf = User::factory()->create(['role' => 'staf']);
         $this->actingAs($staf)->get('/backup')->assertForbidden();
+    }
+
+    /** Simpan bundel fiktif + sidecar manifest supaya listBundles bisa membacanya. */
+    private function tulisBundel(string $namaFile, string $diambilPada, string $isi = 'TEST'): void
+    {
+        $dir = config('backup.path');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        file_put_contents($dir.'/'.$namaFile, $isi);
+        file_put_contents(
+            $dir.'/'.$namaFile.'.manifest.json',
+            json_encode([
+                'nama_file' => $namaFile,
+                'diambil_pada' => $diambilPada,
+                'rincian_konten' => 'uji',
+                'total_size_bytes' => strlen($isi),
+            ]),
+        );
+    }
+
+    public function test_flag_sidebar_backup_menunjukkan_terlambat_hanya_untuk_admin(): void
+    {
+        $namaLama = 'backup-arsip-'.now()->subDays(8)->format('Ymd-His').'.zip';
+        $this->tulisBundel($namaLama, now()->subDays(8)->toIso8601String());
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertInertia(fn ($page) => $page
+                ->where('backupStale', true)
+                ->component('Dashboard'));
+
+        $staf = User::factory()->create(['role' => 'staf']);
+        $this->actingAs($staf)
+            ->get('/dashboard')
+            ->assertInertia(fn ($page) => $page
+                ->where('backupStale', false)
+                ->component('Dashboard'));
+    }
+
+    public function test_flag_sidebar_backup_tidak_terlambat_bila_cadangan_masih_baru(): void
+    {
+        $namaBaru = 'backup-arsip-'.now()->format('Ymd-His').'.zip';
+        $this->tulisBundel($namaBaru, now()->toIso8601String());
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertInertia(fn ($page) => $page
+                ->where('backupStale', false)
+                ->component('Dashboard'));
+    }
+
+    public function test_flag_sidebar_backup_tidak_terlambat_bila_belum_pernah_cadangan(): void
+    {
+        // Tanpa berkas apa pun di folder cadangan, status menunggak harus
+        // tetap false (logika "belum pernah" != "terlambat").
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertInertia(fn ($page) => $page
+                ->where('backupStale', false)
+                ->component('Dashboard'));
     }
 
     /**

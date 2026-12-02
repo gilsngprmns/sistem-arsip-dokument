@@ -255,6 +255,8 @@ const submit = () => {
 
         <div v-reveal class="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <form class="space-y-4" @submit.prevent="submit">
+                <!-- 1. IDENTITAS & KLASIFIKASI DOKUMEN -->
+
                 <div>
                     <div class="mb-1 flex items-center gap-1.5">
                         <AppIcon name="key" class="h-4 w-4 text-slate-500" />
@@ -271,20 +273,124 @@ const submit = () => {
                 </div>
 
                 <div>
-                    <InputLabel for="status_arsip" value="Status Dokumen" />
+                    <label for="seksi_id" class="block text-sm font-medium text-gray-700">
+                        Seksi Penanggung Jawab <span class="text-red-500">*</span>
+                    </label>
                     <AppSelect
-                        id="status_arsip"
-                        v-model="form.status_arsip"
+                        id="seksi_id"
+                        v-model="form.seksi_id"
                         class="mt-1 block w-full"
-                        label="Status dokumen arsip"
+                        placeholder="Pilih seksi"
+                        label="Seksi penanggung jawab"
+                        required
+                        :options="seksiList.map((seksi) => ({
+                            value: seksi.id,
+                            label: seksi.nama_seksi,
+                            disabled: isSeksiOptionDisabled(seksi.id),
+                        }))"
+                    />
+                    <InputError class="mt-1" :message="form.errors.seksi_id" />
+                </div>
+
+                <!-- Tahap 4: Klasifikasi Dokumen (khusus Seksi Pemerintahan) -->
+                <div v-if="isSeksiPemerintahan" class="rounded-xl border border-violet-200 bg-violet-50/50 p-4">
+                    <div class="mb-1 flex items-center gap-1.5">
+                        <AppIcon name="file-text" class="h-4 w-4 text-violet-600" decorative />
+                        <InputLabel for="jenis_dokumen" value="Klasifikasi Dokumen" />
+                    </div>
+                    <AppSelect
+                        id="jenis_dokumen"
+                        v-model="form.jenis_dokumen"
+                        class="mt-1 block w-full"
+                        label="Klasifikasi dokumen"
                         :options="[
-                            { value: 'tersedia', label: 'Tersedia' },
-                            { value: 'dipinjam', label: 'Dipinjam' },
-                            { value: 'hilang', label: 'Hilang' },
+                            { value: 'umum', label: 'Dokumen Umum' },
+                            { value: 'surat_tanah', label: 'Surat Tanah' },
+                            { value: 'ahli_waris', label: 'Surat Ahli Waris' },
                         ]"
                     />
-                    <InputError class="mt-1" :message="form.errors.status_arsip" />
+                    <p v-if="isDokumenKhusus" class="mt-1.5 text-xs font-medium text-amber-700">
+                        Dokumen khusus: wajib mengunggah file berformat PDF.
+                    </p>
+                    <InputError class="mt-1" :message="form.errors.jenis_dokumen" />
                 </div>
+
+                <!-- Tahap 4: Panel Profiling / Biografi
+                     Double guard: hanya tampil jika seksi Pemerintahan DAN jenis khusus.
+                     Mustahil muncul di seksi non-pemerintahan walau jenis_dokumen tak sempat ter-reset. -->
+                <div v-if="isSeksiPemerintahan && isDokumenKhusus" class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                    <div class="mb-3 flex items-center gap-1.5">
+                        <AppIcon name="key" class="h-4 w-4 text-amber-600" decorative />
+                        <h3 class="text-sm font-bold text-amber-900">Profiling / Biografi &amp; Keterangan Tambahan</h3>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label for="nama_pemilik" class="block text-sm font-medium text-gray-700">
+                                Nama Pemilik / Pewaris <span class="text-red-500">*</span>
+                            </label>
+                            <TextInput
+                                id="nama_pemilik"
+                                v-model="form.nama_pemilik"
+                                class="mt-1 block w-full rounded-xl"
+                                required
+                                placeholder="Nama lengkap pemilik tanah atau pewaris"
+                            />
+                            <InputError class="mt-1" :message="form.errors.nama_pemilik" />
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <InputLabel for="nik_pemilik" value="NIK Pemilik / Pewaris" />
+                                <TextInput
+                                    id="nik_pemilik"
+                                    v-model="form.nik_pemilik"
+                                    type="text"
+                                    inputmode="numeric"
+                                    class="mt-1 block w-full rounded-xl"
+                                    placeholder="16 digit NIK (opsional)"
+                                />
+                                <InputError class="mt-1" :message="form.errors.nik_pemilik" />
+                            </div>
+                            <div>
+                                <InputLabel for="nomor_alas_hak" value="Nomor Alas Hak / Surat" />
+                                <TextInput
+                                    id="nomor_alas_hak"
+                                    v-model="form.nomor_alas_hak"
+                                    class="mt-1 block w-full rounded-xl"
+                                    placeholder="Contoh: Girik No. 123, Sertifikat No. 456/2026"
+                                />
+                                <InputError class="mt-1" :message="form.errors.nomor_alas_hak" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <InputLabel for="alamat_objek" value="Alamat / Lokasi Objek Tanah" />
+                            <textarea
+                                id="alamat_objek"
+                                v-model="form.alamat_objek"
+                                class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm"
+                                rows="2"
+                                placeholder="Alamat lengkap objek tanah atau keterangan domisili (opsional)"
+                            />
+                            <InputError class="mt-1" :message="form.errors.alamat_objek" />
+                        </div>
+
+                        <div>
+                            <InputLabel for="keterangan_profiling" value="Keterangan Tambahan / Riwayat Singkat" />
+                            <textarea
+                                id="keterangan_profiling"
+                                v-model="form.keterangan_profiling"
+                                class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm"
+                                rows="2"
+                                placeholder="Catatan tambahan, riwayat singkat, atau profil pemilik (opsional)"
+                            />
+                            <InputError class="mt-1" :message="form.errors.keterangan_profiling" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. DETAIL IDENTITAS SURAT -->
 
                 <div>
                     <label for="nomor_surat" class="block text-sm font-medium text-gray-700">
@@ -365,25 +471,7 @@ const submit = () => {
                     <InputError class="mt-1" :message="form.errors.tujuan_instansi" />
                 </div>
 
-                <div>
-                    <label for="seksi_id" class="block text-sm font-medium text-gray-700">
-                        Seksi Penanggung Jawab <span class="text-red-500">*</span>
-                    </label>
-                    <AppSelect
-                        id="seksi_id"
-                        v-model="form.seksi_id"
-                        class="mt-1 block w-full"
-                        placeholder="Pilih seksi"
-                        label="Seksi penanggung jawab"
-                        required
-                        :options="seksiList.map((seksi) => ({
-                            value: seksi.id,
-                            label: seksi.nama_seksi,
-                            disabled: isSeksiOptionDisabled(seksi.id),
-                        }))"
-                    />
-                    <InputError class="mt-1" :message="form.errors.seksi_id" />
-                </div>
+                <!-- 3. PENYIMPANAN & STATUS FISIK BERKAS -->
 
                 <div>
                     <InputLabel for="gedung_label" value="Gedung" />
@@ -431,8 +519,24 @@ const submit = () => {
                         }))"
                     />
                     <p v-if="!form.rak_id" class="mt-1 text-xs text-slate-500">Pilih rak terlebih dahulu untuk menampilkan boks yang tersedia.</p>
-                    <p v-else-if="filteredBoksList.length === 0" class="mt-1 text-xs text-amber-600">Rak ini belum punya boks. Buat boks di menu Master Data → Boks terlebih dahulu.</p>
+                    <p v-else-if="filteredBoksList.length === 0" class="mt-1 text-xs text-amber-600">Rak ini belum punya boks. Buat boks di menu Master Data &rarr; Boks terlebih dahulu.</p>
                     <InputError class="mt-1" :message="form.errors.boks_id" />
+                </div>
+
+                <div>
+                    <InputLabel for="status_arsip" value="Status Dokumen" />
+                    <AppSelect
+                        id="status_arsip"
+                        v-model="form.status_arsip"
+                        class="mt-1 block w-full"
+                        label="Status dokumen arsip"
+                        :options="[
+                            { value: 'tersedia', label: 'Tersedia' },
+                            { value: 'dipinjam', label: 'Dipinjam' },
+                            { value: 'hilang', label: 'Hilang' },
+                        ]"
+                    />
+                    <InputError class="mt-1" :message="form.errors.status_arsip" />
                 </div>
 
                 <div>
@@ -441,103 +545,7 @@ const submit = () => {
                     <InputError class="mt-1" :message="form.errors.catatan" />
                 </div>
 
-                <!-- Tahap 4: Klasifikasi Dokumen (khusus Seksi Pemerintahan) -->
-                <div v-if="isSeksiPemerintahan" class="rounded-xl border border-violet-200 bg-violet-50/50 p-4">
-                    <div class="mb-1 flex items-center gap-1.5">
-                        <AppIcon name="file-text" class="h-4 w-4 text-violet-600" decorative />
-                        <InputLabel for="jenis_dokumen" value="Klasifikasi Dokumen" />
-                    </div>
-                    <AppSelect
-                        id="jenis_dokumen"
-                        v-model="form.jenis_dokumen"
-                        class="mt-1 block w-full"
-                        label="Klasifikasi dokumen"
-                        :options="[
-                            { value: 'umum', label: 'Dokumen Umum' },
-                            { value: 'surat_tanah', label: 'Surat Tanah' },
-                            { value: 'ahli_waris', label: 'Surat Ahli Waris' },
-                        ]"
-                    />
-                    <p v-if="isDokumenKhusus" class="mt-1.5 text-xs font-medium text-amber-700">
-                        Dokumen khusus: wajib mengunggah file berformat PDF.
-                    </p>
-                    <InputError class="mt-1" :message="form.errors.jenis_dokumen" />
-                </div>
-
-                <!-- Tahap 4: Panel Profiling / Biografi
-                     Double guard: hanya tampil jika seksi Pemerintahan DAN jenis khusus.
-                     Mustahil muncul di seksi non-pemerintahan walau jenis_dokumen tak sempat ter-reset. -->
-                <div v-if="isSeksiPemerintahan && isDokumenKhusus" class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-                    <div class="mb-3 flex items-center gap-1.5">
-                        <AppIcon name="key" class="h-4 w-4 text-amber-600" decorative />
-                        <h3 class="text-sm font-bold text-amber-900">Profiling / Biografi & Keterangan Tambahan</h3>
-                    </div>
-
-                    <div class="space-y-3">
-                        <div>
-                            <label for="nama_pemilik" class="block text-sm font-medium text-gray-700">
-                                Nama Pemilik / Pewaris <span class="text-red-500">*</span>
-                            </label>
-                            <TextInput
-                                id="nama_pemilik"
-                                v-model="form.nama_pemilik"
-                                class="mt-1 block w-full rounded-xl"
-                                required
-                                placeholder="Nama lengkap pemilik tanah atau pewaris"
-                            />
-                            <InputError class="mt-1" :message="form.errors.nama_pemilik" />
-                        </div>
-
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div>
-                                <InputLabel for="nik_pemilik" value="NIK Pemilik / Pewaris" />
-                                <TextInput
-                                    id="nik_pemilik"
-                                    v-model="form.nik_pemilik"
-                                    type="text"
-                                    inputmode="numeric"
-                                    class="mt-1 block w-full rounded-xl"
-                                    placeholder="16 digit NIK (opsional)"
-                                />
-                                <InputError class="mt-1" :message="form.errors.nik_pemilik" />
-                            </div>
-                            <div>
-                                <InputLabel for="nomor_alas_hak" value="Nomor Alas Hak / Surat" />
-                                <TextInput
-                                    id="nomor_alas_hak"
-                                    v-model="form.nomor_alas_hak"
-                                    class="mt-1 block w-full rounded-xl"
-                                    placeholder="Contoh: Girik No. 123, Sertifikat No. 456/2026"
-                                />
-                                <InputError class="mt-1" :message="form.errors.nomor_alas_hak" />
-                            </div>
-                        </div>
-
-                        <div>
-                            <InputLabel for="alamat_objek" value="Alamat / Lokasi Objek Tanah" />
-                            <textarea
-                                id="alamat_objek"
-                                v-model="form.alamat_objek"
-                                class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm"
-                                rows="2"
-                                placeholder="Alamat lengkap objek tanah atau keterangan domisili (opsional)"
-                            />
-                            <InputError class="mt-1" :message="form.errors.alamat_objek" />
-                        </div>
-
-                        <div>
-                            <InputLabel for="keterangan_profiling" value="Keterangan Tambahan / Riwayat Singkat" />
-                            <textarea
-                                id="keterangan_profiling"
-                                v-model="form.keterangan_profiling"
-                                class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm"
-                                rows="2"
-                                placeholder="Catatan tambahan, riwayat singkat, atau profil pemilik (opsional)"
-                            />
-                            <InputError class="mt-1" :message="form.errors.keterangan_profiling" />
-                        </div>
-                    </div>
-                </div>
+                <!-- 4. RETENSI & BERKAS DIGITAL -->
 
                 <!-- Tahap 6: Panel Klasifikasi Masa Aktif (Retensi) -->
                 <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-4">

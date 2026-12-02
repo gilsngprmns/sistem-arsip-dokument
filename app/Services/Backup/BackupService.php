@@ -32,6 +32,9 @@ class BackupService
     /** Batas entri detail "dilewati" yang dilaporkan. */
     private const DETAIL_CAP = 50;
 
+    /** Batas umur cadangan sebelum dianggap terlewat - dipakai halaman /backup dan sidebar. */
+    public const LAG_HARI = 7;
+
     /**
      * Ambil seluruh arsip (termasuk soft delete) sebagai array baris flat
      * untuk dijadikan isi backup.

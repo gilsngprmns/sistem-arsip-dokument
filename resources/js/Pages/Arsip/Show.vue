@@ -598,10 +598,10 @@ const openKembalikan = () => {
                     </dl>
                 </section>
 
-                <div class="mt-6 flex flex-wrap gap-2 border-t border-slate-100 pt-5">
+                <div class="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-5">
                     <button
                         type="button"
-                        class="inline-flex rounded-xl bg-brand-blue px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
+                        class="inline-flex h-10 items-center rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
                         @click="openEdit"
                     >
                         Edit
@@ -609,7 +609,7 @@ const openKembalikan = () => {
                     <button
                         v-if="arsip.status_arsip === 'tersedia'"
                         type="button"
-                        class="inline-flex rounded-xl border border-brand-blue/30 bg-white px-4 py-2 text-sm font-semibold text-brand-blue hover:bg-blue-50"
+                        class="inline-flex h-10 items-center rounded-xl border border-brand-blue/30 bg-white px-4 text-sm font-semibold text-brand-blue transition-colors hover:bg-blue-50"
                         @click="openPinjam"
                     >
                         Catat Pinjam
@@ -617,7 +617,7 @@ const openKembalikan = () => {
                     <button
                         v-if="arsip.status_arsip === 'dipinjam'"
                         type="button"
-                        class="inline-flex rounded-xl border border-brand-blue/30 bg-white px-4 py-2 text-sm font-semibold text-brand-blue hover:bg-blue-50"
+                        class="inline-flex h-10 items-center rounded-xl border border-brand-blue/30 bg-white px-4 text-sm font-semibold text-brand-blue transition-colors hover:bg-blue-50"
                         @click="openKembalikan"
                     >
                         Kembalikan
@@ -626,7 +626,10 @@ const openKembalikan = () => {
                         v-if="fileUrl"
                         :href="fileUrl"
                         target="_blank"
-                        class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        class="inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold shadow-2xs transition-colors"
+                        :class="isFileEncrypted
+                            ? 'border border-emerald-200/90 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                            : 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200/80'"
                     >
                         <AppIcon v-if="isFileEncrypted" name="shield" :size="14" :stroke-width="1.8" decorative />
                         {{ isFileEncrypted ? 'Unduh PDF (Aman)' : 'Lihat Lampiran' }}
@@ -635,7 +638,7 @@ const openKembalikan = () => {
                     <Link
                         v-if="isDokumenKhusus"
                         :href="route('arsip.print', arsip.kode_arsip)"
-                        class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
                     >
                         <AppIcon name="printer" :size="16" :stroke-width="1.8" decorative />
                         Cetak Lembar Arsip

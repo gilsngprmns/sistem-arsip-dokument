@@ -49,6 +49,18 @@ const props = defineProps({
         type: [Number, String],
         default: null,
     },
+    // Ikon peringatan kecil di ujung item (sejajar dengan badge count);
+    // rail = titik merah di sudut ikon. Warna lembut (rose-300) agar tetap
+    // terbaca di sidebar navy tanpa berisik seperti alert penuh.
+    alert: {
+        type: Boolean,
+        default: false,
+    },
+    // Tooltip kursor saat peringatan aktif; kosong = pakai label standar item.
+    alertTooltip: {
+        type: String,
+        default: '',
+    },
     // <button mode="button">: chevron accordion di ujung kanan.
     // 'down' = arah turun; rotasi 180° saat `chevronOpen`.
     chevron: {
@@ -93,7 +105,7 @@ const showTooltip = (event) => {
     const r = event.currentTarget.getBoundingClientRect();
     tooltip.value = {
         show: true,
-        text: props.label,
+        text: props.alert && props.alertTooltip ? props.alertTooltip : props.label,
         left: Math.max(8, Math.min(r.right + 10, window.innerWidth - 228)),
         top: Math.max(8, Math.min(r.top + r.height / 2 - 12, window.innerHeight - 44)),
     };
@@ -175,13 +187,20 @@ const ariaLabel = computed(
         @focus="onFocus"
         @blur="onBlur"
     >
-        <AppIcon
-            :name="icon"
-            :size="20"
-            :stroke-width="1.8"
-            :class="['h-5 w-5 shrink-0 transition-colors duration-200', iconColorClass]"
-            decorative
-        />
+        <span class="relative shrink-0">
+            <AppIcon
+                :name="icon"
+                :size="20"
+                :stroke-width="1.8"
+                :class="['h-5 w-5 transition-colors duration-200', iconColorClass]"
+                decorative
+            />
+            <span
+                v-if="rail && alert"
+                class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-rose-400 ring-2 ring-brand-navy"
+                aria-hidden="true"
+            />
+        </span>
         <span v-if="!rail" class="min-w-0 flex-1 truncate text-left">{{ label }}</span>
         <span
             v-if="!rail && count !== null && count !== ''"
@@ -189,6 +208,14 @@ const ariaLabel = computed(
         >
             {{ count }}
         </span>
+        <AppIcon
+            v-if="!rail && alert"
+            name="alert-circle"
+            :size="14"
+            :stroke-width="2"
+            class="h-3.5 w-3.5 shrink-0 text-rose-300"
+            label="Cadangan terakhir terlewat lebih dari 7 hari"
+        />
     </Link>
     <button
         v-else

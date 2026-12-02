@@ -23,6 +23,7 @@ import { router } from '@inertiajs/vue3';
 const LOGOUT_URL = '/logout';
 
 const IDLE_THRESHOLD_MS = 15 * 60 * 1000; // 15 menit
+const WARNING_THRESHOLD_MS = 10 * 60 * 1000; // 10 menit (peringatan)
 const CHECK_INTERVAL_MS = 60_000;        // cek setiap 1 menit
 const STORAGE_KEY = 'idleLastActivity';
 
@@ -31,6 +32,7 @@ let checkInterval = null;
 let lastActivityTime = Date.now();
 let warnedOnce = false;
 const logoutTriggered = ref(false);
+const isWarning = ref(false);
 
 /** Reset timer idle, dipanggil tiap user beraktivitas. */
 function resetIdleTimer() {
@@ -40,12 +42,16 @@ function resetIdleTimer() {
     }, IDLE_THRESHOLD_MS);
 }
 
-/** Pengecekan berbasis timestamp (sleep mode fix). */
+/** Pengecekan berbasis timestamp (sleep mode fix + peringatan idle). */
 function checkTimestamp() {
     if (document.hidden) return;
     const elapsed = Date.now() - lastActivityTime;
     if (elapsed > IDLE_THRESHOLD_MS && !logoutTriggered.value) {
         forceLogout('timestamp');
+        return;
+    }
+    if (elapsed > WARNING_THRESHOLD_MS && !isWarning.value && !logoutTriggered.value) {
+        isWarning.value = true;
     }
 }
 
@@ -53,6 +59,7 @@ function checkTimestamp() {
 function forceLogout(reason) {
     if (logoutTriggered.value) return;
     logoutTriggered.value = true;
+    isWarning.value = false;
     if (idleTimeout) clearTimeout(idleTimeout);
     if (checkInterval) clearInterval(checkInterval);
 
@@ -63,10 +70,12 @@ function forceLogout(reason) {
             // Setelah berhasil, arahkan ke halaman login
             window.location.href = '/login';
         },
-        onError: () => {
-            // Fallback: langsung redirect jika post gagal
-            console.warn('[auto-logout] router.post logout gagal, fallback redirect', reason);
-            window.location.href = '/login';
+        onError: (err) => {
+            // Jangan redirect paksa bila post gagal — sesi mungkin sudah
+            // hangus oleh server, atau network terputus. Redirect akan
+            // terjadi alami saat request berikutnya lewat middleware auth
+            // Laravel.
+            console.warn('[auto-logout] router.post logout gagal, biarkan sesi berjalan', reason, err);
         },
         onFinish: () => {
             logoutTriggered.value = false;
@@ -77,6 +86,7 @@ function forceLogout(reason) {
 /** Update lastActivityTime dan reset timer. */
 function onActivity() {
     lastActivityTime = Date.now();
+    isWarning.value = false;
     try {
         localStorage.setItem(STORAGE_KEY, String(lastActivityTime));
     } catch {
@@ -89,11 +99,18 @@ function onActivity() {
 const ACTIVITY_EVENTS = ['mousemove', 'keydown', 'scroll', 'click', 'touchstart', 'pointerdown'];
 
 function start() {
-    // Ambil lastActivityTime dari localStorage jika ada
+    // Ambil lastActivityTime dari localStorage HANYA bila belum basi
+    // (kurang dari IDLE_THRESHOLD_MS). Jika basi (session lama / laptop
+    // sleep / reload setelah lama), jangan pakai — langsung reset ke
+    // sekarang agar user baru login tidak langsung kena forceLogout
+    // begitu AppLayout mount.
     try {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored) {
-            lastActivityTime = parseInt(stored, 10) || Date.now();
+            const parsed = parseInt(stored, 10);
+            if (!Number.isNaN(parsed) && Date.now() - parsed < IDLE_THRESHOLD_MS) {
+                lastActivityTime = parsed;
+            }
         }
     } catch {
         // ignore
@@ -111,14 +128,14 @@ function start() {
         }
     });
 
-    // Interval pengecekan timestamp (sleep mode fix)
+    // Interval pengecekan timestamp (sleep mode fix + peringatan idle)
     checkInterval = setInterval(checkTimestamp, CHECK_INTERVAL_MS);
 
     // Set timer awal
     resetIdleTimer();
 
     if (!warnedOnce) {
-        console.info(`[auto-logout] aktif, threshold ${IDLE_THRESHOLD_MS / 1000 / 60} menit`);
+        console.info(`[auto-logout] aktif, threshold ${IDLE_THRESHOLD_MS / 1000 / 60} menit, peringatan ${WARNING_THRESHOLD_MS / 1000 / 60} menit`);
         warnedOnce = true;
     }
 }
@@ -133,15 +150,18 @@ function stop() {
         if (document.visibilityState === 'visible') onActivity();
     });
     logoutTriggered.value = false;
+    isWarning.value = false;
 }
 
 export function useAutoLogout() {
     start();
 
-    // Kembalikan objek yang bisa dipakai komponen (misal untuk debug)
+    // Kembalikan objek yang bisa dipakai komponen (misal untuk debug / UI)
     return {
         lastActivityTime,
         logoutTriggered,
+        isWarning,
+        onActivity, // dipakai UI "Tetap di sini" untuk reset timer
         stop, // exposed untuk onUnmounted jika diperlukan
     };
 }

@@ -47,6 +47,9 @@ const page = usePage();
 
 const seksiList = computed(() => page.props.seksiList ?? []);
 const seksiCounts = computed(() => page.props.seksiCounts ?? { all: 0, by_seksi: {} });
+// Peringatan cadangan terlewat (admin-only): ikon kecil di item "Cadangkan
+// & Pulihkan", titik merah di rail. Flag dikirim HandleInertiaRequests.
+const backupStale = computed(() => Boolean(page.props.backupStale));
 const userName = computed(() => page.props.auth?.user?.name ?? 'Staf Pengarsipan');
 const isAdmin = computed(() => page.props.auth?.user?.role === 'admin');
 const avatarLoadFailed = ref(false);
@@ -447,6 +450,8 @@ const closeLightbox = () => {
                     :href="route('backup.index')"
                     :rail="collapsed"
                     :active="route().current('backup.*')"
+                    :alert="backupStale"
+                    alert-tooltip="Cadangan terakhir terlewat lebih dari 7 hari"
                     @navigate="onNavClick"
                 />
 

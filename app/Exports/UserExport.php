@@ -16,7 +16,7 @@ class UserExport extends BaseExcelExport
     public function headings(): array
     {
         return [
-            'NAMA',
+            'NAMA LENGKAP',
             'EMAIL',
             'ROLE',
             'SEKSI',

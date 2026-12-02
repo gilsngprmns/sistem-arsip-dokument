@@ -18,7 +18,10 @@ const page = usePage();
 const isAdmin = computed(() => page.props.auth?.user?.role === 'admin');
 
 /* ============ Auto-logout karena inaktivitas (15 menit) ============ */
-useAutoLogout();
+// Peringatan idle muncul di 10 menit; logout paksa di 15 menit.
+// Banner idle (isWarning) muncul di sticky topbar; tombol "Tetap di sini"
+// memanggil onActivity() untuk reset timer.
+const { isWarning, onActivity } = useAutoLogout();
 
 /* ============ Notifikasi staf online (admin-only) ============ */
 const { count: stafOnlineCount } = useStafOnline();
@@ -207,7 +210,7 @@ onUnmounted(() => {
                         </div>
                         <Link
                             :href="route('profile.edit')"
-                            class="ml-auto max-w-[40%] truncate text-xs text-slate-500 hover:text-slate-700 sm:order-last sm:ml-0 sm:max-w-[8rem] lg:hidden"
+                            class="ml-auto max-w-[35%] truncate text-xs text-slate-500 hover:text-slate-700 sm:order-last sm:ml-0 sm:max-w-[8rem] lg:hidden"
                         >
                             {{ page.props.auth?.user?.name }}
                         </Link>
@@ -215,7 +218,7 @@ onUnmounted(() => {
                     <!-- Live presence badge, selalu render, admin-only, di kanan header -->
                     <span
                         v-if="isAdmin"
-                        class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide backdrop-blur-sm sm:order-last sm:ml-auto"
+                        class="inline-flex max-w-[150px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide backdrop-blur-sm sm:max-w-none sm:order-last sm:ml-auto"
                         :class="stafOnlineCount > 0 ? 'border border-emerald-200/60 bg-emerald-50/50 text-emerald-700' : 'border border-slate-200/60 bg-white/40 text-slate-500'"
                         role="status"
                         aria-live="polite"
@@ -254,6 +257,27 @@ onUnmounted(() => {
                         </Transition>
                     </div>
                     <div class="hidden min-w-0 flex-1 sm:block" aria-hidden="true" />
+                </div>
+
+                <!-- Peringatan idle: sesi akan berakhir dalam 5 menit -->
+                <div
+                    v-if="isWarning"
+                    role="alert"
+                    aria-live="polite"
+                    class="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 sm:px-6 lg:px-8"
+                >
+                    <p class="min-w-0">
+                        <span class="font-semibold">Aktivitas Anda tidak terdeteksi.</span>
+                        Sesi akan berakhir dalam beberapa menit. Gerakkan kursor atau
+                        klik untuk melanjutkan.
+                    </p>
+                    <button
+                        type="button"
+                        class="shrink-0 rounded-md border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                        @click="onActivity"
+                    >
+                        Tetap di sini
+                    </button>
                 </div>
             </div>
 
