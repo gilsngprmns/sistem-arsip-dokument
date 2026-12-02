@@ -4,37 +4,15 @@ namespace App\Observers;
 
 use App\Models\BoksArsip;
 use App\Models\DokumenArsip;
-use App\Services\QrCodeService;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class DokumenArsipObserver
 {
-    public function __construct(private QrCodeService $qrCodes) {}
-
-    /**
-     * Handle the DokumenArsip "created" event.
-     */
-    public function created(DokumenArsip $arsip): void
-    {
-        $this->qrCodes->ensureFor($arsip);
-    }
-
     /**
      * Handle the DokumenArsip "updated" event.
      */
     public function updated(DokumenArsip $arsip): void
     {
-        if ($arsip->wasChanged('kode_arsip')) {
-            $oldPath = $arsip->getOriginal('qr_code_path');
-            $path = $this->qrCodes->generateForCode($arsip->kode_arsip);
-            $arsip->updateQuietly(['qr_code_path' => $path]);
-
-            if ($oldPath !== $path) {
-                DB::afterCommit(fn () => $this->deleteQrFile($oldPath));
-            }
-        }
-
         // Regenerate boks QR when document is placed in or moved between boks
         $this->regenerateBoksQr($arsip);
     }

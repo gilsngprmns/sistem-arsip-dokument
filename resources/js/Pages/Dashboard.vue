@@ -41,7 +41,6 @@ const props = defineProps({
             tanpa_lokasi: 0,
             tanpa_file: 0,
             metadata_kosong: 0,
-            tanpa_qr: 0,
         }),
     },
     retensi: {
@@ -148,7 +147,6 @@ const alerts = computed(() => {
     const tanpaLokasi = props.notifications.tanpa_lokasi || 0;
     const metadata = props.dataHealth.metadata_kosong || 0;
     const tanpaFile = props.dataHealth.tanpa_file || 0;
-    const tanpaQr = props.dataHealth.tanpa_qr || 0;
     const retKedaluwarsa = props.retensi?.kedaluwarsa || 0;
     const retAkanKedaluwarsa = props.retensi?.akan_kedaluwarsa || 0;
 
@@ -215,17 +213,6 @@ const alerts = computed(() => {
             label: 'Tanpa File Digital',
             value: tanpaFile,
             hint: 'Berkas fisik belum dipindai atau diunggah',
-            tone: 'border-slate-200 bg-slate-50 text-slate-700',
-            valueTone: 'text-slate-700',
-        });
-    }
-
-    if (tanpaQr > 0) {
-        items.push({
-            key: 'tanpa_qr',
-            label: 'Tanpa Label QR',
-            value: tanpaQr,
-            hint: 'QR code belum dibuat atau terhubung',
             tone: 'border-slate-200 bg-slate-50 text-slate-700',
             valueTone: 'text-slate-700',
         });

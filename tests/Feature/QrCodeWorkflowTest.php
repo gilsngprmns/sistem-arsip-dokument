@@ -17,35 +17,81 @@ class QrCodeWorkflowTest extends TestCase
 
     private User $admin;
 
-    public function test_new_document_gets_a_persisted_svg_qr_and_public_asset_url(): void
+    public function test_new_document_uses_an_on_demand_svg_endpoint_without_a_stored_qr_file(): void
     {
+        config(['app.url' => 'https://archive.example.test']);
         $document = $this->createDocument('PEM-0010');
-        $path = $document->qr_code_path;
-        $expectedPath = 'qrcodes/PEM-0010-'.substr(hash('sha256', 'PEM-0010'), 0, 16).'.svg';
 
-        $this->assertSame($expectedPath, $path);
-        Storage::disk('public')->assertExists($path);
+        $this->assertNull($document->qr_code_path);
         $this->assertSame(
-            (string) QrCode::format('svg')->size(300)->generate(route('arsip.show', ['arsip' => 'PEM-0010'])),
-            Storage::disk('public')->get($path),
-        );
-        $this->assertSame(
-            route('storage.public-asset', ['path' => $path], false),
+            route('arsip.qr', ['arsip' => 'PEM-0010'], false),
             $document->qr_code_url,
         );
-        $this->assertSame('image/svg+xml', Storage::disk('public')->mimeType($path));
-    }
+        Storage::disk('public')->assertDirectoryEmpty('qrcodes');
 
-    public function test_svg_is_served_with_the_correct_mime_type_without_a_storage_symlink(): void
-    {
-        $document = $this->createDocument('PEM-0016');
-        $path = $document->qr_code_path;
-
-        $response = $this->get($document->qr_code_url);
+        $response = $this->actingAs($this->admin)->get($document->qr_code_url);
 
         $response->assertOk()
-            ->assertHeader('Content-Type', 'image/svg+xml');
-        $this->assertSame(Storage::disk('public')->get($path), $response->streamedContent());
+            ->assertHeader('Content-Type', 'image/svg+xml')
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('<svg', false);
+        $this->assertMatchesRegularExpression('/<svg\b[\s\S]*<\/svg\s*>/i', $response->getContent());
+        $this->assertSame(
+            app(QrCodeService::class)->svgForCode('PEM-0010'),
+            $response->getContent(),
+        );
+        Storage::disk('public')->assertDirectoryEmpty('qrcodes');
+    }
+
+    public function test_qr_payload_uses_configured_application_url_not_request_host(): void
+    {
+        config(['app.url' => 'https://archive.example.test/']);
+
+        $payload = app(QrCodeService::class)->payloadForCode('PEM-0016');
+
+        $this->assertSame('https://archive.example.test/arsip/PEM-0016', $payload);
+    }
+
+    public function test_qr_endpoint_rejects_missing_documents_and_guests(): void
+    {
+        $document = $this->createDocument('PEM-0019');
+
+        $this->get($document->qr_code_url)->assertRedirect(route('login'));
+        $this->actingAs($this->admin)
+            ->get('/arsip/UNKNOWN-CODE/qr.svg')
+            ->assertNotFound();
+    }
+
+    public function test_qr_endpoint_applies_existing_section_access_rules(): void
+    {
+        $document = $this->createDocument('PEM-0020');
+        $otherSection = Seksi::create([
+            'kode_seksi' => 'EKB',
+            'nama_seksi' => 'Ekonomi dan Pembangunan',
+        ]);
+        $staff = User::factory()->create([
+            'role' => 'staf',
+            'seksi_id' => $otherSection->id,
+        ]);
+
+        $this->actingAs($staff)->get($document->qr_code_url)->assertForbidden();
+    }
+
+    public function test_legacy_qr_file_and_database_path_are_preserved(): void
+    {
+        $path = 'qrcodes/PEM-0021-0e8820.svg';
+        $contents = (string) QrCode::format('svg')->size(300)->generate('PEM-0021');
+        Storage::disk('public')->put($path, $contents);
+        $document = $this->createDocument('PEM-0021', $path);
+
+        $this->actingAs($this->admin)->get($document->qr_code_url)->assertOk();
+        $legacyResponse = $this->get(route('storage.public-asset', ['path' => $path], false));
+        $legacyResponse->assertOk();
+        $this->assertSame($contents, $legacyResponse->streamedContent());
+
+        $this->assertSame($path, $document->fresh()->qr_code_path);
+        $this->assertSame($contents, Storage::disk('public')->get($path));
+        $this->assertSame(route('arsip.qr', ['arsip' => 'PEM-0021'], false), $document->qr_code_url);
     }
 
     public function test_public_storage_route_does_not_expose_archive_attachments(): void
@@ -110,7 +156,7 @@ class QrCodeWorkflowTest extends TestCase
     public function test_existing_valid_qr_is_reused_without_creating_a_second_file(): void
     {
         $document = $this->createDocument('PEM-0012');
-        $path = $document->qr_code_path;
+        $path = app(QrCodeService::class)->ensureFor($document);
         $contents = Storage::disk('public')->get($path);
 
         app(QrCodeService::class)->ensureFor($document->fresh());
@@ -139,7 +185,7 @@ class QrCodeWorkflowTest extends TestCase
     public function test_invalid_svg_is_regenerated_without_changing_its_path(): void
     {
         $document = $this->createDocument('PEM-0015');
-        $path = $document->qr_code_path;
+        $path = app(QrCodeService::class)->ensureFor($document);
         Storage::disk('public')->put($path, 'invalid image');
 
         app(QrCodeService::class)->ensureFor($document->fresh());
@@ -152,7 +198,7 @@ class QrCodeWorkflowTest extends TestCase
     public function test_refresh_rewrites_a_valid_qr_in_place(): void
     {
         $document = $this->createDocument('PEM-0018');
-        $path = $document->qr_code_path;
+        $path = app(QrCodeService::class)->ensureFor($document);
         Storage::disk('public')->put($path, '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
 
         app(QrCodeService::class)->ensureFor($document->fresh(), refresh: true);

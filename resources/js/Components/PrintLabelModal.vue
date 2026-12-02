@@ -289,7 +289,7 @@ const printLabel = () => {
         printed = true;
         clearTimeout(imageTimeout);
         qrImageError.value = true;
-        alert('QR code gagal dimuat. Periksa koneksi penyimpanan lalu coba lagi.');
+        alert('QR code gagal dimuat. Periksa koneksi aplikasi lalu coba lagi.');
         cleanup();
     };
 

@@ -300,6 +300,7 @@ class BackupTest extends TestCase
             'rak_id' => $rak->id,
             'boks_id' => $boks->id,
             'kode_arsip' => 'RT-001',
+            'qr_code_path' => 'qrcodes/RT-001-legacy.svg',
             'dicatat_oleh' => $this->admin->id,
             'file_path' => 'lampiran-arsip/bukti.png',
         ]);
@@ -316,6 +317,7 @@ class BackupTest extends TestCase
 
         // File fisik lampiran di storage publik agar ikut terkumpul
         Storage::disk('public')->put('lampiran-arsip/bukti.png', 'KONTEN-UJI');
+        Storage::disk('public')->put('qrcodes/RT-001-legacy.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
 
         // Ekspor bundel ke folder temp
         $hasil = $bundles->exportBundle(
@@ -327,7 +329,7 @@ class BackupTest extends TestCase
         $this->assertFileExists($zipPath);
         $this->assertSame(1, $hasil['rincian']['dokumen_arsip']);
         $this->assertSame(1, $hasil['rincian']['riwayat_sirkulasi']);
-        // 1 lampiran (bukti.png) + 1 QR (dibuat otomatis oleh Observer)
+        // 1 lampiran + 1 file QR legacy yang memang masih tersimpan.
         $this->assertSame(2, $hasil['rincian']['file_fisik']);
 
         // Kosongkan DB (simulasi instalasi bersih) lalu restore
@@ -367,10 +369,10 @@ class BackupTest extends TestCase
 
         $this->assertSame(1, $metrik['dibuat']);
         $this->assertSame(1, $metrik['riwayat']['disalin']);
-        $this->assertSame(2, $metrik['file_dipulihkan'], 'lampiran + QR dipulihkan');
+        $this->assertSame(2, $metrik['file_dipulihkan'], 'lampiran + QR legacy dipulihkan');
         $this->assertNotEmpty(
             Storage::disk('public')->files('qrcodes'),
-            'QR arsip harus ikut dipulihkan ke storage publik',
+            'file QR legacy harus tetap dipulihkan ke storage publik',
         );
     }
 

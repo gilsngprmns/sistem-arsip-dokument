@@ -80,7 +80,6 @@ class DashboardOperationsTest extends TestCase
                 ->where('dataHealth.tanpa_lokasi', 1)
                 ->where('dataHealth.tanpa_file', 2)
                 ->where('dataHealth.metadata_kosong', 0)
-                ->where('dataHealth.tanpa_qr', 0)
             );
     }
 
@@ -346,21 +345,6 @@ class DashboardOperationsTest extends TestCase
             'dicatat_oleh' => $user->id,
         ]));
 
-        $withoutQr = DokumenArsip::withoutEvents(fn () => DokumenArsip::create([
-            'kode_arsip' => 'ARSIP-NO-QR',
-            'nomor_surat' => '102/TEST/2026',
-            'perihal' => 'Tanpa QR',
-            'jenis_surat' => 'keluar',
-            'sifat_surat' => 'biasa',
-            'tanggal_surat' => now()->toDateString(),
-            'seksi_id' => $seksi->id,
-            'status_arsip' => 'tersedia',
-            'file_path' => 'lampiran-arsip/no-qr.pdf',
-            'dicatat_oleh' => $user->id,
-        ]));
-
-        $withoutQr->updateQuietly(['qr_code_path' => null]);
-
         $this->actingAs($user)
             ->get('/arsip?tanpa_file=1')
             ->assertOk()
@@ -369,16 +353,6 @@ class DashboardOperationsTest extends TestCase
                 ->has('arsip.data', 1)
                 ->where('arsip.data.0.kode_arsip', 'ARSIP-NO-FILE')
                 ->where('filters.tanpa_file', true)
-            );
-
-        $this->actingAs($user)
-            ->get('/arsip?tanpa_qr=1')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Arsip/Index')
-                ->has('arsip.data', 1)
-                ->where('arsip.data.0.kode_arsip', 'ARSIP-NO-QR')
-                ->where('filters.tanpa_qr', true)
             );
     }
 }

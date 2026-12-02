@@ -33,9 +33,23 @@ class QrCodeService
         return $path;
     }
 
+    public function svgForCode(string $kodeArsip): string
+    {
+        return (string) QrCode::format('svg')
+            ->size(300)
+            ->generate($this->payloadForCode($kodeArsip));
+    }
+
     public function payloadForCode(string $kodeArsip): string
     {
-        return route('arsip.show', ['arsip' => $kodeArsip]);
+        $applicationUrl = rtrim((string) config('app.url'), '/');
+        if ($applicationUrl === '') {
+            throw new RuntimeException('APP_URL must be configured to generate archive QR payloads.');
+        }
+
+        $destinationPath = route('arsip.show', ['arsip' => $kodeArsip], false);
+
+        return $applicationUrl.'/'.ltrim($destinationPath, '/');
     }
 
     public function isStored(DokumenArsip $arsip): bool

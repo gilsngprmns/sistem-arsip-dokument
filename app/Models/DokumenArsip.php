@@ -119,9 +119,11 @@ class DokumenArsip extends Model
 
     public function getQrCodeUrlAttribute(): ?string
     {
-        return $this->qr_code_path
-            ? route('storage.public-asset', ['path' => $this->qr_code_path], false)
-            : null;
+        if (blank($this->kode_arsip)) {
+            return null;
+        }
+
+        return route('arsip.qr', ['arsip' => $this->kode_arsip], false);
     }
 
     /** Apakah dokumen ini jenis khusus (surat_tanah / ahli_waris)? */

@@ -273,9 +273,6 @@ Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
                     ->orWhereNull('perihal')
                     ->orWhere('perihal', '');
             })->count(),
-            'tanpa_qr' => (clone $documentQuery)->where(function ($query): void {
-                $query->whereNull('qr_code_path')->orWhere('qr_code_path', '');
-            })->count(),
         ],
     ]);
 })->middleware(['auth', 'active', 'verified'])->name('dashboard');
@@ -289,6 +286,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/scan', fn () => Inertia::render('Scan/Index'))->name('scan.index');
     Route::get('arsip/next-number', [ArsipController::class, 'nextNumber'])->name('arsip.next-number');
     Route::get('arsip/export', [ArsipController::class, 'exportExcel'])->name('arsip.export');
+    Route::get('arsip/{arsip}/qr.svg', [ArsipController::class, 'qrSvg'])->name('arsip.qr');
     Route::get('arsip/{arsip}/file', [ArsipController::class, 'downloadFile'])->name('arsip.file');
     Route::get('arsip/{arsip}/print', [ArsipController::class, 'print'])->name('arsip.print');
     Route::post('arsip/{arsip}/pengecekan', [ArsipController::class, 'pengecekan'])->name('arsip.pengecekan');

@@ -36,7 +36,6 @@ const props = defineProps({
             terlambat: false,
             tanpa_file: false,
             metadata_kosong: false,
-            tanpa_qr: false,
         }),
     },
 });
@@ -122,7 +121,6 @@ const localFilters = ref({
     terlambat: Boolean(props.filters.terlambat),
     tanpa_file: Boolean(props.filters.tanpa_file),
     metadata_kosong: Boolean(props.filters.metadata_kosong),
-    tanpa_qr: Boolean(props.filters.tanpa_qr),
 });
 
 watch(
@@ -142,7 +140,6 @@ watch(
             terlambat: Boolean(value.terlambat),
             tanpa_file: Boolean(value.tanpa_file),
             metadata_kosong: Boolean(value.metadata_kosong),
-            tanpa_qr: Boolean(value.tanpa_qr),
         };
     },
     { deep: true },
@@ -186,8 +183,7 @@ const hasOperationalFilter = computed(
         localFilters.value.tanpa_lokasi
         || localFilters.value.terlambat
         || localFilters.value.tanpa_file
-        || localFilters.value.metadata_kosong
-        || localFilters.value.tanpa_qr,
+        || localFilters.value.metadata_kosong,
 );
 
 const activeOperationalCount = computed(
@@ -197,7 +193,6 @@ const activeOperationalCount = computed(
             localFilters.value.terlambat,
             localFilters.value.tanpa_file,
             localFilters.value.metadata_kosong,
-            localFilters.value.tanpa_qr,
         ].filter(Boolean).length,
 );
 
@@ -214,9 +209,6 @@ const operationalFilterChips = computed(() => {
     }
     if (localFilters.value.metadata_kosong) {
         chips.push({ key: 'metadata_kosong', label: 'Metadata kosong', tone: 'bg-violet-100 text-violet-800 hover:bg-violet-200' });
-    }
-    if (localFilters.value.tanpa_qr) {
-        chips.push({ key: 'tanpa_qr', label: 'Tanpa label QR', tone: 'bg-slate-200 text-slate-800 hover:bg-slate-300' });
     }
     return chips;
 });
@@ -240,7 +232,6 @@ const applyFilters = () => {
             terlambat: localFilters.value.terlambat ? 1 : undefined,
             tanpa_file: localFilters.value.tanpa_file ? 1 : undefined,
             metadata_kosong: localFilters.value.metadata_kosong ? 1 : undefined,
-            tanpa_qr: localFilters.value.tanpa_qr ? 1 : undefined,
         },
         {
             preserveState: true,
@@ -337,7 +328,6 @@ const opFilterLabels = [
     { key: 'terlambat', label: 'Peminjaman terlambat' },
     { key: 'tanpa_file', label: 'Tanpa file digital' },
     { key: 'metadata_kosong', label: 'Metadata kosong' },
-    { key: 'tanpa_qr', label: 'Tanpa label QR' },
 ];
 
 const openTandahilang = (row) => {
@@ -392,7 +382,6 @@ const exportExcel = () => {
     if (localFilters.value.terlambat) params.set('terlambat', '1');
     if (localFilters.value.tanpa_file) params.set('tanpa_file', '1');
     if (localFilters.value.metadata_kosong) params.set('metadata_kosong', '1');
-    if (localFilters.value.tanpa_qr) params.set('tanpa_qr', '1');
 
     const query = params.toString();
     window.location.href = route('arsip.export') + (query ? `?${query}` : '');
@@ -458,7 +447,6 @@ const selectAll = async (ids) => {
             if (localFilters.value.terlambat) params.set('terlambat', '1');
             if (localFilters.value.tanpa_file) params.set('tanpa_file', '1');
             if (localFilters.value.metadata_kosong) params.set('metadata_kosong', '1');
-            if (localFilters.value.tanpa_qr) params.set('tanpa_qr', '1');
 
             const query = params.toString();
             const resp = await fetch(route('arsip.bulk-select-all') + (query ? `?${query}` : ''));
@@ -808,7 +796,6 @@ onUnmounted(() => {
                         localFilters.terlambat = false;
                         localFilters.tanpa_file = false;
                         localFilters.metadata_kosong = false;
-                        localFilters.tanpa_qr = false;
                         applyFilters();
                     "
                 >

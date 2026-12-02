@@ -19,8 +19,6 @@ const qrImage = computed(() => arsip.value.qr_code_url || null);
 
 const qrImageError = ref(false);
 
-const qrExt = computed(() => (arsip.value.qr_code_path ? arsip.value.qr_code_path.split('.').pop().toLowerCase() : 'png'));
-
 const jenisLabel = computed(() => {
     const map = {
         surat_tanah: 'Surat Tanah',
