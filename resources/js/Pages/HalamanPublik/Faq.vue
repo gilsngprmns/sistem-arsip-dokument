@@ -120,7 +120,7 @@ const modalErrors = computed(() => (showEditFaq.value ? errors.value : {}));
 </script>
 
 <template>
-    <Head title="FAQ Bantuan — Halaman Publik" />
+    <Head title="FAQ Bantuan - Halaman Publik" />
     <AppLayout>
         <template #skeleton-header>
             <div class="flex items-center justify-between">

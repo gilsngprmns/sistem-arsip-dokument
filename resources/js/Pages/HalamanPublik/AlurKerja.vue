@@ -125,7 +125,7 @@ const modalErrors = computed(() => (showEditAlur.value ? errors.value : {}));
 </script>
 
 <template>
-    <Head title="Langkah Prosedur — Halaman Publik" />
+    <Head title="Langkah Prosedur - Halaman Publik" />
     <AppLayout>
         <template #skeleton-header>
             <div class="flex items-center justify-between">

@@ -31,7 +31,7 @@ class BackupController extends Controller
         $tersimpan = $this->bundles->listBundles($limit);
         $adaLebihLama = count($tersimpan) === $limit;
 
-        // Indeks "cadangan terakhir" — > 7 hari memicu peringatan merah di UI
+        // Indeks "cadangan terakhir" - > 7 hari memicu peringatan merah di UI
         $terbaru = $tersimpan[0]['diambil_pada'] ?? null;
         $umurHari = $terbaru !== null ? now()->setTime(0, 0, 0)->diff(
             \Carbon\Carbon::parse($terbaru)->setTime(0, 0, 0)
@@ -88,7 +88,7 @@ class BackupController extends Controller
      * Unduh satu cadangan tersimpan dari folder cadangan.
      *
      * Hanya nama yang benar-benar ada di folder cadangan yang boleh
-     * dibuka (dicek langsung dari disk) — cegah path traversal.
+     * dibuka (dicek langsung dari disk) - cegah path traversal.
      */
     public function files(string $file): BaseResponse
     {
@@ -153,7 +153,7 @@ class BackupController extends Controller
         $namaFile = $upload->getClientOriginalName();
         $ext = strtolower($upload->getClientOriginalExtension());
 
-        // — Jalur bundel ZIP (versi 2) —
+        // - Jalur bundel ZIP (versi 2) -
         if ($ext === 'zip') {
             $pathUpload = $upload->getRealPath();
 
@@ -184,7 +184,7 @@ class BackupController extends Controller
             return redirect()->route('backup.index')->with('success', $pesan);
         }
 
-        // — Jalur JSON (envelope v1 / array v0) —
+        // - Jalur JSON (envelope v1 / array v0) -
         $raw = file_get_contents($upload->getRealPath());
 
         try {

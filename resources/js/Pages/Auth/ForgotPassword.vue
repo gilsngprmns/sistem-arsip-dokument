@@ -384,7 +384,7 @@ const goToStep = (targetStep) => {
 
         <!-- Step 1: Email -->
         <div v-if="step === 1">
-            <!-- Peringatan keamanan — tampil sebelum form email -->
+            <!-- Peringatan keamanan, tampil sebelum form email -->
             <div v-if="!isWarningAccepted" v-reveal class="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-6 shadow-sm">
                 <AppIcon name="warning" :size="24" :stroke-width="1.8" class="text-amber-600" decorative />
                 <h2 class="mt-3 text-lg font-bold text-amber-800">Peringatan Keamanan Sistem</h2>

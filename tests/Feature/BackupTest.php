@@ -170,7 +170,7 @@ class BackupTest extends TestCase
 
         $alasannya = collect($metrik['detil_lewati'])->map(fn ($d) => $d['alasan'])->all();
         $this->assertContains('merujuk seksi (id 999999) yang tidak ada di sistem ini', $alasannya);
-        $this->assertContains('kode_arsip duplikat di dalam file — entri pertama yang dipakai', $alasannya);
+        $this->assertContains('kode_arsip duplikat di dalam file - entri pertama yang dipakai', $alasannya);
     }
 
     public function test_file_terlalu_besar_ditolak_validasi(): void
@@ -192,7 +192,7 @@ class BackupTest extends TestCase
     }
 
     /**
-     * Skenario 7 — round-trip bundel ZIP di DB kosong: seksi, lokasi, rak,
+     * Skenario 7: round-trip bundel ZIP di DB kosong: seksi, lokasi, rak,
      * arsip (dengan riwayat terembed), dan file fisik dipulihkan tanpa
      * FK gantung.
      */
@@ -200,7 +200,7 @@ class BackupTest extends TestCase
     {
         $bundles = app(BundleBackupService::class);
 
-        // — Data sumber: satu pohon referensi lengkap + 1 arsip ber-riwayat & ber-file —
+        // Data sumber: satu pohon referensi lengkap + 1 arsip ber-riwayat & ber-file
         $rak = RakArsip::create([
             'kode_rak' => 'RAK-01', 'nama_rak' => 'Rak Utama',
         ]);
@@ -230,7 +230,7 @@ class BackupTest extends TestCase
         // File fisik lampiran di storage publik agar ikut terkumpul
         Storage::disk('public')->put('lampiran-arsip/bukti.png', 'KONTEN-UJI');
 
-        // — Ekspor bundel ke folder temp —
+        // Ekspor bundel ke folder temp
         $hasil = $bundles->exportBundle(
             generator: 'roundtrip-test',
             includeFiles: true,
@@ -243,7 +243,7 @@ class BackupTest extends TestCase
         // 1 lampiran (bukti.png) + 1 QR (dibuat otomatis oleh Observer)
         $this->assertSame(2, $hasil['rincian']['file_fisik']);
 
-        // — Kosongkan DB (simulasi instalasi bersih) lalu restore —
+        // Kosongkan DB (simulasi instalasi bersih) lalu restore
         $this->truncateSemuaTabel();
 
         // Recreate admin DENGAN id yang sama (id sumber) agar referensi
@@ -258,7 +258,7 @@ class BackupTest extends TestCase
         $metrik = $bundles->importBundle($ekstrak['payload'], $ekstrak['files_root'], $ekstrak['daftar_file']);
         $bundles->cleanupExtraction($ekstrak['temp_dir']);
 
-        // — Referensi terbentuk tanpa FK gantung —
+        // Referensi terbentuk tanpa FK gantung
         $this->assertSame(1, Seksi::count());
         $this->assertSame('Pemerintahan', Seksi::first()->nama_seksi);
         $this->assertSame(1, BoksArsip::where('kode_boks', 'BOK-RAK-01')->count());
@@ -267,7 +267,7 @@ class BackupTest extends TestCase
         $boksBaru = BoksArsip::where('kode_boks', 'BOK-RAK-01')->first();
         $this->assertSame($rakBaru->id, $boksBaru->rak_id);
 
-        // — Arsip + riwayat + file fisik —
+        // Arsip + riwayat + file fisik
         $dokBaru = DokumenArsip::where('kode_arsip', 'RT-001')->first();
         $this->assertNotNull($dokBaru);
         $this->assertSame($rakBaru->id, $dokBaru->rak_id);

@@ -275,7 +275,7 @@ Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
     ]);
 })->middleware(['auth', 'active', 'verified'])->name('dashboard');
 
-// Halaman hasil scan QR boks — publik (tanpa auth) agar petugas HP bisa
+// Halaman hasil scan QR boks, publik (tanpa auth) agar petugas HP bisa
 // akses langsung dari kamera tanpa login. Data ditampilkan = lokasi + dokumen.
 Route::get('/scan/boks/{kode_boks}', [BoksArsipController::class, 'showByKode'])
     ->name('scan.boks');
@@ -287,7 +287,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('arsip/{arsip}/file', [ArsipController::class, 'downloadFile'])->name('arsip.file');
     Route::get('arsip/{arsip}/print', [ArsipController::class, 'print'])->name('arsip.print');
     Route::post('arsip/{arsip}/pengecekan', [ArsipController::class, 'pengecekan'])->name('arsip.pengecekan');
-    // Tahap 6 — tindakan retensi (pertahankan masa aktif)
+    // Tahap 6: tindakan retensi (pertahankan masa aktif)
     Route::post('arsip/{arsip}/retensi-tindakan', [ArsipController::class, 'retensiTindakan'])->name('arsip.retensi-tindakan');
     Route::post('arsip/{arsip}/pinjam', [ArsipController::class, 'pinjam'])->name('arsip.pinjam');
     Route::post('arsip/{arsip}/kembalikan', [ArsipController::class, 'kembalikan'])->name('arsip.kembalikan');
@@ -304,12 +304,12 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('boks.scan');
 
     Route::middleware('admin')->group(function () {
-        // Daftar staf yang sedang online — dipanggil admin via polling ringan
+        // Daftar staf yang sedang online, dipanggil admin via polling ringan
         Route::get('/api/staf-online', [StafOnlineController::class, 'index'])
             ->middleware('throttle:120,1')
             ->name('activity.staf-online');
 
-        // Log aktivitas terbaru — dipanggil halaman /activity-log via polling ringan
+        // Log aktivitas terbaru, dipanggil halaman /activity-log via polling ringan
         Route::get('/api/activity-log/recent', [ActivityLogController::class, 'recent'])
             ->middleware('throttle:120,1')
             ->name('activity.log-recent');
@@ -353,7 +353,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::delete('/rak/{rak}', [RakArsipController::class, 'destroy'])->name('rak.destroy');
         Route::post('/rak/destroy-bulk', [RakArsipController::class, 'destroyBulk'])->name('rak.destroy-bulk');
 
-        // Halaman Publik — kelola konten 4 halaman situs dari admin
+        // Halaman Publik: kelola konten 4 halaman situs dari admin
         Route::get('/halaman-publik/beranda', [HalamanPublikController::class, 'beranda'])->name('halaman-publik.beranda');
         Route::get('/halaman-publik/manfaat', [HalamanPublikController::class, 'manfaat'])->name('halaman-publik.manfaat');
         Route::get('/halaman-publik/alur-kerja', [HalamanPublikController::class, 'alurKerja'])->name('halaman-publik.alur-kerja');

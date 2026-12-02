@@ -106,7 +106,7 @@ class AuthActivityLogTest extends TestCase
         ]);
 
         $arsip = DokumenArsip::where('perihal', 'Dokumen Hapus')->first();
-        $this->actingAs($staf)->delete("/arsip/{$arsip->id}");
+        $this->actingAs($staf)->delete("/arsip/{$arsip->kode_arsip}");
 
         $this->assertDatabaseHas('activity_logs', [
             'user_id' => $staf->id,
@@ -176,7 +176,7 @@ class AuthActivityLogTest extends TestCase
 
         $this->actingAs($staf)
             ->withHeaders(['X-Inertia' => 'true'])
-            ->put("/arsip/{$arsip->id}", [
+            ->put("/arsip/{$arsip->kode_arsip}", [
                 'kode_arsip'    => 'STF-UPD-001',
                 'nomor_surat'   => '004/STF/UPD',
                 'perihal'       => 'Dokumen Update Inertia v2',
@@ -282,7 +282,7 @@ class AuthActivityLogTest extends TestCase
             'dicatat_oleh'   => $admin->id,
         ]);
 
-        $this->actingAs($admin)->post("/arsip/{$arsip->id}/tandahilang", []);
+        $this->actingAs($admin)->post("/arsip/{$arsip->kode_arsip}/tandahilang", []);
 
         $log = \App\Models\ActivityLog::where('user_id', $admin->id)
             ->where('action', 'arsip.tandahilang')
@@ -451,7 +451,7 @@ class AuthActivityLogTest extends TestCase
 
         $this->actingAs($staf)
             ->withHeaders(['X-Inertia' => 'true'])
-            ->put("/arsip/{$arsip->id}", [
+            ->put("/arsip/{$arsip->kode_arsip}", [
                 'kode_arsip'    => 'TGT-001',
                 'nomor_surat'   => '001/TGT',
                 'perihal'       => 'Test Target Updated',
@@ -471,7 +471,7 @@ class AuthActivityLogTest extends TestCase
             ->where('action', 'arsip.update')
             ->latest()->first();
 
-        $this->assertSame('001/TGT', $log->target_label);
+        $this->assertSame('TGT-001', $log->target_label);
     }
 
     public function test_arsip_store_sets_target(): void
@@ -654,7 +654,7 @@ class AuthActivityLogTest extends TestCase
             ->count();
         $this->assertSame(3, $keys);
 
-        // Ketiga baris — termasuk send & verify — harus muncul di halaman
+        // Ketiga baris, termasuk send & verify, harus muncul di halaman
         // /activity-log (bukan tersembunyi oleh filter route), dan opsi
         // send/verify ikut terdaftar di daftar penyaring "aksi".
         // Halaman /activity-log memakai orderByDesc(created_at) + orderByDesc(id)

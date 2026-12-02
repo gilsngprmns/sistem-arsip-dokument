@@ -34,7 +34,7 @@ return new class extends Migration
                 continue;
             }
 
-            // Generate new QR — gunakan path eksplisit agar route() tidak dipanggil saat migration
+            // Generate new QR, gunakan path eksplisit agar route() tidak dipanggil saat migration
             $qrUrl = url('/scan/boks/' . urlencode($boks->kode_boks));
             try {
                 $contents = QrCode::format('png')->size(300)->generate($qrUrl);

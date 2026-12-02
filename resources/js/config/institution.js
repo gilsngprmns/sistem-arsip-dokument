@@ -1,4 +1,4 @@
-/** Identitas lembaga — sumber tunggal untuk halaman publik, auth, dan app shell. */
+/** Identitas lembaga: sumber tunggal untuk halaman publik, auth, dan app shell. */
 export const institution = {
     name: 'Kelurahan Grogol Selatan',
     systemName: 'Arsip Dokumen',
@@ -20,7 +20,7 @@ export const institution = {
     email: 'kominfotikjs@jakarta.go.id',
     /** Link buka di Google Maps (Share) */
     mapsUrl: 'https://maps.app.goo.gl/xTom3WqUEhR7KhC37',
-    /** URL iframe embed — lokasi Kantor Lurah Grogol Selatan */
+    /** URL iframe embed, lokasi Kantor Lurah Grogol Selatan */
     mapsEmbedUrl:
         'https://maps.google.com/maps?q=Kantor+Lurah+Grogol+Selatan,+Jl.+Rawa+Simprug+VIII+No.1,+Jakarta+Selatan&z=17&output=embed',
     logoPath: '/images/logo-kelurahan.png',
@@ -31,7 +31,7 @@ export const institution = {
         'Akun hanya diberikan kepada staf/petugas Kelurahan Grogol Selatan yang ditugaskan mengelola atau mengakses arsip. Masyarakat umum, mitra eksternal, dan pihak lain tidak dapat mendaftar mandiri.',
     missionBrief:
         'Sistem pencatatan dan penelusuran arsip dokumen kelurahan untuk petugas berwenang.',
-    /** Petunjuk akses singkat — Login / footer; detail di Bantuan */
+    /** Petunjuk akses singkat, Login / footer; detail di Bantuan */
     noSelfRegister:
         'Tidak ada pendaftaran mandiri. Permintaan akun hanya melalui admin tata usaha untuk staf kelurahan.',
     accountHowTo:
@@ -43,7 +43,7 @@ export const institution = {
         url: 'https://selatan.jakarta.go.id/',
     },
     accessNotice: 'Akses: Seksi Pemerintahan, Kesra, dan Ekonomi Pembangunan',
-    /** Disclaimer footer — sistem kerja internal, bukan kanal publik */
+    /** Disclaimer footer, sistem kerja internal, bukan kanal publik */
     disclaimer:
         'Sistem internal Kelurahan Grogol Selatan untuk petugas yang berwenang. Bukan layanan pengaduan atau informasi publik.',
     /** Label samping auth / sidebar */

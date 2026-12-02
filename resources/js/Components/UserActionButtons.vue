@@ -74,7 +74,7 @@ const iconBtn =
                         v-else-if="!isSelf && !canDeactivate"
                         class="px-3 py-2 text-xs text-slate-400"
                     >
-                        Admin aktif terakhir — tidak bisa dihapus
+                        Admin aktif terakhir, tidak bisa dihapus
                     </p>
                 </div>
             </template>

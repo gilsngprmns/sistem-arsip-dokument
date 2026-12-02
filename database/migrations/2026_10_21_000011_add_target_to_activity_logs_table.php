@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Tambah objek target (mis. dokumen, user) pada baris log aktivitas.
- * Kolom nullable — baris lama tetap valid dan menampilkan "—" di UI.
+ * Kolom nullable, baris lama tetap valid dan menampilkan "-" di UI.
  */
 return new class extends Migration
 {

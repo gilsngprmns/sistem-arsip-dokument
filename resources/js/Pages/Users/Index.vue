@@ -1,12 +1,13 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import AppIcon from '@/Components/AppIcon.vue';
+import AppPagination from '@/Components/AppPagination.vue';
 import AppSelect from '@/Components/AppSelect.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Modal from '@/Components/Modal.vue';
 import UserActionButtons from '@/Components/UserActionButtons.vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({
@@ -719,33 +720,8 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
             </div>
 
             <!-- Pagination (shared) -->
-            <div
-                v-if="pagination.last_page > 1"
-                class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3"
-            >
-                <p class="text-xs text-slate-500">
-                    Halaman {{ pagination.current_page }} dari {{ pagination.last_page }}
-                    <span class="text-slate-400">· {{ pagination.total }} pengguna</span>
-                </p>
-                <div class="flex flex-wrap gap-1">
-                    <template v-for="link in pagination.links" :key="`${link.label}-${link.url}`">
-                        <Link
-                            v-if="link.url"
-                            :href="link.url"
-                            class="rounded-md px-2.5 py-1 text-xs"
-                            :class="link.active
-                                ? 'bg-brand-blue text-white'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                            preserve-scroll
-                            v-html="link.label"
-                        />
-                        <span
-                            v-else
-                            class="rounded-md px-2.5 py-1 text-xs text-slate-400"
-                            v-html="link.label"
-                        />
-                    </template>
-                </div>
+            <div v-if="pagination.last_page > 1" class="px-4">
+                <AppPagination :paginator="pagination" noun="pengguna" />
             </div>
         </div>
 
@@ -884,7 +860,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                         class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800"
                         role="alert"
                     >
-                        Akun terindikasi dibobol — wajib isi kata sandi baru sebelum staf
+                        Akun terindikasi dibobol, wajib isi kata sandi baru sebelum staf
                         dapat login kembali.
                     </div>
 

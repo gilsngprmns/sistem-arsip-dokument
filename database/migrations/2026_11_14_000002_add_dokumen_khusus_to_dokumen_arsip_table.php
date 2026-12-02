@@ -12,7 +12,7 @@ return new class extends Migration
             // Klasifikasi dokumen
             $table->string('jenis_dokumen', 50)->default('umum')->after('status_arsip');
 
-            // Kolom profiling / biografi (nullable — hanya relevan utk dokumen khusus)
+            // Kolom profiling / biografi (nullable, hanya relevan utk dokumen khusus)
             $table->string('nama_pemilik', 150)->nullable()->after('jenis_dokumen');
             $table->string('nik_pemilik', 20)->nullable()->after('nama_pemilik');
             $table->text('alamat_objek')->nullable()->after('nik_pemilik');

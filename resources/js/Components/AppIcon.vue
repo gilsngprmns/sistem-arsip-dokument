@@ -3,7 +3,7 @@ export default { inheritAttrs: false };
 </script>
 
 <script setup>
-// AppIcon — penghubung tunggal ke pustaka ikon (@lucide/vue).
+// AppIcon: penghubung tunggal ke pustaka ikon (@lucide/vue).
 // Semua halaman memakai <AppIcon name="..."/> tanpa import per file:
 // ikon di-import di sini per-nama (tree-shake), bukan `import *`.
 //
@@ -15,14 +15,18 @@ import {
     Archive,
     ArrowLeft,
     ArrowRight,
+    ArrowUpRight,
     Award,
     Camera,
     Check,
     CheckCircle,
+    CheckCircle2,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    CircleAlert,
     CircleSlash,
+    ClipboardCheck,
     Clock,
     Database,
     Download,
@@ -115,6 +119,7 @@ const REGISTRY = {
     pin: MapPin,
     circulation: RefreshCw,
     shield: ShieldCheck,
+    'shield-check': ShieldCheck,
     qr: QrCode,
     history: History,
 
@@ -140,6 +145,7 @@ const REGISTRY = {
     'sliders-horizontal': SlidersHorizontal,
     'arrow-left': ArrowLeft,
     'arrow-right': ArrowRight,
+    'arrow-up-right': ArrowUpRight,
     back: ArrowLeft,
     file: File,
     'file-text': FileText,
@@ -151,6 +157,9 @@ const REGISTRY = {
     'kembalikan': Undo2,
     'tersedia': CheckCircle,
     'check-circle': CheckCircle,
+    'check-circle-2': CheckCircle2,
+    'clipboard-check': ClipboardCheck,
+    'alert-circle': CircleAlert,
     check: Check,
     'hilang': CircleSlash,
     'circle-slash': CircleSlash,

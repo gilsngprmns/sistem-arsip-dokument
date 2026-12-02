@@ -91,7 +91,7 @@ const filteredBoksList = computed(() => {
     return (props.boksList ?? []).filter((boks) => Number(boks.rak_id) === Number(form.rak_id));
 });
 
-// Tahap 4 — Klasifikasi Dokumen
+// Tahap 4: Klasifikasi Dokumen
 const isSeksiPemerintahan = computed(() => {
     const seksi = resolvedSeksiList.value.find((s) => String(s.id) === String(form.seksi_id));
     if (!seksi) return false;
@@ -112,7 +112,7 @@ const selectedFileName = computed(() => {
 const existingFileUrl = computed(() => {
     if (props.mode === 'edit' && props.initialData?.file_path) {
         return props.initialData.is_encrypted
-            ? route('arsip.file', props.initialData.id)
+            ? route('arsip.file', props.initialData.kode_arsip)
             : `/storage/${props.initialData.file_path}`;
     }
     return null;
@@ -261,9 +261,9 @@ const submit = () => {
         return data;
     });
 
-    if (props.mode === 'edit' && props.initialData?.id) {
+    if (props.mode === 'edit' && props.initialData?.kode_arsip) {
         form.transform((data) => ({ ...data, _method: 'put' })).post(
-            route('arsip.update', props.initialData.id),
+            route('arsip.update', props.initialData.kode_arsip),
             successOptions,
         );
         return;
@@ -336,7 +336,7 @@ const submit = () => {
                     />
                     <p class="mt-1 text-xs text-slate-400">
                         {{ mode === 'edit'
-                            ? 'Nomor arsip bersifat permanen — akan berubah hanya jika seksi berpindah.'
+                            ? 'Nomor arsip bersifat permanen, akan berubah hanya jika seksi berpindah.'
                             : 'Nomor dibuat otomatis oleh sistem setelah Seksi dipilih.' }}
                     </p>
                 </div>
@@ -406,7 +406,7 @@ const submit = () => {
                         type="date"
                         class="mt-1 block w-full"
                     />
-                    <p class="mt-1 text-xs text-slate-400">Opsional — isi hanya jika tanggal diterima berbeda dari tanggal surat.</p>
+                    <p class="mt-1 text-xs text-slate-400">Opsional, isi hanya jika tanggal diterima berbeda dari tanggal surat.</p>
                     <InputError class="mt-1" :message="form.errors.tanggal_diterima" />
                 </div>
             </div>
@@ -455,7 +455,7 @@ const submit = () => {
                     disabled
                     class="mt-1 block w-full rounded-lg border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 cursor-not-allowed"
                 />
-                <p class="mt-1 text-xs text-slate-400">Satu gedung arsip kelurahan — tidak dapat diubah.</p>
+                <p class="mt-1 text-xs text-slate-400">Satu gedung arsip kelurahan, tidak dapat diubah.</p>
             </div>
 
             <div>
@@ -469,7 +469,7 @@ const submit = () => {
                     required
                     :options="filteredRakList.map((rak) => ({
                         value: rak.id,
-                        label: `${rak.kode_rak} — No. ${rak.nomor_rak || '—'} · ${rak.nama_rak}`,
+                        label: `${rak.kode_rak} - No. ${rak.nomor_rak || '-'} · ${rak.nama_rak}`,
                     }))"
                 />
                 <p class="mt-1 text-xs text-slate-500">Hanya menampilkan rak milik seksi yang dipilih.</p>
@@ -488,7 +488,7 @@ const submit = () => {
                     :disabled="!form.rak_id"
                     :options="filteredBoksList.map((boks) => ({
                         value: boks.id,
-                        label: `${boks.kode_boks} — Baris ${boks.nomor_baris || '—'} · Boks ${boks.nomor_boks || '—'} (Terisi: ${boks.dokumen_arsip_count ?? 0}/${boks.kapasitas ?? '—'})`,
+                        label: `${boks.kode_boks} - Baris ${boks.nomor_baris || '-'} · Boks ${boks.nomor_boks || '-'} (Terisi: ${boks.dokumen_arsip_count ?? 0}/${boks.kapasitas ?? '-'})`,
                     }))"
                 />
                 <p v-if="!form.rak_id" class="mt-1 text-xs text-slate-500">Pilih rak terlebih dahulu untuk menampilkan boks yang tersedia.</p>
@@ -524,7 +524,7 @@ const submit = () => {
                     ]"
                 />
                 <p v-if="isDokumenKhusus" class="mt-1.5 text-xs font-medium text-amber-700">
-                    Dokumen khusus — lampiran wajib berformat PDF.
+                    Dokumen khusus: lampiran wajib berformat PDF.
                 </p>
                 <InputError class="mt-1" :message="form.errors.jenis_dokumen" />
             </div>

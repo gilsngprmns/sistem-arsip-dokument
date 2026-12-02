@@ -20,3 +20,48 @@
         @apply inline-flex min-h-11 min-w-11 items-center justify-center;
     }
 }
+
+/* Kunci ukuran kertas A4 portrait + margin 12mm untuk semua halaman print.
+   print-color-adjust: exact memastikan warna border, header tabel, dan badge
+   tercetak persis seperti tampilan layar. */
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 12mm;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    html,
+    body {
+        background: #fff !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    /* Buka semua container flex/overflow yang mengunci tinggi viewport
+       agar bagian bawah lembar cetak tidak terpotong di pratinjau cetak. */
+    main,
+    main * {
+        overflow: visible !important;
+        max-height: none !important;
+        min-height: 0 !important;
+    }
+
+    /* Kunci lebar lembar A4 agar border kanan tidak terpotong:
+       lebar konten print = lebar kertas (210mm) dikurangi margin 12mm x 2
+       = 186mm. Lembar diberi box-border supaya border ikut di dalam. */
+    #lembar-arsip {
+        box-sizing: border-box !important;
+        width: 186mm !important;
+        max-width: 186mm !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+}

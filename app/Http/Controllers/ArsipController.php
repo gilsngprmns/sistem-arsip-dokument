@@ -105,6 +105,7 @@ class ArsipController extends Controller
     public function store(StoreArsipRequest $request)
     {
         $data = $request->safe()->except(['lampiran', 'kode_arsip', 'encrypt_file']);
+        $data = $this->sanitasiDokumenKhusus($data);
 
         $encryptionService = app(PdfEncryptionService::class);
 
@@ -132,7 +133,14 @@ class ArsipController extends Controller
             // Tahap 6: hitung ulang tanggal kedaluwarsa sesuai kategori retensi
             if (array_key_exists('retensi_kategori', $data)) {
                 $arsip = DokumenArsip::make($data);
-                $arsip->perbaruiTanggalKedaluwarsa();
+
+                // Dokumen khusus (Surat Tanah / Ahli Waris) terkunci permanen.
+                if (in_array($data['jenis_dokumen'] ?? 'umum', DokumenArsip::JENIS_DOKUMEN_KHUSUS, true)) {
+                    $arsip->kunciRetensiPermanen();
+                } else {
+                    $arsip->perbaruiTanggalKedaluwarsa();
+                }
+
                 $data['tanggal_kedaluwarsa'] = $arsip->tanggal_kedaluwarsa;
                 $data['retensi_tahun'] = $arsip->retensi_tahun;
             }
@@ -180,7 +188,7 @@ class ArsipController extends Controller
     }
 
     /**
-     * Halaman cetak Lembar Arsip — dokumen khusus (surat_tanah / ahli_waris).
+     * Halaman cetak Lembar Arsip: dokumen khusus (surat_tanah / ahli_waris).
      */
     public function print(DokumenArsip $arsip): Response
     {
@@ -194,6 +202,7 @@ class ArsipController extends Controller
             'seksi',
             'rak',
             'boks.rak',
+            'pencatat:id,name',
             'riwayatPengecekan' => fn ($query) => $query->with('user:id,name')->latest('created_at')->limit(5),
         ]);
 
@@ -224,6 +233,7 @@ class ArsipController extends Controller
     {
         $encryptionService = app(PdfEncryptionService::class);
         $data = $request->safe()->except(['lampiran', 'kode_arsip', 'encrypt_file']);
+        $data = $this->sanitasiDokumenKhusus($data);
 
         if ($request->hasFile('lampiran')) {
             $encryptionService->deleteOldFile($arsip);
@@ -262,13 +272,21 @@ class ArsipController extends Controller
         if ($retensiNeedRecalc) {
             $arsip->retensi_kategori = $data['retensi_kategori'] ?? $arsip->retensi_kategori;
             $arsip->retensi_tahun = $data['retensi_tahun'] ?? $arsip->retensi_tahun;
-            $arsip->perbaruiTanggalKedaluwarsa(
-                isset($data['tanggal_surat']) ? \Illuminate\Support\Carbon::parse($data['tanggal_surat']) : null
-            );
-            $data['tanggal_kedaluwarsa'] = $arsip->tanggal_kedaluwarsa;
-            if (!empty($arsip->retensi_tahun)) {
-                $data['retensi_tahun'] = $arsip->retensi_tahun;
+
+            $jenisDokumen = $data['jenis_dokumen'] ?? $arsip->jenis_dokumen;
+            // Dokumen khusus terkunci permanen; kategori lain hitung ulang dari tanggal surat.
+            if (in_array($jenisDokumen, DokumenArsip::JENIS_DOKUMEN_KHUSUS, true)) {
+                $arsip->kunciRetensiPermanen();
+            } else {
+                $arsip->perbaruiTanggalKedaluwarsa(
+                    isset($data['tanggal_surat']) ? \Illuminate\Support\Carbon::parse($data['tanggal_surat']) : null
+                );
+                if (!empty($arsip->retensi_tahun)) {
+                    $data['retensi_tahun'] = $arsip->retensi_tahun;
+                }
             }
+
+            $data['tanggal_kedaluwarsa'] = $arsip->tanggal_kedaluwarsa;
         }
 
         DB::transaction(function () use ($arsip, $data, $oldSeksiId, $newSeksiId) {
@@ -338,7 +356,7 @@ class ArsipController extends Controller
     }
 
     /**
-     * Tahap 6 — catat tindakan retensi pada dokumen yang statusnya
+     * Tahap 6: catat tindakan retensi pada dokumen yang statusnya
      * akan kedaluwarsa / kedaluwarsa. Alurnya terkontrol: hanya lewat
      * endpoint ini, tidak bisa diubah dari form store/update biasa.
      */
@@ -483,7 +501,7 @@ class ArsipController extends Controller
             );
         });
 
-        return back()->with('success', 'Peminjaman berhasil dicatat.');
+        return back()->with('warning', 'Peminjaman berhasil dicatat.');
     }
 
     /**
@@ -588,7 +606,7 @@ class ArsipController extends Controller
             );
         });
 
-        return back()->with('success', 'Dokumen berhasil ditandai hilang.');
+        return back()->with('danger', 'Dokumen berhasil ditandai hilang.');
     }
 
     /**
@@ -697,6 +715,42 @@ class ArsipController extends Controller
         }
     }
 
+    /**
+     * Sanitasi dokumen khusus: klasifikasi Surat Tanah / Ahli Waris dan data
+     * profiling hanya sah untuk Seksi Pemerintahan. Lapis pertahanan terakhir
+     * di controller (selain merge di Form Request) agar request tanpa UI /
+     * lewat endpoint lain pun tetap konsisten dengan aturan bisnis.
+     *
+     * - Seksi non-Pemerintahan → paksa jenis_dokumen='umum' + null semua kolom profiling.
+     * - jenis_dokumen 'umum' (seksi apapun) → null semua kolom profiling.
+     */
+    protected function sanitasiDokumenKhusus(array $data): array
+    {
+        $profilingKeys = [
+            'nama_pemilik',
+            'nik_pemilik',
+            'alamat_objek',
+            'nomor_alas_hak',
+            'keterangan_profiling',
+        ];
+
+        $seksi = Seksi::find($data['seksi_id'] ?? null);
+        $apakahPemerintahan = $seksi && $seksi->isPemerintahan();
+        $jenisDokumen = $data['jenis_dokumen'] ?? 'umum';
+
+        $bolehKhusus = $apakahPemerintahan
+            && in_array($jenisDokumen, DokumenArsip::JENIS_DOKUMEN_KHUSUS, true);
+
+        if (! $bolehKhusus) {
+            $data['jenis_dokumen'] = 'umum';
+            foreach ($profilingKeys as $key) {
+                $data[$key] = null;
+            }
+        }
+
+        return $data;
+    }
+
     protected function filteredQuery(Request $request): Builder
     {
         $query = DokumenArsip::query()->with(['seksi', 'rak', 'boks.rak']);
@@ -716,17 +770,20 @@ class ArsipController extends Controller
             $query->where('status_arsip', $request->string('status'));
         }
 
-        // Tahap 4 — filter klasifikasi dokumen
+        // Tahap 4: filter klasifikasi dokumen
         if ($request->filled('jenis_dokumen') && $request->input('jenis_dokumen') !== 'semua') {
             $query->where('jenis_dokumen', $request->string('jenis_dokumen'));
         }
 
-        // Tahap 4 — filter status pengecekan
+        // Tahap 4: filter status pengecekan
+        // Batasi hanya dokumen khusus (surat_tanah / ahli_waris); Dokumen Umum (umum)
+        // tidak pernah ikut tampil pada salah satu dari empat opsi pengecekan.
         if ($request->filled('status_pengecekan') && $request->input('status_pengecekan') !== 'semua') {
+            $query->whereIn('jenis_dokumen', DokumenArsip::JENIS_DOKUMEN_KHUSUS);
             $query->where('status_pengecekan', $request->string('status_pengecekan'));
         }
 
-        // Tahap 6 — filter status retensi
+        // Tahap 6: filter status retensi
         if ($request->filled('status_retensi') && $request->input('status_retensi') !== 'semua') {
             $query->retensiStatus($request->string('status_retensi'));
         }
@@ -741,7 +798,7 @@ class ArsipController extends Controller
                     ->orWhere('asal_instansi', 'like', "%{$search}%")
                     ->orWhere('tujuan_instansi', 'like', "%{$search}%")
                     ->orWhere('catatan', 'like', "%{$search}%")
-                    // Tahap 4 — cari di kolom profiling
+                    // Tahap 4: cari di kolom profiling
                     ->orWhere('nama_pemilik', 'like', "%{$search}%")
                     ->orWhere('nik_pemilik', 'like', "%{$search}%")
                     ->orWhere('nomor_alas_hak', 'like', "%{$search}%")
@@ -836,7 +893,7 @@ class ArsipController extends Controller
         $download = $request->boolean('download');
 
         if (! $arsip->is_encrypted) {
-            // File publik — arahkan langsung ke storage publik.
+            // File publik, arahkan langsung ke storage publik.
             // Pakai Storage::disk('public')->path() agar Storage::fake() di test tetap jalan.
             $realPath = Storage::disk('public')->path($arsip->file_path);
             if (! is_file($realPath)) {
@@ -852,7 +909,7 @@ class ArsipController extends Controller
             );
         }
 
-        // File terenkripsi — dekripsi + validasi integritas
+        // File terenkripsi: dekripsi + validasi integritas
         $decryptedBytes = app(PdfEncryptionService::class)->decryptContent($arsip);
 
         // Catat akses ke ActivityLog secara eksplisit

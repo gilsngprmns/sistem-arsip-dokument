@@ -17,7 +17,7 @@ class HalamanPublikController extends Controller
 {
     public const IkonManfaat = ['folder', 'pin', 'circulation', 'shield', 'qr', 'history'];
 
-    /* ============ Beranda — foto carousel ============ */
+    /* ============ Beranda - foto carousel ============ */
 
     public function beranda(): Response
     {

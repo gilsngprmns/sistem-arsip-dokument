@@ -84,10 +84,10 @@ class StoreArsipRequest extends FormRequest
             'catatan' => ['nullable', 'string'],
             'status_arsip' => ['nullable', Rule::in(['tersedia', 'dipinjam', 'hilang'])],
 
-            // Tahap 4 — Klasifikasi dokumen
+            // Tahap 4: Klasifikasi dokumen
             'jenis_dokumen' => ['nullable', Rule::in(['umum', 'surat_tanah', 'ahli_waris'])],
 
-            // Kolom profiling — wajib jika dokumen khusus
+            // Kolom profiling - wajib jika dokumen khusus
             'nama_pemilik' => $isDokumenKhusus
                 ? ['required', 'string', 'max:150']
                 : ['nullable', 'string', 'max:150'],
@@ -103,12 +103,26 @@ class StoreArsipRequest extends FormRequest
                 ? ['nullable', 'file', 'mimes:pdf', 'max:5120']
                 : ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
 
-            // Tahap 6 — Klasifikasi masa aktif & retensi arsip
+            // Tahap 6: Klasifikasi masa aktif & retensi arsip
             'retensi_kategori' => ['nullable', Rule::in(DokumenArsip::RETENSI_KATEGORI)],
             'retensi_tahun' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
 
         return $rules;
+    }
+
+    /**
+     * Dokumen khusus (Surat Tanah / Ahli Waris) terkunci ke retensi permanen -
+     * dipaksa sebelum validasi agar integritas terjaga walau request datang tanpa UI.
+     */
+    public function prepareForValidation(): void
+    {
+        if (in_array($this->input('jenis_dokumen'), DokumenArsip::JENIS_DOKUMEN_KHUSUS, true)) {
+            $this->merge([
+                'retensi_kategori' => DokumenArsip::RETENSI_KATEGORI_PERMANEN,
+                'retensi_tahun' => null,
+            ]);
+        }
     }
 
     /**

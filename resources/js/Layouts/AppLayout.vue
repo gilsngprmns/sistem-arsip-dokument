@@ -25,7 +25,7 @@ const { count: stafOnlineCount } = useStafOnline();
 
 /* ============ Skeleton loading ====== */
 // Skeleton untuk panel kanan dan header. Sidebar tidak lagi ikut skeleton saat
-// navigasi antar-halaman (Fix #131) — sidebar tetap tampil utuh setelah first-load.
+// navigasi antar-halaman (Fix #131), sidebar tetap tampil utuh setelah first-load.
 const SKELETON_MS = 1500;
 const isLoading = ref(true);
 let skeletonTimer = null;
@@ -55,7 +55,7 @@ onBeforeUnmount(() => {
 });
 
 /* ============ Banner sambutan inline di sticky topbar ============ */
-// Snapshot flash saat setup — Inertia props tidak berubah setelah mount.
+// Snapshot flash saat setup, Inertia props tidak berubah setelah mount.
 // Banner muncul setelah skeleton selesai, 8 detik, auto-hide.
 const showWelcome = ref(false);
 let welcomeTimer = null;
@@ -70,7 +70,7 @@ function armWelcome() {
     }, 8000);
 }
 
-// Mulai banner langsung saat setup — muncul setelah login, tanpa menunggu skeleton.
+// Mulai banner langsung saat setup, muncul setelah login, tanpa menunggu skeleton.
 armWelcome();
 
 function dismissWelcome() {
@@ -125,7 +125,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="flex h-screen overflow-hidden bg-[#EEF2F7] h-dvh">
+    <div class="flex h-screen overflow-hidden bg-[#EEF2F7] h-dvh print:block print:h-auto print:overflow-visible print:bg-white print:min-h-0">
         <!-- Backdrop drawer mobile: fade halus -->
         <Transition
             enter-active-class="transition-opacity duration-200 ease-in-out"
@@ -135,7 +135,7 @@ onUnmounted(() => {
         >
             <div
                 v-if="mobileOpen"
-                class="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
+                class="fixed inset-0 z-40 bg-slate-900/50 lg:hidden print:hidden"
                 @click="closeMobile"
             />
         </Transition>
@@ -143,7 +143,7 @@ onUnmounted(() => {
         <!-- Mobile drawer: panel meluncur masuk/keluar dari kiri -->
         <div
             id="mobile-sidebar"
-            class="pointer-events-none fixed inset-y-0 left-0 z-50 h-full w-0 lg:hidden"
+            class="pointer-events-none fixed inset-y-0 left-0 z-50 h-full w-0 lg:hidden print:hidden"
         >
             <Transition
                 enter-active-class="transform transition-transform duration-300 ease-out"
@@ -168,7 +168,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Desktop sidebar: tetap di tempat, tidak ikut scroll -->
-        <div class="relative hidden h-full min-h-0 shrink-0 lg:block">
+        <div class="relative hidden h-full min-h-0 shrink-0 lg:block print:hidden">
             <Sidebar
                 sidebar-id="desktop-sidebar"
                 :active-seksi-id="activeSeksiId"
@@ -179,8 +179,8 @@ onUnmounted(() => {
         </div>
 
         <!-- Panel kanan: satu-satunya area yang scroll -->
-        <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-            <div class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto print:overflow-visible print:min-h-0 print:block">
+            <div class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur print:hidden">
                 <div class="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:px-6 lg:px-8">
                     <!-- Mobile: baris terpisah agar search tidak menabrak Menu; sm+: ikut flex row -->
                     <div class="flex items-center gap-3 sm:contents">
@@ -212,7 +212,7 @@ onUnmounted(() => {
                             {{ page.props.auth?.user?.name }}
                         </Link>
                     </div>
-                    <!-- Live presence badge — selalu render, admin-only, di kanan header -->
+                    <!-- Live presence badge, selalu render, admin-only, di kanan header -->
                     <span
                         v-if="isAdmin"
                         class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide backdrop-blur-sm sm:order-last sm:ml-auto"
@@ -274,7 +274,7 @@ onUnmounted(() => {
                 <slot name="header" />
             </header>
 
-            <main class="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+            <main class="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 print:min-w-0 print:flex-1 print:px-0 print:py-0">
                 <div
                     v-if="isLoading && $slots.skeleton"
                     role="status"

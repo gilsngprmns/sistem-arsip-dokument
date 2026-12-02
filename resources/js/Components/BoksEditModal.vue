@@ -125,7 +125,7 @@ const truncateOption = (text, maxChars = 30) => {
                     required
                     :options="rakList.map((rak) => ({
                         value: rak.id,
-                        label: truncateOption(rak.kode_rak + ' — ' + (rak.nama_rak ?? '')),
+                        label: truncateOption(rak.kode_rak + ' - ' + (rak.nama_rak ?? '')),
                     }))"
                 />
                 <InputError class="mt-1" :message="errors.rak_id" />

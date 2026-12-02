@@ -1,9 +1,9 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import AppIcon from '@/Components/AppIcon.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { institution } from '@/config/institution';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
     arsip: {
@@ -13,6 +13,14 @@ const props = defineProps({
 });
 
 const arsip = computed(() => props.arsip);
+
+// Gambar QR berkas: dipindai lewat "Pindai QR Berkas" (payload = kode_arsip),
+// sama persis dengan stiker label dokumen. Tidak membuat library QR baru.
+const qrImage = computed(() => (arsip.value.qr_code_path ? `/storage/${arsip.value.qr_code_path}` : null));
+
+const qrImageError = ref(false);
+
+const qrExt = computed(() => (arsip.value.qr_code_path ? arsip.value.qr_code_path.split('.').pop().toLowerCase() : 'png'));
 
 const jenisLabel = computed(() => {
     const map = {
@@ -32,24 +40,9 @@ const statusPengecekanLabel = computed(() => {
     return map[arsip.value.status_pengecekan ?? 'belum_dicek'] ?? 'Belum Dicek';
 });
 
-const riwayatTertinggi = computed(() =>
-    (arsip.value.riwayat_pengecekan ?? []).slice(0, 3),
-);
-
-const posisiTeks = computed(() => {
-    const rak = arsip.value.rak?.nama_rak || arsip.value.rak?.kode_rak || 'Belum diketahui';
-    const boks = arsip.value.boks
-        ? [
-            arsip.value.boks.kode_boks,
-            arsip.value.boks.nomor_baris ? `Baris ${arsip.value.boks.nomor_baris}` : null,
-            arsip.value.boks.nomor_boks ? `Boks ${arsip.value.boks.nomor_boks}` : null,
-        ]
-            .filter(Boolean)
-            .join(' / ')
-        : 'Belum diketahui';
-    const extra = arsip.value.keterangan_posisi || arsip.value.catatan;
-    return [rak, boks, extra].filter(Boolean).join(' · ');
-});
+// Ringkasan verifikasi terakhir: baris riwayat yang paling baru
+// (riwayat dimuat dengan orderByDesc di controller, jadi index 0 = terbaru).
+const verifikasiTerakhir = computed(() => arsip.value.riwayat_pengecekan?.[0] ?? null);
 
 const tanggalSekarang = computed(() => {
     const d = new Date();
@@ -61,7 +54,7 @@ const tanggalSekarang = computed(() => {
 });
 
 const formatTanggal = (value) => {
-    if (!value) return '—';
+    if (!value) return '-';
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return value;
     const bulan = [
@@ -71,195 +64,274 @@ const formatTanggal = (value) => {
     return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
 };
 
+const lokasiPenyimpanan = computed(() => {
+    const rak = rakDisplay.value || '';
+    const boksParts = [];
+    if (arsip.value.boks?.kode_boks) boksParts.push(arsip.value.boks.kode_boks);
+    if (arsip.value.boks?.nomor_baris) boksParts.push(`Baris ${arsip.value.boks.nomor_baris}`);
+    if (arsip.value.boks?.nomor_boks) boksParts.push(`Boks ${arsip.value.boks.nomor_boks}`);
+    const boks = boksParts.length ? boksParts.join(' / ') : '';
+    return { rak, boks };
+});
+
 const doPrint = () => window.print();
+
+const dash = (val) => val || '-';
+
+// Kapitalisasi tiap kata ("masuk / segera" -> "Masuk / Segera").
+const capitalizeWords = (val) => {
+    if (!val) return '';
+    return String(val)
+        .split(' ')
+        .map((kata) => (kata ? kata[0].toUpperCase() + kata.slice(1) : kata))
+        .join(' ');
+};
+
+// Jenis Surat / Sifat dengan huruf kapital di setiap kata + pemisah jelas.
+const jenisSifatDisplay = computed(() => {
+    const jenis = capitalizeWords(arsip.value.jenis_surat);
+    const sifat = capitalizeWords(arsip.value.sifat_surat);
+    const bagian = [jenis, sifat].filter(Boolean);
+    return bagian.length ? bagian.join(' / ') : '';
+});
+
+// Pemisah jelas antara kode rak dan nama rak.
+const rakDisplay = computed(() => {
+    const rak = arsip.value.rak;
+    if (!rak) return '';
+    if (rak.kode_rak && rak.nama_rak) return `${rak.kode_rak} - ${rak.nama_rak}`;
+    return rak.kode_rak || rak.nama_rak || '';
+});
 </script>
 
 <template>
     <Head :title="`Cetak Lembar Arsip ${arsip.kode_arsip}`" />
 
     <AppLayout>
-        <!-- Tombol trigger cetak (disembunyikan saat print) -->
-        <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+        <!-- Toolbar layar: lebar container sejajar lembar kertas (max-w-[210mm] mx-auto), print:hidden -->
+        <div class="mb-6 max-w-[210mm] mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+            <!-- Judul + subjudul rata kiri, sejajar tepi kiri lembar -->
             <div class="min-w-0">
                 <h1 class="text-lg font-bold text-slate-900">
-                    Cetak Lembar Arsip — {{ arsip.kode_arsip }}
+                    Cetak Lembar Arsip: {{ arsip.kode_arsip }}
                 </h1>
                 <p class="text-sm text-slate-500">
-                    Halaman ini dirancang untuk dicetak. Gunakan tombol di bawah.
+                    Halaman ini dirancang untuk dicetak. Gunakan tombol di samping.
                 </p>
             </div>
-            <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-xl bg-brand-navy px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#122a4a]"
-                @click="doPrint"
-            >
-                <AppIcon name="printer" :size="16" :stroke-width="1.8" decorative />
-                Cetak Sekarang
-            </button>
+            <!-- Grup tombol kanan atas: Kembali lalu Cetak Sekarang -->
+            <div class="flex items-center gap-3 shrink-0">
+                <Link
+                    :href="route('arsip.show', arsip.kode_arsip)"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                >
+                    <AppIcon name="arrow-left" :size="16" :stroke-width="1.8" decorative />
+                    Kembali
+                </Link>
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-xl bg-brand-navy px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#122a4a]"
+                    @click="doPrint"
+                >
+                    <AppIcon name="printer" :size="16" :stroke-width="1.8" decorative />
+                    Cetak Sekarang
+                </button>
+            </div>
         </div>
 
         <!-- Lembar Arsip -->
         <div
             id="lembar-arsip"
-            class="overflow-x-auto rounded-2xl border-2 border-brand-navy bg-white shadow-lg"
-            style="print: border: 0; margin: 0; box-shadow: none;"
+            class="w-full max-w-[210mm] mx-auto bg-white border border-slate-300 print:border-slate-400 print:shadow-none print:max-w-none print:w-full rounded-2xl shadow-lg overflow-hidden box-border"
         >
             <!-- Kop Surat -->
-            <div class="border-b-2 border-brand-navy bg-white">
-                <div class="flex items-start gap-4 px-6 py-5">
+            <div class="border-b-2 border-slate-800 bg-white">
+                <div class="flex items-start gap-4 px-6 py-3">
                     <img
                         :src="institution.logoPath"
                         alt="Logo Kelurahan"
-                        class="h-20 w-20 shrink-0 object-contain"
+                        class="w-12 h-12 shrink-0 object-contain"
                     />
-                    <div class="flex-1">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">
                             {{ institution.city }}
                         </p>
-                        <p class="text-base font-bold text-brand-navy">
+                        <p class="text-sm font-bold text-slate-900 leading-tight">
                             KELURAHAN GROGOL SELATAN
                         </p>
-                        <p class="text-xs text-slate-600">
-                            Tata Usaha & Kearsipan · {{ institution.systemName }}
+                        <p class="text-[11px] text-slate-600">
+                            Tata Usaha &amp; Kearsipan - Arsip Dokumen
                         </p>
                     </div>
-                    <div class="text-right">
-                        <p class="text-xs font-medium text-slate-500">{{ tanggalSekarang }}</p>
-                        <p class="mt-0.5 text-xs text-slate-400">Dokumen resmi</p>
+                    <div class="text-right shrink-0">
+                        <p class="text-xs font-medium text-slate-700">{{ tanggalSekarang }}</p>
                     </div>
                 </div>
-                <div class="flex border-t-2 border-brand-navy px-6 py-2">
-                    <div class="w-1/3 text-center">
-                        <p class="text-[11px] font-bold uppercase tracking-wide text-brand-navy">Kepala Lurah</p>
-                    </div>
-                    <div class="w-1/3 text-center">
-                        <p class="text-[11px] font-bold uppercase tracking-wide text-brand-navy">Petugas Arsip</p>
-                    </div>
-                    <div class="w-1/3 text-center">
-                        <p class="text-[11px] font-bold uppercase tracking-wide text-brand-navy">Mengetahui</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Header Dokumen -->
-            <div class="grid grid-cols-2 gap-0 border-b border-slate-300 bg-slate-50">
-                <div class="px-6 py-4">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Kode Arsip</p>
-                    <p class="mt-1 text-lg font-bold tracking-tight text-brand-navy">{{ arsip.kode_arsip }}</p>
-                </div>
-                <div class="border-l border-slate-300 px-6 py-4">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Klasifikasi Dokumen</p>
-                    <p class="mt-1 text-sm font-semibold text-slate-800">{{ jenisLabel }}</p>
-                </div>
-            </div>
-
-            <!-- Detail Penyimpanan -->
-            <div class="border-b border-slate-300 px-6 py-4">
-                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Lokasi Penyimpanan
-                </h3>
-                <p class="mt-1.5 text-sm leading-relaxed text-slate-800">
-                    <strong>Gedung:</strong> Gedung Kelurahan Grogol Selatan<br>
-                    <strong>Rak / Boks:</strong> {{ posisiTeks || 'Belum diketahui' }}
-                </p>
-            </div>
-
-            <!-- Data Profiling / Biografi -->
-            <div class="border-b border-slate-300 px-6 py-4">
-                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Data Profiling / Biografi
-                </h3>
-                <table class="mt-2 w-full text-sm">
-                    <tbody>
-                        <tr class="border-b border-slate-100">
-                            <td class="w-1/3 py-1.5 pr-4 text-slate-500">Nama Pemilik / Pewaris</td>
-                            <td class="py-1.5 font-semibold text-slate-800">{{ arsip.nama_pemilik || '—' }}</td>
-                        </tr>
-                        <tr class="border-b border-slate-100">
-                            <td class="py-1.5 pr-4 text-slate-500">NIK</td>
-                            <td class="py-1.5 font-semibold text-slate-800">{{ arsip.nik_pemilik || '—' }}</td>
-                        </tr>
-                        <tr class="border-b border-slate-100">
-                            <td class="py-1.5 pr-4 text-slate-500">Nomor Alas Hak / Surat</td>
-                            <td class="py-1.5 font-semibold text-slate-800">{{ arsip.nomor_alas_hak || '—' }}</td>
-                        </tr>
-                        <tr class="border-b border-slate-100">
-                            <td class="py-1.5 pr-4 text-slate-500">Alamat / Lokasi Objek</td>
-                            <td class="py-1.5 font-semibold text-slate-800">
-                                <span v-if="arsip.alamat_objek">{{ arsip.alamat_objek }}</span>
-                                <span v-else class="text-slate-400">Belum tercatat</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="py-1.5 pr-4 text-slate-500">Keterangan Tambahan</td>
-                            <td class="py-1.5 font-semibold text-slate-800">
-                                <span v-if="arsip.keterangan_profiling">{{ arsip.keterangan_profiling }}</span>
-                                <span v-else class="text-slate-400">—</span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Status Pengecekan & Riwayat -->
-            <div class="border-b border-slate-300 px-6 py-4">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Status Pengecekan Terakhir
-                    </h3>
-                    <span
-                        class="rounded-full px-3 py-0.5 text-xs font-bold"
-                        :class="{
-                            'bg-slate-100 text-slate-700': arsip.status_pengecekan === 'belum_dicek',
-                            'bg-sky-100 text-sky-800': arsip.status_pengecekan === 'dalam_pengecekan',
-                            'bg-emerald-100 text-emerald-800': arsip.status_pengecekan === 'terverifikasi',
-                            'bg-rose-100 text-rose-800': arsip.status_pengecekan === 'perlu_perbaikan',
-                        }"
-                    >
-                        {{ statusPengecekanLabel }}
-                    </span>
-                </div>
-
-                <div v-if="riwayatTertinggi.length" class="mt-3 space-y-2">
-                    <div
-                        v-for="item in riwayatTertinggi"
-                        :key="item.id"
-                        class="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs"
-                    >
-                        <div class="min-w-0 flex-1">
-                            <p class="font-medium text-slate-700">
-                                {{ item.user?.name || 'Petugas' }}
+                <!-- Judul + status (teks) + QR -->
+                <div class="border-t border-slate-300 bg-slate-50 px-6 py-2.5">
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="flex items-baseline gap-3 min-w-0">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-900 whitespace-nowrap">
+                                LEMBAR ARSIP DOKUMEN PERTANAHAN / AHLI WARIS
                             </p>
-                            <p v-if="item.catatan" class="mt-0.5 whitespace-pre-line text-slate-500">{{ item.catatan }}</p>
+                            <p class="text-xs text-slate-600 whitespace-nowrap">{{ statusPengecekanLabel }}</p>
                         </div>
-                        <time class="shrink-0 text-slate-400">{{ formatTanggal(item.created_at) }}</time>
+                        <div
+                            v-if="qrImage && !qrImageError"
+                            class="flex flex-col items-center gap-0.5 shrink-0"
+                        >
+                            <img
+                                :src="qrImage"
+                                alt="QR Kode Arsip"
+                                class="w-[52px] h-[52px]"
+                                @error="qrImageError = true"
+                            />
+                            <p class="text-[9px] text-slate-500 leading-none">{{ arsip.kode_arsip }}</p>
+                        </div>
                     </div>
                 </div>
-                <p v-else class="mt-2 text-xs text-slate-400">Belum ada catatan pengecekan.</p>
             </div>
 
-            <!-- Footer Lembar -->
-            <div class="bg-brand-navy px-6 py-3 text-center text-white">
-                <p class="text-xs font-medium">
-                    {{ institution.identityLine }}
+            <!-- IDENTITAS & PENYIMPANAN DOKUMEN -->
+            <div class="border-b border-slate-300 px-6 py-2.5">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2">
+                    Identitas &amp; Penyimpanan Dokumen
+                </h3>
+                <div class="flex flex-col gap-1.5 text-xs">
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Kode Arsip</span>
+                        <span class="font-semibold text-slate-900">{{ arsip.kode_arsip }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Klasifikasi Dokumen</span>
+                        <span class="font-semibold text-slate-900">{{ jenisLabel }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Nomor Surat</span>
+                        <span class="font-semibold text-slate-800">{{ dash(arsip.nomor_surat) }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Tanggal Surat</span>
+                        <span class="font-semibold text-slate-800">{{ dash(formatTanggal(arsip.tanggal_surat)) }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Perihal</span>
+                        <span class="font-semibold text-slate-800">{{ dash(arsip.perihal) }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Jenis Surat / Sifat</span>
+                        <span class="font-semibold text-slate-800">{{ dash(jenisSifatDisplay) }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Seksi Penanggung Jawab</span>
+                        <span class="font-semibold text-slate-800">{{ dash(arsip.seksi?.nama_seksi) }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Asal / Tujuan Instansi</span>
+                        <span class="font-semibold text-slate-800">
+                            {{ dash(arsip.asal_instansi || arsip.tujuan_instansi) }}
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Rak Penyimpanan</span>
+                        <span class="font-semibold text-slate-800">{{ lokasiPenyimpanan.rak || '-' }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Boks Penyimpanan</span>
+                        <span class="font-semibold text-slate-800">{{ lokasiPenyimpanan.boks || '-' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DATA PROFILING / BIOGRAFI PEMILIK -->
+            <div class="border-b border-slate-300 px-6 py-2.5">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2">
+                    Data Profiling / Biografi Pemilik
+                </h3>
+                <div class="flex flex-col gap-1.5 text-xs">
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Nama Pemilik / Pewaris</span>
+                        <span class="font-semibold text-slate-900">{{ dash(arsip.nama_pemilik) }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">NIK Pemilik / Pewaris</span>
+                        <span class="font-semibold text-slate-900">{{ dash(arsip.nik_pemilik) }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Nomor Alas Hak / Surat</span>
+                        <span class="font-semibold text-slate-900">{{ dash(arsip.nomor_alas_hak) }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Alamat / Lokasi Objek</span>
+                        <span class="font-semibold text-slate-900">{{ dash(arsip.alamat_objek) }}</span>
+                    </div>
+                    <div v-if="arsip.keterangan_profiling" class="flex items-baseline gap-2">
+                        <span class="w-48 shrink-0 text-slate-500">Keterangan Tambahan</span>
+                        <span class="font-semibold text-slate-900">{{ arsip.keterangan_profiling }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATUS VERIFIKASI BERKAS -->
+            <div class="border-b border-slate-300 px-6 py-2.5">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2">
+                    Status Verifikasi Berkas
+                </h3>
+                <div v-if="verifikasiTerakhir" class="flex items-baseline gap-2 text-sm">
+                    <span class="text-slate-500">Pemeriksa terakhir</span>
+                    <span class="font-semibold text-slate-900">{{ dash(verifikasiTerakhir.user?.name) }}</span>
+                    <template v-if="verifikasiTerakhir.catatan">
+                        <span class="text-slate-400">·</span>
+                        <span class="text-slate-700">{{ verifikasiTerakhir.catatan }}</span>
+                    </template>
+                </div>
+                <p v-else class="text-sm text-slate-500">
+                    Belum ada riwayat pengecekan untuk dokumen ini.
                 </p>
-                <p class="mt-0.5 text-[10px] text-slate-300">
-                    Cetak Lembar Arsip · Dibuat oleh {{ institution.systemName }} · {{ tanggalSekarang }}
+            </div>
+
+            <!-- PENGESAHAN -->
+            <div class="px-6 py-3">
+                <div class="grid grid-cols-3 gap-6">
+                    <div class="flex flex-col items-center text-center">
+                        <p class="text-[11px] font-semibold text-slate-700">Mengetahui</p>
+                        <p class="text-[10px] text-slate-500">Lurah Grogol Selatan</p>
+                        <div class="mt-2 h-16 w-full flex items-end justify-center">
+                            <p class="text-[10px] italic text-slate-400">(...................................)</p>
+                        </div>
+                        <p class="mt-1 text-[11px] font-medium text-slate-800">Lurah Grogol Selatan</p>
+                    </div>
+                    <div class="flex flex-col items-center text-center">
+                        <p class="text-[11px] font-semibold text-slate-700">Menyetujui</p>
+                        <p class="text-[10px] text-slate-500">Kepala Seksi Pemerintahan</p>
+                        <div class="mt-2 h-16 w-full flex items-end justify-center">
+                            <p class="text-[10px] italic text-slate-400">(...................................)</p>
+                        </div>
+                        <p class="mt-1 text-[11px] font-medium text-slate-800">
+                            {{ dash(arsip.seksi?.nama_seksi) }}
+                        </p>
+                    </div>
+                    <div class="flex flex-col items-center text-center">
+                        <p class="text-[11px] font-semibold text-slate-700">Disusun oleh</p>
+                        <p class="text-[10px] text-slate-500">Petugas Arsip</p>
+                        <div class="mt-2 h-16 w-full flex items-end justify-center">
+                            <p class="text-[10px] italic text-slate-400">(...................................)</p>
+                        </div>
+                        <p class="mt-1 text-[11px] font-medium text-slate-800">
+                            {{ dash(arsip.pencatat ? arsip.pencatat.name : 'Petugas Arsip') }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="border-t border-slate-300 px-6 py-2 text-center">
+                <p class="text-[10px] text-slate-500">
+                    {{ institution.identityLine }} - Cetak Lembar Arsip - Dibuat oleh {{ institution.systemName }} -
+                    {{ tanggalSekarang }}
                 </p>
             </div>
         </div>
     </AppLayout>
 </template>
 
-<style scoped>
-@media print {
-    #lembar-arsip {
-        border: none !important;
-        box-shadow: none !important;
-        margin: 0 !important;
-    }
-    .print\:hidden {
-        display: none !important;
-    }
-}
-</style>

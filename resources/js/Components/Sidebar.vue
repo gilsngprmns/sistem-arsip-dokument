@@ -65,7 +65,7 @@ const avatarSrc = computed(() => {
 
 // Sidebar desktop TIDAK di-remount saat navigasi (AppLayout tak memberi :key),
 // jadi state dropdown bertahan antar halaman. Auto-buka dropdown bila route
-// saat ini adalah salah satu sub-item-nya — jadi item aktif selalu terlihat.
+// saat ini adalah salah satu sub-item-nya, jadi item aktif selalu terlihat.
 watch(
     () => page.url,
     () => {
@@ -442,7 +442,7 @@ const closeLightbox = () => {
                     @navigate="onNavClick"
                 />
 
-                <!-- Halaman Publik — toggle + sub-list -->
+                <!-- Halaman Publik: toggle + sub-list -->
                 <SidebarNavItem
                     icon="layout"
                     label="Halaman Publik"
@@ -576,7 +576,7 @@ const closeLightbox = () => {
                 </div>
 
                 <!-- w-full wajib: Link as="button" dirender <button> (replaced
-                     element) yang lebarnya menyusut jadi pas isi — tanpa ini
+                     element) yang lebarnya menyusut jadi pas isi - tanpa ini
                      justify-center rail hanya memusatkan ikon DI DALAM tombol
                      sempit yang menempel kiri. w-full menyamakannya dengan
                      item menu (<a> block-level yang meregang penuh). -->

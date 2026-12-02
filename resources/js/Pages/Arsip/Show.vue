@@ -1,14 +1,13 @@
 <script setup>
 import BackLink from '@/Components/BackLink.vue';
 import AppIcon from '@/Components/AppIcon.vue';
-import AppSelect from '@/Components/AppSelect.vue';
 import ArsipFormModal from '@/Components/ArsipFormModal.vue';
 import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SirkulasiModal from '@/Components/SirkulasiModal.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps({
     arsip: {
@@ -70,6 +69,13 @@ watch(
     { immediate: true },
 );
 
+onMounted(async () => {
+    if (window.location.hash === '#pengecekan' && isDokumenKhusus.value) {
+        await nextTick();
+        document.getElementById('pengecekan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+});
+
 onUnmounted(() => {
     clearTimeout(flashTimer);
     clearTimeout(flashDangerTimer);
@@ -94,7 +100,7 @@ const isDokumenKhusus = computed(
     () => ['surat_tanah', 'ahli_waris'].includes(props.arsip.jenis_dokumen ?? ''),
 );
 
-// Tahap 5: file terenkripsi — akses hanya lewat endpoint terkontrol
+// Tahap 5: file terenkripsi - akses hanya lewat endpoint terkontrol
 const isFileEncrypted = computed(() => Boolean(props.arsip.is_encrypted));
 
 // ── Tahap 6: Badge & panel retensi ──────────────────────────
@@ -133,7 +139,7 @@ const openRetensiModal = () => {
 
 const submitRetensi = () => {
     submittingRetensi.value = true;
-    formRetensi.post(route('arsip.retensi-tindakan', props.arsip.id), {
+    formRetensi.post(route('arsip.retensi-tindakan', props.arsip.kode_arsip), {
         preserveScroll: true,
         onSuccess: () => {
             showRetensiModal.value = false;
@@ -148,19 +154,52 @@ const submitRetensi = () => {
 const fileUrl = computed(() => {
     if (!props.arsip.file_path) return null;
     return isFileEncrypted.value
-        ? route('arsip.file', props.arsip.id)
+        ? route('arsip.file', props.arsip.kode_arsip)
         : `/storage/${props.arsip.file_path}`;
 });
 
-const statusPengecekanBadge = computed(() => {
-    const map = {
-        belum_dicek:      { label: 'Belum Dicek',    cls: 'bg-slate-100 text-slate-700 ring-slate-300' },
-        dalam_pengecekan: { label: 'Dalam Pengecekan', cls: 'bg-sky-50 text-sky-800 ring-sky-300' },
-        terverifikasi:    { label: 'Terverifikasi',   cls: 'bg-emerald-50 text-emerald-800 ring-emerald-300' },
-        perlu_perbaikan:  { label: 'Perlu Perbaikan', cls: 'bg-rose-50 text-rose-800 ring-rose-300' },
-    };
-    return map[props.arsip.status_pengecekan ?? 'belum_dicek'] ?? map.belum_dicek;
-});
+const PENGECEKAN_LABELS = {
+    belum_dicek: 'Belum Dicek',
+    dalam_pengecekan: 'Dalam Pengecekan',
+    terverifikasi: 'Terverifikasi',
+    perlu_perbaikan: 'Perlu Perbaikan',
+};
+
+const PENGECEKAN_HEADER_CLS = {
+    belum_dicek: 'bg-slate-100 text-slate-700 border border-slate-200',
+    dalam_pengecekan: 'bg-sky-50 text-sky-700 border border-sky-200',
+    terverifikasi: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    perlu_perbaikan: 'bg-rose-50 text-rose-700 border border-rose-200',
+};
+
+// Badge kecil di riwayat & timeline: satu keluarga visual (bg soft + border ring).
+const PENGECEKAN_TIMELINE_CLS = {
+    belum_dicek: 'bg-slate-100 text-slate-700 border border-slate-200',
+    dalam_pengecekan: 'bg-sky-50 text-sky-800 border border-sky-200',
+    terverifikasi: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+    perlu_perbaikan: 'bg-rose-50 text-rose-800 border border-rose-200',
+};
+
+// Titik node timeline, satu warna per status tujuan.
+const PENGECEKAN_DOT_CLS = {
+    belum_dicek: 'bg-slate-400',
+    dalam_pengecekan: 'bg-sky-500',
+    terverifikasi: 'bg-emerald-500',
+    perlu_perbaikan: 'bg-rose-500',
+};
+
+const PENGECEKAN_ACTIONS = [
+    { val: 'dalam_pengecekan', label: 'Mulai Pengecekan', icon: 'clock', iconCls: 'text-sky-600', activeCls: 'bg-sky-600 text-white border-sky-600 shadow-xs' },
+    { val: 'terverifikasi', label: 'Terverifikasi', icon: 'check-circle-2', iconCls: 'text-emerald-600', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-xs' },
+    { val: 'perlu_perbaikan', label: 'Perlu Perbaikan', icon: 'alert-circle', iconCls: 'text-rose-600', activeCls: 'bg-rose-600 text-white border-rose-600 shadow-xs' },
+];
+
+const statusPengecekanBadge = computed(() => ({
+    label: PENGECEKAN_LABELS[props.arsip.status_pengecekan ?? 'belum_dicek'] ?? PENGECEKAN_LABELS.belum_dicek,
+    cls: PENGECEKAN_HEADER_CLS[props.arsip.status_pengecekan ?? 'belum_dicek'] ?? PENGECEKAN_HEADER_CLS.belum_dicek,
+}));
+
+const isPengecekanAktif = (val) => props.arsip.status_pengecekan === val;
 
 const riwayatPengecekan = computed(() => props.arsip.riwayat_pengecekan ?? []);
 const showPengecekanModal = ref(false);
@@ -172,7 +211,7 @@ const submittingPengecekan = ref(false);
 
 const submitPengecekan = () => {
     submittingPengecekan.value = true;
-    formPengecekan.post(route('arsip.pengecekan', props.arsip.id), {
+    formPengecekan.post(route('arsip.pengecekan', props.arsip.kode_arsip), {
         preserveScroll: true,
         onSuccess: () => {
             showPengecekanModal.value = false;
@@ -185,11 +224,18 @@ const submitPengecekan = () => {
     });
 };
 
+const pengecekanTextarea = ref(null);
+
 const openPengecekan = (statusDefault) => {
     formPengecekan.status_pengecekan = statusDefault;
     formPengecekan.catatan = '';
     formPengecekan.clearErrors();
     showPengecekanModal.value = true;
+    nextTick(() => {
+        if (pengecekanTextarea.value) {
+            pengecekanTextarea.value.focus();
+        }
+    });
 };
 
 const RIWAYAT_PREVIEW = 5;
@@ -209,7 +255,7 @@ const formatDate = (value) => {
 
 const formatDateTime = (value) => {
     const date = parseDate(value);
-    if (!date) return '—';
+    if (!date) return '-';
     const dd = String(date.getDate()).padStart(2, '0');
     const mm = String(date.getMonth() + 1).padStart(2, '0');
     const yyyy = date.getFullYear();
@@ -220,7 +266,7 @@ const formatDateTime = (value) => {
 
 const formatRelative = (value) => {
     const date = parseDate(value);
-    if (!date) return '—';
+    if (!date) return '-';
 
     const diffMs = Date.now() - date.getTime();
     const diffSec = Math.round(diffMs / 1000);
@@ -256,13 +302,13 @@ const statusBadge = computed(() => {
         },
         dipinjam: {
             label: 'Dipinjam',
-            class: 'bg-rose-50 text-rose-800 ring-rose-300',
-            dot: 'bg-rose-500',
+            class: 'bg-amber-50 text-amber-900 ring-amber-300',
+            dot: 'bg-amber-500',
         },
         hilang: {
             label: 'Hilang',
-            class: 'bg-amber-50 text-amber-900 ring-amber-300',
-            dot: 'bg-amber-500',
+            class: 'bg-rose-50 text-rose-800 ring-rose-300',
+            dot: 'bg-rose-500',
         },
     };
 
@@ -422,6 +468,7 @@ const openKembalikan = () => {
                         <h1 class="truncate text-xl font-bold text-slate-900 sm:text-2xl">
                             {{ arsip.kode_arsip }}
                         </h1>
+                        <!-- a. Status utama: semantic soft pill dengan titik indikator -->
                         <span
                             class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset sm:text-sm"
                             :class="statusBadge.class"
@@ -429,36 +476,39 @@ const openKembalikan = () => {
                             <span class="h-2 w-2 rounded-full" :class="statusBadge.dot" />
                             {{ statusBadge.label }}
                         </span>
-                        <!-- Tahap 4: Badge klasifikasi dokumen khusus -->
+                        <!-- Tahap 4: status pengecekan (dokumen khusus) -->
                         <span
                             v-if="isDokumenKhusus"
-                            class="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-800 ring-1 ring-violet-300 sm:text-sm"
+                            class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold sm:text-sm"
+                            :class="statusPengecekanBadge.cls"
+                        >
+                            <span class="h-2 w-2 rounded-full" :class="{
+                                'bg-slate-400': arsip.status_pengecekan === 'belum_dicek',
+                                'bg-sky-500': arsip.status_pengecekan === 'dalam_pengecekan',
+                                'bg-emerald-500': arsip.status_pengecekan === 'terverifikasi',
+                                'bg-rose-500': arsip.status_pengecekan === 'perlu_perbaikan',
+                            }[arsip.status_pengecekan ?? 'belum_dicek']" />
+                            {{ statusPengecekanBadge.label }}
+                        </span>
+                        <!-- b. Metadata teknis: badge netral seragam -->
+                        <span
+                            v-if="isDokumenKhusus"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/90 px-2.5 py-1 text-xs font-medium text-slate-700 border border-slate-200/80"
                         >
                             {{ arsip.jenis_dokumen === 'surat_tanah' ? 'Surat Tanah' : 'Surat Ahli Waris' }}
                         </span>
-                        <!-- Tahap 4: Badge status pengecekan -->
-                        <span
-                            v-if="isDokumenKhusus"
-                            class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset sm:text-sm"
-                            :class="statusPengecekanBadge.cls"
-                        >
-                            {{ statusPengecekanBadge.label }}
-                        </span>
-                        <!-- Tahap 5: Badge terenkripsi -->
                         <span
                             v-if="isFileEncrypted"
-                            class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/90 px-2.5 py-1 text-xs font-medium text-slate-700 border border-slate-200/80"
                         >
-                            <AppIcon name="shield" :size="12" :stroke-width="2" decorative />
+                            <AppIcon name="shield-check" class="h-3.5 w-3.5 text-slate-500" decorative />
                             Terenkripsi AES-256
                         </span>
-                        <!-- Tahap 6: Badge retensi -->
                         <span
                             v-if="retensiBadge"
-                            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset"
-                            :class="retensiBadge.cls"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/90 px-2.5 py-1 text-xs font-medium text-slate-700 border border-slate-200/80"
                         >
-                            <AppIcon name="clock" :size="12" :stroke-width="2" decorative />
+                            <AppIcon name="clock" class="h-3.5 w-3.5 text-slate-500" decorative />
                             {{ retensiBadge.label }}
                         </span>
                     </div>
@@ -529,19 +579,19 @@ const openKembalikan = () => {
                     <dl class="mt-3 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                         <div>
                             <dt class="text-slate-500">Nama Pemilik / Pewaris</dt>
-                            <dd class="mt-0.5 font-medium text-slate-800">{{ arsip.nama_pemilik || '—' }}</dd>
+                            <dd class="mt-0.5 font-medium text-slate-800">{{ arsip.nama_pemilik || '-' }}</dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">NIK</dt>
-                            <dd class="mt-0.5 font-medium text-slate-800">{{ arsip.nik_pemilik || '—' }}</dd>
+                            <dd class="mt-0.5 font-medium text-slate-800">{{ arsip.nik_pemilik || '-' }}</dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Nomor Alas Hak / Surat</dt>
-                            <dd class="mt-0.5 font-medium text-slate-800">{{ arsip.nomor_alas_hak || '—' }}</dd>
+                            <dd class="mt-0.5 font-medium text-slate-800">{{ arsip.nomor_alas_hak || '-' }}</dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Alamat / Lokasi Objek</dt>
-                            <dd class="mt-0.5 font-medium text-slate-800">{{ arsip.alamat_objek || '—' }}</dd>
+                            <dd class="mt-0.5 font-medium text-slate-800">{{ arsip.alamat_objek || '-' }}</dd>
                         </div>
                         <div v-if="arsip.keterangan_profiling" class="col-span-full sm:col-span-2">
                             <dt class="text-slate-500">Keterangan Tambahan</dt>
@@ -584,15 +634,14 @@ const openKembalikan = () => {
                         {{ isFileEncrypted ? 'Unduh PDF (Aman)' : 'Lihat Lampiran' }}
                     </a>
                     <!-- Tahap 4: Tombol Cetak Lembar Arsip (dokumen khusus only) -->
-                    <a
+                    <Link
                         v-if="isDokumenKhusus"
-                        :href="route('arsip.print', arsip.id)"
-                        target="_blank"
-                        class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+                        :href="route('arsip.print', arsip.kode_arsip)"
+                        class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
                     >
                         <AppIcon name="printer" :size="16" :stroke-width="1.8" decorative />
                         Cetak Lembar Arsip
-                    </a>
+                    </Link>
                 </div>
             </div>
 
@@ -657,93 +706,108 @@ const openKembalikan = () => {
                 </div>
 
                 <!-- Tahap 4: Panel Riwayat & Proses Pengecekan -->
-                <div v-if="isDokumenKhusus" v-reveal class="rounded-2xl border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
+                <div v-if="isDokumenKhusus" id="pengecekan" v-reveal class="scroll-mt-20 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-2">
-                            <AppIcon name="check-circle" class="h-4 w-4 text-amber-600" decorative />
-                            <h3 class="text-sm font-semibold text-amber-900">Riwayat & Proses Pengecekan</h3>
+                            <AppIcon name="clipboard-check" class="h-4 w-4 text-emerald-600" decorative />
+                            <h3 class="text-sm font-semibold text-slate-900">Riwayat & Proses Pengecekan</h3>
                         </div>
                         <button
+                            v-if="arsip.status_pengecekan !== 'belum_dicek'"
                             type="button"
-                            class="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-50"
-                            @click="openPengecekan('dalam_pengecekan')"
+                            class="text-xs font-medium text-slate-400 hover:text-rose-600 transition-colors"
+                            @click="openPengecekan('belum_dicek')"
                         >
-                            + Tambah Catatan
+                            Reset
                         </button>
                     </div>
 
-                    <div class="mt-3 flex flex-wrap gap-2">
-                        <button
-                            v-for="opt in [
-                                { val: 'dalam_pengecekan', label: 'Mulai Pengecekan' },
-                                { val: 'terverifikasi',    label: 'Terverifikasi' },
-                                { val: 'perlu_perbaikan',  label: 'Perlu Perbaikan' },
-                            ]"
-                            :key="opt.val"
-                            type="button"
-                            class="rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset transition"
-                            :class="{
-                                'bg-sky-100 text-sky-800 ring-sky-300': opt.val === 'dalam_pengecekan',
-                                'bg-emerald-100 text-emerald-800 ring-emerald-300': opt.val === 'terverifikasi',
-                                'bg-rose-100 text-rose-800 ring-rose-300': opt.val === 'perlu_perbaikan',
-                            }"
-                            @click="openPengecekan(opt.val)"
-                        >
-                            {{ opt.label }}
-                        </button>
+                    <!-- Panel aksi perubahan status -->
+                    <div class="mt-4 rounded-xl border border-slate-200/70 bg-slate-50/80 p-3">
+                        <p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            Status Verifikasi Berkas
+                        </p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button
+                                v-for="opt in PENGECEKAN_ACTIONS"
+                                :key="opt.val"
+                                type="button"
+                                class="flex flex-col items-center justify-center gap-1.5 rounded-xl border py-2.5 px-2 text-xs font-medium leading-tight transition-all active:scale-[0.98]"
+                                :class="isPengecekanAktif(opt.val)
+                                    ? opt.activeCls
+                                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'"
+                                @click="openPengecekan(opt.val)"
+                            >
+                                <AppIcon
+                                    :name="opt.icon"
+                                    :size="14"
+                                    :stroke-width="2"
+                                    :class="isPengecekanAktif(opt.val) ? 'text-white' : opt.iconCls"
+                                    decorative
+                                />
+                                <span>{{ opt.label }}</span>
+                            </button>
+                        </div>
                     </div>
 
-                    <ul v-if="riwayatPengecekan.length" class="mt-4 divide-y divide-amber-200/50">
-                        <li v-for="item in riwayatPengecekan" :key="item.id" class="py-3 text-sm">
-                            <div class="flex flex-wrap items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span
-                                            class="rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset"
-                                            :class="{
-                                                'bg-slate-100 text-slate-700 ring-slate-300': item.status_sebelum === 'belum_dicek',
-                                                'bg-sky-100 text-sky-800 ring-sky-300': item.status_sebelum === 'dalam_pengecekan',
-                                                'bg-emerald-100 text-emerald-800 ring-emerald-300': item.status_sebelum === 'terverifikasi',
-                                                'bg-rose-100 text-rose-800 ring-rose-300': item.status_sebelum === 'perlu_perbaikan',
-                                            }"
-                                        >
-                                            {{ {
-                                                belum_dicek: 'Belum Dicek',
-                                                dalam_pengecekan: 'Dalam Pengecekan',
-                                                terverifikasi: 'Terverifikasi',
-                                                perlu_perbaikan: 'Perlu Perbaikan',
-                                            }[item.status_sebelum] || 'Belum Dicek' }}
-                                        </span>
-                                        <span class="text-xs text-slate-400">→</span>
-                                        <span
-                                            class="rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset"
-                                            :class="{
-                                                'bg-slate-100 text-slate-700 ring-slate-300': item.status_sesudah === 'belum_dicek',
-                                                'bg-sky-100 text-sky-800 ring-sky-300': item.status_sesudah === 'dalam_pengecekan',
-                                                'bg-emerald-100 text-emerald-800 ring-emerald-300': item.status_sesudah === 'terverifikasi',
-                                                'bg-rose-100 text-rose-800 ring-rose-300': item.status_sesudah === 'perlu_perbaikan',
-                                            }"
-                                        >
-                                            {{ {
-                                                belum_dicek: 'Belum Dicek',
-                                                dalam_pengecekan: 'Dalam Pengecekan',
-                                                terverifikasi: 'Terverifikasi',
-                                                perlu_perbaikan: 'Perlu Perbaikan',
-                                            }[item.status_sesudah] || item.status_sesudah }}
-                                        </span>
+                    <!-- Timeline riwayat pengecekan -->
+                    <div class="mt-4 border-t border-slate-100 pt-4">
+                        <ul v-if="riwayatPengecekan.length" class="relative space-y-4 pl-4">
+                            <span
+                                aria-hidden="true"
+                                class="absolute bottom-2 left-[3px] top-2 w-px bg-slate-200"
+                            />
+                            <li
+                                v-for="item in riwayatPengecekan"
+                                :key="item.id"
+                                class="relative"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    class="absolute -left-[3px] top-1 h-2 w-2 rounded-full ring-2 ring-white"
+                                    :class="PENGECEKAN_DOT_CLS[item.status_sesudah] ?? PENGECEKAN_DOT_CLS.belum_dicek"
+                                />
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span
+                                                class="rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                                                :class="PENGECEKAN_TIMELINE_CLS[item.status_sebelum] ?? PENGECEKAN_TIMELINE_CLS.belum_dicek"
+                                            >
+                                                {{ PENGECEKAN_LABELS[item.status_sebelum] ?? item.status_sebelum }}
+                                            </span>
+                                            <AppIcon
+                                                name="arrow-right"
+                                                :size="12"
+                                                :stroke-width="2"
+                                                class="text-slate-400"
+                                                decorative
+                                            />
+                                            <span
+                                                class="rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                                                :class="PENGECEKAN_TIMELINE_CLS[item.status_sesudah] ?? PENGECEKAN_TIMELINE_CLS.belum_dicek"
+                                            >
+                                                {{ PENGECEKAN_LABELS[item.status_sesudah] ?? item.status_sesudah }}
+                                            </span>
+                                            <time
+                                                class="ml-auto shrink-0 text-xs text-slate-500"
+                                                :title="formatDateTime(item.created_at)"
+                                            >
+                                                {{ formatRelative(item.created_at) }}
+                                            </time>
+                                        </div>
+                                        <p v-if="item.catatan" class="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-600">
+                                            {{ item.catatan }}
+                                        </p>
+                                        <p class="mt-1 text-[11px] text-slate-400">oleh {{ item.user?.name || '-' }}</p>
                                     </div>
-                                    <p v-if="item.catatan" class="mt-1.5 whitespace-pre-line text-xs text-slate-600">{{ item.catatan }}</p>
-                                    <p class="mt-1 text-xs text-slate-400">oleh {{ item.user?.name || '—' }}</p>
                                 </div>
-                                <time class="shrink-0 text-xs text-slate-500" :title="formatDateTime(item.created_at)">
-                                    {{ formatRelative(item.created_at) }}
-                                </time>
-                            </div>
-                        </li>
-                    </ul>
-                    <p v-else class="mt-3 text-sm leading-6 text-slate-500">
-                        Belum ada catatan pengecekan. Klik "Tambah Catatan" untuk memulai.
-                    </p>
+                            </li>
+                        </ul>
+                        <p v-else class="text-sm text-slate-500">
+                            Belum ada riwayat pengecekan dokumen.
+                        </p>
+                    </div>
                 </div>
 
                 <div v-reveal :style="{ transitionDelay: '100ms' }" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:sticky lg:top-4">
@@ -764,7 +828,7 @@ const openKembalikan = () => {
                             <p class="font-semibold text-slate-800">{{ aksiLabel(item.jenis_aksi) }}</p>
                             <p v-if="item.pihak_terkait" class="text-slate-600">{{ item.pihak_terkait }}</p>
                             <p v-if="item.keterangan" class="text-xs text-slate-500">{{ item.keterangan }}</p>
-                            <p class="mt-0.5 text-xs text-slate-400">oleh {{ item.user?.name || '—' }}</p>
+                            <p class="mt-0.5 text-xs text-slate-400">oleh {{ item.user?.name || '-' }}</p>
                         </div>
                         <time
                             class="shrink-0 text-xs text-slate-500"
@@ -863,37 +927,37 @@ const openKembalikan = () => {
             @submit.prevent="submitPengecekan"
         >
             <h2 class="text-lg font-bold text-slate-900">Catatan Pengecekan</h2>
-            <p class="mt-1 text-sm text-brand-blue">{{ arsip.kode_arsip }} — {{ arsip.nama_pemilik || arsip.perihal }}</p>
+            <p class="mt-1 text-sm text-brand-blue">{{ arsip.kode_arsip }}: {{ arsip.nama_pemilik || arsip.perihal }}</p>
             <p class="mt-2 text-sm text-slate-600">
-                Pilih status pengecekan dan tambahkan catatan bila diperlukan.
+                Tambahkan catatan bila diperlukan.
             </p>
 
             <div class="mt-4">
-                <label for="pengecekan_status" class="block text-sm font-medium text-slate-700">Status Pengecekan</label>
-                <AppSelect
-                    id="pengecekan_status"
-                    v-model="formPengecekan.status_pengecekan"
-                    class="mt-1 block w-full"
-                    label="Status pengecekan arsip"
-                    :options="[
-                        { value: 'dalam_pengecekan', label: 'Dalam Pengecekan' },
-                        { value: 'terverifikasi', label: 'Terverifikasi' },
-                        { value: 'perlu_perbaikan', label: 'Perlu Perbaikan' },
-                        { value: 'belum_dicek', label: 'Belum Dicek (reset)' },
-                    ]"
-                />
-                <p v-if="formPengecekan.errors.status_pengecekan" class="mt-1 text-xs text-red-600">{{ formPengecekan.errors.status_pengecekan }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Status Pengecekan</p>
+                <span
+                    class="mt-1 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold"
+                    :class="PENGECEKAN_HEADER_CLS[formPengecekan.status_pengecekan] ?? PENGECEKAN_HEADER_CLS.belum_dicek"
+                >
+                    {{ PENGECEKAN_LABELS[formPengecekan.status_pengecekan] ?? 'Belum Dicek' }}
+                </span>
             </div>
 
             <div class="mt-4">
-                <label for="pengecekan_catatan" class="block text-sm font-medium text-slate-700">Catatan Pengecekan</label>
+                <label for="pengecekan_catatan" class="block text-sm font-medium text-slate-700">
+                    Catatan Pengecekan<template v-if="formPengecekan.status_pengecekan === 'perlu_perbaikan'"> <span class="text-rose-600">*</span></template>
+                </label>
                 <textarea
                     id="pengecekan_catatan"
+                    ref="pengecekanTextarea"
                     v-model="formPengecekan.catatan"
                     rows="3"
+                    :required="formPengecekan.status_pengecekan === 'perlu_perbaikan'"
                     class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm focus:border-brand-blue focus:ring-brand-blue"
                     placeholder="Contoh: Dokumen lengkap, tanda tangan lurah sudah ada, nomor alas hak sesuai sertifikat."
                 />
+                <p v-if="formPengecekan.status_pengecekan === 'perlu_perbaikan'" class="mt-1 text-xs text-slate-500">
+                    Alasan perbaikan wajib diisi.
+                </p>
                 <p v-if="formPengecekan.errors.catatan" class="mt-1 text-xs text-red-600">{{ formPengecekan.errors.catatan }}</p>
             </div>
 

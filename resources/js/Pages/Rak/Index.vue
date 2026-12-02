@@ -22,7 +22,7 @@ const props = defineProps({
 const page = usePage();
 const errors = computed(() => page.props.errors ?? {});
 
-// Flash message — success
+// Flash message, success
 const flashSuccess = computed(() => page.props.flash?.success);
 const flashVisible = ref(false);
 let flashTimer = null;
@@ -39,7 +39,7 @@ watch(
     { immediate: true },
 );
 
-// Flash message — error
+// Flash message, error
 const flashError = computed(() => page.props.flash?.error);
 const flashVisibleError = ref(false);
 let flashErrorTimer = null;
@@ -56,7 +56,7 @@ watch(
     { immediate: true },
 );
 
-// Flash message — danger (deletion)
+// Flash message, danger (deletion)
 const flashDanger = computed(() => page.props.flash?.danger);
 const flashDangerVisible = ref(false);
 let flashDangerTimer = null;
@@ -230,7 +230,7 @@ const inlineRakErrors = computed(() => {
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900">Rak Arsip</h1>
-                    <p class="text-sm text-slate-500">Kelola rak fisik per seksi — satu record = satu rak bernomor di ruang arsip.</p>
+                    <p class="text-sm text-slate-500">Kelola rak fisik per seksi, satu record = satu rak bernomor di ruang arsip.</p>
                 </div>
             </div>
         </template>
@@ -364,7 +364,7 @@ const inlineRakErrors = computed(() => {
                                         <span class="text-sm text-slate-600 truncate">{{ item.nama_rak }}</span>
                                     </div>
                                     <p class="mt-0.5 text-xs text-slate-500">
-                                        No. {{ item.nomor_rak || '—' }} · {{ item.seksi?.nama_seksi || '—' }}
+                                        No. {{ item.nomor_rak || '-' }} · {{ item.seksi?.nama_seksi || '-' }}
                                     </p>
                                 </div>
                             </div>
@@ -429,8 +429,8 @@ const inlineRakErrors = computed(() => {
                             </td>
                             <td class="px-3 py-2.5 font-medium text-center text-slate-800">{{ item.kode_rak }}</td>
                             <td class="px-3 py-2.5 text-center">{{ item.nama_rak }}</td>
-                            <td class="px-3 py-2.5 text-center">{{ item.nomor_rak || '—' }}</td>
-                            <td class="px-3 py-2.5 text-center">{{ item.seksi?.nama_seksi || '—' }}</td>
+                            <td class="px-3 py-2.5 text-center">{{ item.nomor_rak || '-' }}</td>
+                            <td class="px-3 py-2.5 text-center">{{ item.seksi?.nama_seksi || '-' }}</td>
                             <td class="px-3 py-2.5 text-center">
                                 <span v-if="item.is_active" class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-700">Aktif</span>
                                 <span v-else class="rounded-full bg-slate-200 px-2 py-1 text-xs font-semibold text-slate-600">Nonaktif</span>

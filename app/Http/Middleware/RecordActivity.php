@@ -116,7 +116,7 @@ class RecordActivity
 
         // Khusus arsip.scan: catat juga yang gagal (kode tidak ditemukan / kosong).
         // Middleware biasa mengabaikan response ≥ 400 agar log tidak penuh
-        // dengan error, tapi scan QR adalah aksi bernilai audit — kegagalan
+        // dengan error, tapi scan QR adalah aksi bernilai audit - kegagalan
         // pencarian dokumen juga harus tercatat.
         if ($request->user() && $request->route()?->getName() === 'arsip.scan') {
             $scanMeta = [
@@ -151,7 +151,7 @@ class RecordActivity
     }
 
     /**
-     * Model (bila ada) yang ter-bind pada parameter route — dipakai
+     * Model (bila ada) yang ter-bind pada parameter route - dipakai
      * snapshot nilai & pencatatan target.
      */
     private function routeModel(Request $request): ?Model
@@ -169,12 +169,12 @@ class RecordActivity
         // 1.优先使用路由绑定的模型
         if ($model) {
             return match (true) {
-                $model instanceof DokumenArsip => ['dokumen', $model->id, $model->nomor_surat ?: ('Dokumen #'.$model->id)],
+                $model instanceof DokumenArsip => ['dokumen', $model->id, $model->kode_arsip],
                 $model instanceof User => ['user', $model->id, $model->name],
                 $model instanceof RakArsip => ['rak', $model->id, $model->kode_rak],
                 $model instanceof BoksArsip => ['boks', $model->id, $model->kode_boks],
                 $model instanceof Manfaat => ['halaman_publik', $model->id, $model->judul],
-                $model instanceof AlurKerja => ['halaman_publik', $model->id, 'Langkah '.$model->nomor.' — '.$model->judul],
+                $model instanceof AlurKerja => ['halaman_publik', $model->id, 'Langkah '.$model->nomor.' - '.$model->judul],
                 $model instanceof BerandaSlide => ['halaman_publik', $model->id, 'Slide foto #'.$model->id],
                 $model instanceof Faq => ['halaman_publik', $model->id, mb_substr($model->pertanyaan, 0, 80)],
                 default => [null, null, null],
@@ -291,19 +291,19 @@ class RecordActivity
     {
         $routeName = $request->route()?->getName();
 
-        // Ekspor/unduh cadangan adalah GET — dicatat juga karena data keluar dari sistem.
+        // Ekspor/unduh cadangan adalah GET - dicatat juga karena data keluar dari sistem.
         if ($request->isMethod('GET') && in_array($routeName, ['backup.export', 'backup.files'], true)) {
             return true;
         }
 
-        // Halaman utama (GET) bernilai audit — semua item sidebar admin & staff
+        // Halaman utama (GET) bernilai audit - semua item sidebar admin & staff
         // tercatat agar jejak kunjungan页面 lengkap. Tidak termasuk:
-        //   • hal public (home/fitur/alur-kerja/bantuan) — guest-only
-        //   • password/verification/reset — blacklist sudah di bawah
+        //   • hal public (home/fitur/alur-kerja/bantuan) - guest-only
+        //   • password/verification/reset - blacklist sudah di bawah
         //   • auth show/create (login, register, forgot-password, reset-password)
         //   • report CSV download (sudah dicatat di shouldRecord via backup.export/files pattern)
         $recordableGet = in_array($routeName, [
-            // Admin — halaman utama
+            // Admin - halaman utama
             'dashboard',
             'arsip.index',
             'arsip.show',
@@ -326,7 +326,7 @@ class RecordActivity
             'halaman-publik.manfaat',
             'halaman-publik.alur-kerja',
             'halaman-publik.faq',
-            // Staff — operasional
+            // Staff - operasional
             'scan.index',
             'profile.edit',
             // Reports (GET CSV export)

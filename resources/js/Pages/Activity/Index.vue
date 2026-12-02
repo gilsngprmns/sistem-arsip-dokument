@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
+import AppPagination from '@/Components/AppPagination.vue';
 import AppSelect from '@/Components/AppSelect.vue';
 import { useActivityLogLive } from '@/composables/useActivityLogLive';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -37,7 +38,7 @@ const formatDateTime = (value) =>
               hour12: false,
               timeZone: 'Asia/Jakarta',
           }).format(new Date(value))
-        : '—';
+        : '-';
 
 const actionMap = {
     'users.store': 'Tambah pengguna',
@@ -92,7 +93,7 @@ const actionMap = {
     'password.otp.send': 'Aktivitas pemulihan kata sandi',
     'password.otp.verify': 'Verifikasi pemulihan kata sandi',
     'password.otp.finish': 'Selesai ganti kata sandi',
-    // GET — halaman utama
+    // GET, halaman utama
     'dashboard': 'Dashboard',
     'arsip.index': 'Daftar arsip',
     'arsip.show': 'Lihat arsip',
@@ -147,7 +148,10 @@ const actionBadge = (activity) => {
     if (suffix === 'store' || key === 'arsip.kembalikan' || key === 'arsip.settersedia' || key === 'users.activate') {
         return 'bg-emerald-50 text-emerald-800 ring-emerald-300'; // tambah / pengembalian
     }
-    if (suffix === 'update' || key === 'arsip.pinjam' || key === 'arsip.scan' || key === 'arsip.tandahilang' || key === 'users.password') {
+    if (key === 'arsip.tandahilang') {
+        return 'bg-rose-50 text-rose-800 ring-rose-300'; // tandai hilang
+    }
+    if (suffix === 'update' || key === 'arsip.pinjam' || key === 'arsip.scan' || key === 'users.password') {
         return 'bg-amber-50 text-amber-900 ring-amber-300'; // ubah / peminjaman
     }
     if (suffix === 'destroy' || suffix === 'force-delete') {
@@ -169,12 +173,12 @@ const targetLine = (activity) => {
     if (!activity.target_type) return null;
     return {
         prefix: targetPrefix[activity.target_type] ?? activity.target_type,
-        label: activity.target_label || '—',
+        label: activity.target_label || '-',
         // Dokumen → link halaman detail (kecuali baris hapus); user/rak/lokasi tidak
         // punya halaman detail sendiri → teks biasa.
         href:
             activity.target_type === 'dokumen' && activity.target_id && !targetGone(activity)
-                ? route('arsip.show', activity.target_id)
+                ? route('arsip.show', activity.target_label)
                 : null,
     };
 };
@@ -196,7 +200,7 @@ const FIELD_LABELS = {
 };
 
 const formatValue = (val, key) => {
-    if (val === null || val === undefined) return '—';
+    if (val === null || val === undefined) return '-';
     // DB returns is_active as 0/1 (int or string), not JS boolean
     if (key === 'is_active') {
         const active = val === true || val === 1 || val === '1';
@@ -325,7 +329,7 @@ const allActivities = computed(() => [
     ...props.activities.data,
 ]);
 
-// Pintasan tanggal — hari kalender zona Asia/Jakarta (format YYYY-MM-DD)
+// Pintasan tanggal, hari kalender zona Asia/Jakarta (format YYYY-MM-DD)
 const jakartaDay = (offset) =>
     new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Jakarta',
@@ -350,7 +354,7 @@ const excelUrl = computed(() => {
     return route('reports.activity') + (qs ? `?${qs}` : '');
 });
 
-// Kelas kontrol filter — disamakan dengan pola halaman Users/Index.vue
+// Kelas kontrol filter, disamakan dengan pola halaman Users/Index.vue
 const inputClass = 'rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700';
 const buttonClass = 'rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50';
 const shortcutClass = 'rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50';
@@ -532,7 +536,7 @@ const shortcutClass = 'rounded-xl border border-slate-200 px-3 py-1.5 text-xs fo
                                     {{ d.label }}: {{ d.old }} → {{ d.new }}
                                 </div>
                             </div>
-                            <span class="shrink-0 text-xs text-slate-400">{{ activity.ip_address || '—' }}</span>
+                            <span class="shrink-0 text-xs text-slate-400">{{ activity.ip_address || '-' }}</span>
                         </div>
                     </li>
                 </ul>
@@ -583,13 +587,13 @@ const shortcutClass = 'rounded-xl border border-slate-200 px-3 py-1.5 text-xs fo
                                             {{ targetLine(activity).label }}</span>
                                     </template>
                                 </div>
-                                <div class="text-xs text-slate-400" v-else>Target: —</div>
+                                <div class="text-xs text-slate-400" v-else>Target: -</div>
                                 <div class="mt-0.5">{{ descriptionLabel(activity) }}</div>
                                 <div v-for="d in changedDetails(activity)" :key="d.label" class="mt-0.5 text-xs text-slate-500">
                                     {{ d.label }}: {{ d.old }} → {{ d.new }}
                                 </div>
                             </td>
-                            <td class="px-3 py-3 text-center text-slate-500">{{ activity.ip_address || '—' }}</td>
+                            <td class="px-3 py-3 text-center text-slate-500">{{ activity.ip_address || '-' }}</td>
                         </tr>
                         <tr v-if="!allActivities.length">
                             <td colspan="5" class="px-3 py-10 text-center text-sm leading-7 text-slate-500">
@@ -607,27 +611,8 @@ const shortcutClass = 'rounded-xl border border-slate-200 px-3 py-1.5 text-xs fo
             </div>
 
             <!-- Pagination (filter ikut lewat query string server) -->
-            <div
-                v-if="activities.last_page > 1"
-                class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 pt-3 sm:px-5"
-            >
-                <p class="text-xs text-slate-500">
-                    Halaman {{ activities.current_page }} dari {{ activities.last_page }}
-                    <span class="text-slate-400">· {{ activities.total }} aktivitas</span>
-                </p>
-                <div class="flex flex-wrap gap-1">
-                    <template v-for="link in activities.links" :key="`${link.label}-${link.url}`">
-                        <Link
-                            v-if="link.url"
-                            :href="link.url"
-                            preserve-scroll
-                            v-html="link.label"
-                            class="rounded-md px-2.5 py-1 text-xs"
-                            :class="link.active ? 'bg-brand-blue text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                        />
-                        <span v-else v-html="link.label" class="rounded-md px-2.5 py-1 text-xs text-slate-400"></span>
-                    </template>
-                </div>
+            <div v-if="activities.last_page > 1" class="px-4 sm:px-5">
+                <AppPagination :paginator="activities" noun="aktivitas" />
             </div>
         </div>
     </AppLayout>

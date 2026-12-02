@@ -66,7 +66,7 @@ class SeksiAccessTest extends TestCase
         $this->createDokumen($seksiA, $staf->id);
         $otherDok = $this->createDokumen($seksiB, $staf->id);
 
-        // Staff coba akses ?seksi_id={seksiB} — tetap harus di-scope ke seksiA
+        // Staff coba akses ?seksi_id={seksiB} - tetap harus di-scope ke seksiA
         $response = $this->actingAs($staf)->get('/arsip?seksi_id=' . $seksiB->id);
         $response->assertOk();
         $response->assertDontSee($otherDok->kode_arsip);
@@ -95,7 +95,7 @@ class SeksiAccessTest extends TestCase
         [$staf, $seksiA, $seksiB] = $this->createStaf('Pemerintahan');
         $otherDok = $this->createDokumen($seksiB, $staf->id);
 
-        $this->actingAs($staf)->get('/arsip/' . $otherDok->id)->assertForbidden();
+        $this->actingAs($staf)->get('/arsip/' . $otherDok->kode_arsip)->assertForbidden();
     }
 
     public function test_staff_cannot_edit_document_from_other_seksi(): void
@@ -103,7 +103,7 @@ class SeksiAccessTest extends TestCase
         [$staf, $seksiA, $seksiB] = $this->createStaf('Pemerintahan');
         $otherDok = $this->createDokumen($seksiB, $staf->id);
 
-        $this->actingAs($staf)->get('/arsip/' . $otherDok->id . '/edit')->assertForbidden();
+        $this->actingAs($staf)->get('/arsip/' . $otherDok->kode_arsip . '/edit')->assertForbidden();
     }
 
     public function test_staff_cannot_destroy_document_from_other_seksi(): void
@@ -111,7 +111,7 @@ class SeksiAccessTest extends TestCase
         [$staf, $seksiA, $seksiB] = $this->createStaf('Pemerintahan');
         $otherDok = $this->createDokumen($seksiB, $staf->id);
 
-        $this->actingAs($staf)->delete('/arsip/' . $otherDok->id)->assertForbidden();
+        $this->actingAs($staf)->delete('/arsip/' . $otherDok->kode_arsip)->assertForbidden();
         $this->assertDatabaseHas('dokumen_arsip', ['id' => $otherDok->id]);
     }
 
@@ -120,7 +120,7 @@ class SeksiAccessTest extends TestCase
         [$staf, $seksiA, $seksiB] = $this->createStaf('Pemerintahan');
         $ownDok = $this->createDokumen($seksiA, $staf->id);
 
-        $this->actingAs($staf)->get('/arsip/' . $ownDok->id)->assertOk();
+        $this->actingAs($staf)->get('/arsip/' . $ownDok->kode_arsip)->assertOk();
     }
 
     // -----------------------------------------------------------------------
@@ -172,7 +172,7 @@ class SeksiAccessTest extends TestCase
         [$staf, $seksiA, $seksiB] = $this->createStaf('Pemerintahan');
         $ownDok = $this->createDokumen($seksiA, $staf->id);
 
-        $response = $this->actingAs($staf)->put('/arsip/' . $ownDok->id, [
+        $response = $this->actingAs($staf)->put('/arsip/' . $ownDok->kode_arsip, [
             'kode_arsip' => $ownDok->kode_arsip,
             'nomor_surat' => $ownDok->nomor_surat,
             'perihal' => 'Diperbarui',
@@ -218,7 +218,7 @@ class SeksiAccessTest extends TestCase
         [$staf, $seksiA, $seksiB] = $this->createStaf('Pemerintahan');
         $otherDok = $this->createDokumen($seksiB, $staf->id);
 
-        $this->actingAs($staf)->post('/arsip/' . $otherDok->id . '/pinjam', [
+        $this->actingAs($staf)->post('/arsip/' . $otherDok->kode_arsip . '/pinjam', [
             'pihak_terkait' => 'Peminjam',
         ])->assertForbidden();
     }
@@ -228,7 +228,7 @@ class SeksiAccessTest extends TestCase
         [$staf, $seksiA, $seksiB] = $this->createStaf('Pemerintahan');
         $ownDok = $this->createDokumen($seksiA, $staf->id);
 
-        $this->actingAs($staf)->post('/arsip/' . $ownDok->id . '/pinjam', [
+        $this->actingAs($staf)->post('/arsip/' . $ownDok->kode_arsip . '/pinjam', [
             'pihak_terkait' => 'Peminjam',
         ])->assertRedirect();
         $this->assertEquals('dipinjam', $ownDok->fresh()->status_arsip);

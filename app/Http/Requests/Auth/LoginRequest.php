@@ -47,7 +47,7 @@ class LoginRequest extends FormRequest
         $existingUser = User::where('email', $attemptedEmail)->first();
 
         // Tolak login untuk akun yang sudah dinonaktifkan (manual admin atau
-        // otomatis oleh lockout brute-force) — pesan spesifik, bukan generik.
+        // otomatis oleh lockout brute-force) - pesan spesifik, bukan generik.
         if ($existingUser && ! $existingUser->is_active) {
             throw ValidationException::withMessages([
                 'email' => User::LOCKED_ACCOUNT_MESSAGE,
@@ -61,7 +61,7 @@ class LoginRequest extends FormRequest
         ], $this->boolean('remember'));
 
         if ($authenticated) {
-            // Login berhasil — reset counter percobaan (jangan biarkan
+            // Login berhasil - reset counter percobaan (jangan biarkan
             // nilai lama dari sesi sebelumnya mengotori statistik berikutnya).
             $this->user()->update(['login_attempts' => 0]);
             RateLimiter::clear($this->throttleKey());
@@ -75,7 +75,7 @@ class LoginRequest extends FormRequest
         if ($existingUser) {
             User::whereKey($existingUser->id)->increment('login_attempts');
 
-            // Ambil nilai akhir yang tersimpan di DB — sumber kebenaran mutlak.
+            // Ambil nilai akhir yang tersimpan di DB - sumber kebenaran mutlak.
             $newAttempts = (int) User::whereKey($existingUser->id)
                 ->value('login_attempts');
             $existingUser->login_attempts = $newAttempts;

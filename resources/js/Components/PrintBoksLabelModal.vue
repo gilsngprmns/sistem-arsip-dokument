@@ -25,13 +25,13 @@ const qrUrl = computed(() => {
     return `/storage/${props.boks.qr_path}`;
 });
 
-// Ekstensi file QR — konsisten untuk :download dan label tombol
+// Ekstensi file QR: konsisten untuk :download dan label tombol
 const qrExt = computed(() => {
     if (!props.boks?.qr_path) return 'png';
     return props.boks.qr_path.split('.').pop().toLowerCase();
 });
 
-// Cetak label stiker boks via iframe — sama pola seperti Arsip
+// Cetak label stiker boks via iframe, sama pola seperti Arsip
 const printLabel = () => {
     if (!props.boks) return;
 
@@ -237,14 +237,14 @@ const labelDocumentHtml = () => {
       <div class="meta">
         <div class="kode">${escapeHtml(b.kode_boks)}</div>
         <div class="lokasi">
-          Rak ${escapeHtml(b.rak?.kode_rak || '—')}
+          Rak ${escapeHtml(b.rak?.kode_rak || '-')}
           ${b.rak?.nama_rak ? ' · ' + escapeHtml(b.rak.nama_rak) : ''}
         </div>
         <div class="lokasi">
-          Baris ${escapeHtml(b.nomor_baris || '—')} · Boks ${escapeHtml(b.nomor_boks || '—')}
+          Baris ${escapeHtml(b.nomor_baris || '-')} · Boks ${escapeHtml(b.nomor_boks || '-')}
         </div>
         <div class="kapasitas">
-          ${b.dokumen_arsip_count ?? 0} / ${b.kapasitas || '—'} dokumen
+          ${b.dokumen_arsip_count ?? 0} / ${b.kapasitas || '-'} dokumen
         </div>
       </div>
     </div>
@@ -271,7 +271,7 @@ const loadImage = (src) =>
         img.src = src;
     });
 
-// Download stiker boks sebagai PNG — mengikuti pola Arsip
+// Download stiker boks sebagai PNG, mengikuti pola Arsip
 const downloadPng = async () => {
     if (!props.boks || !qrUrl.value || busy.value) return;
 
@@ -333,14 +333,14 @@ const downloadPng = async () => {
 
         ctx.fillStyle = '#64748b';
         ctx.font = '13px Segoe UI, Arial, sans-serif';
-        const lokasiTeks = `Rak ${b.rak?.kode_rak || '—'}`;
+        const lokasiTeks = `Rak ${b.rak?.kode_rak || '-'}`;
         ctx.fillText(lokasiTeks, textX, 138);
 
-        const barisBoksTeks = `Baris: ${b.nomor_baris || '—'}  Boks: ${b.nomor_boks || '—'}`;
+        const barisBoksTeks = `Baris: ${b.nomor_baris || '-'}  Boks: ${b.nomor_boks || '-'}`;
         ctx.fillText(barisBoksTeks, textX, 160);
 
         const isiCount = b.dokumen_arsip_count ?? 0;
-        const capVal = b.kapasitas || '—';
+        const capVal = b.kapasitas || '-';
         ctx.font = 'bold 13px Segoe UI, Arial, sans-serif';
         ctx.fillText(`${isiCount} / ${capVal} dokumen`, textX, 188);
 
@@ -445,19 +445,19 @@ const barColor = computed(() => pct.value >= 100 ? 'bg-rose-500' : pct.value >= 
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-slate-500">Rak</span>
-                                <span class="font-semibold text-slate-900">{{ boks.rak?.kode_rak || '—' }}</span>
+                                <span class="font-semibold text-slate-900">{{ boks.rak?.kode_rak || '-' }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-slate-500">No. Baris</span>
-                                <span class="font-semibold text-slate-900">{{ boks.nomor_baris || '—' }}</span>
+                                <span class="font-semibold text-slate-900">{{ boks.nomor_baris || '-' }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-slate-500">No. Boks</span>
-                                <span class="font-semibold text-slate-900">{{ boks.nomor_boks || '—' }}</span>
+                                <span class="font-semibold text-slate-900">{{ boks.nomor_boks || '-' }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-slate-500">Kapasitas</span>
-                                <span class="font-semibold text-slate-900">{{ isi }} / {{ cap || '—' }}</span>
+                                <span class="font-semibold text-slate-900">{{ isi }} / {{ cap || '-' }}</span>
                             </div>
                             <div class="w-full">
                                 <div class="mb-1 flex justify-between text-xs">

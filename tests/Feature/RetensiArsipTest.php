@@ -124,6 +124,117 @@ class RetensiArsipTest extends TestCase
         $this->assertNull($arsip->retensi_tahun);
     }
 
+    // ── Kunci otomatis: dokumen khusus → permanen ─────────────────────────
+
+    private function buatArsipKhususRetensi(User $user, string $jenis, array $overwrites = []): DokumenArsip
+    {
+        $seksi = Seksi::create(['kode_seksi' => 'PEM', 'nama_seksi' => 'Pemerintahan']);
+        $rak = RakArsip::create([
+            'seksi_id' => $seksi->id,
+            'kode_rak' => 'RAK-PEM',
+            'nama_rak' => 'Rak Pemerintahan',
+            'nomor_rak' => 'P1',
+            'is_active' => true,
+        ]);
+
+        return DokumenArsip::create(array_merge([
+            'kode_arsip' => 'KS-' . $jenis,
+            'nomor_surat' => 'K/1/2026',
+            'perihal' => 'Dokumen khusus uji retensi',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->toDateString(),
+            'seksi_id' => $seksi->id,
+            'rak_id' => $rak->id,
+            'status_arsip' => 'tersedia',
+            'dicatat_oleh' => $user->id,
+            'jenis_dokumen' => $jenis,
+            'nama_pemilik' => 'Pemilik Uji',
+        ], $overwrites));
+    }
+
+    /** Dokumen khusus selalu terkunci permanen oleh kunciRetensiPermanen(). */
+    public function test_dokumen_khusus_terkunci_permanen(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $arsip = $this->buatArsipKhususRetensi($admin, 'surat_tanah', [
+            'retensi_kategori' => 'ringan_5_tahun',
+            'retensi_tahun' => 5,
+            'tanggal_kedaluwarsa' => now()->addYears(5)->toDateString(),
+        ]);
+        $arsip->kunciRetensiPermanen();
+
+        $this->assertSame(DokumenArsip::RETENSI_KATEGORI_PERMANEN, $arsip->retensi_kategori);
+        $this->assertNull($arsip->retensi_tahun);
+        $this->assertNull($arsip->tanggal_kedaluwarsa);
+        $this->assertSame(DokumenArsip::RETENSI_STATUS_AKTIF, $arsip->statusRetensi());
+    }
+
+    public function test_ahli_waris_terkunci_permanen_juga(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $arsip = $this->buatArsipKhususRetensi($admin, 'ahli_waris', [
+            'retensi_kategori' => 'kustom',
+            'retensi_tahun' => 10,
+            'tanggal_kedaluwarsa' => now()->addYears(10)->toDateString(),
+        ]);
+        $arsip->kunciRetensiPermanen();
+
+        $this->assertSame(DokumenArsip::RETENSI_KATEGORI_PERMANEN, $arsip->retensi_kategori);
+        $this->assertNull($arsip->retensi_tahun);
+        $this->assertNull($arsip->tanggal_kedaluwarsa);
+    }
+
+    /**
+     * Store endpoint: dokumen khusus yang dikirim tanpa UI (retensi kustom)
+     * dipaksa permanen + tanpa tanggal kedaluwarsa.
+     */
+    public function test_store_dokumen_khusus_dipaksa_permanen(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seksi = Seksi::create(['kode_seksi' => 'PEM', 'nama_seksi' => 'Pemerintahan']);
+        $rak = RakArsip::create([
+            'seksi_id' => $seksi->id,
+            'kode_rak' => 'RAK-PEM-STORE',
+            'nama_rak' => 'Rak Store',
+            'nomor_rak' => 'PS1',
+            'is_active' => true,
+        ]);
+        $boks = \App\Models\BoksArsip::create([
+            'rak_id' => $rak->id,
+            'kode_boks' => 'BOKS-PEM',
+            'nomor_baris' => '1',
+            'nomor_boks' => '1',
+            'kapasitas' => 10,
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('arsip.store'), [
+            'nomor_surat' => 'KS/STORE/2026',
+            'perihal' => 'Store dokumen khusus',
+            'jenis_surat' => 'masuk',
+            'tanggal_surat' => now()->toDateString(),
+            'seksi_id' => $seksi->id,
+            'rak_id' => $rak->id,
+            'boks_id' => $boks->id,
+            'jenis_dokumen' => 'surat_tanah',
+            'nama_pemilik' => 'Pemilik Store',
+            // Coba paksa retensi non-permanen dari luar UI.
+            'retensi_kategori' => 'kustom',
+            'retensi_tahun' => 10,
+        ]);
+
+        $response->assertRedirect();
+
+        $arsip = DokumenArsip::where('nomor_surat', 'KS/STORE/2026')->first();
+        $this->assertNotNull($arsip);
+        $this->assertSame('surat_tanah', $arsip->jenis_dokumen);
+        $this->assertSame(DokumenArsip::RETENSI_KATEGORI_PERMANEN, $arsip->retensi_kategori);
+        $this->assertNull($arsip->retensi_tahun);
+        $this->assertNull($arsip->tanggal_kedaluwarsa);
+    }
+
     // ── Filter status_retensi di Index ─────────────────────────────────────
 
     public function test_filter_status_retensi_kedaluwarsa(): void

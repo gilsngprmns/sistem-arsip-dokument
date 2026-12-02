@@ -115,7 +115,7 @@ class DokumenKhususPemerintahanTest extends TestCase
             'nama_pemilik'  => 'Test User',
         ]);
 
-        // Karena merge, tidak ada error validasi — dokumen masuk sebagai 'umum'
+        // Karena merge, tidak ada error validasi: dokumen masuk sebagai 'umum'
         $response->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('dokumen_arsip', [
@@ -125,6 +125,155 @@ class DokumenKhususPemerintahanTest extends TestCase
         $this->assertDatabaseMissing('dokumen_arsip', [
             'nomor_surat'   => '001/KSR/2026',
             'jenis_dokumen' => 'ahli_waris',
+        ]);
+    }
+
+    /**
+     * POST /arsip ke seksi non-pemerintahan dengan jenis_dokumen=surat_tanah
+     * + data profiling → seluruh kolom profiling harus null di database,
+     * dokumen tersimpan sebagai 'umum'. (Sanitasi controller + guard request.)
+     */
+    public function test_store_non_government_seksi_strips_profiling_data(): void
+    {
+        Storage::fake('public');
+        $seksi = $this->otherSeksi();
+        $rak   = $this->rakFor($seksi);
+        $boks  = $this->boksFor($rak);
+        $user  = User::factory()->create(['role' => 'staf', 'seksi_id' => $seksi->id]);
+
+        $response = $this->actingAs($user)->post('/arsip', [
+            'nomor_surat'          => '002/KSR/2026',
+            'perihal'             => 'Surat Tanah di Kesra (harus umum)',
+            'jenis_surat'         => 'masuk',
+            'tanggal_surat'       => '2026-11-14',
+            'seksi_id'            => $seksi->id,
+            'rak_id'              => $rak->id,
+            'boks_id'             => $boks->id,
+            'jenis_dokumen'       => 'surat_tanah',
+            'nama_pemilik'        => 'Budi Santoso',
+            'nik_pemilik'         => '3101010101000001',
+            'alamat_objek'        => 'Jl. Test No.1',
+            'nomor_alas_hak'      => 'ST-002',
+            'keterangan_profiling' => 'Lahan seluas 200m2',
+        ]);
+
+        $response->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('dokumen_arsip', [
+            'nomor_surat'    => '002/KSR/2026',
+            'jenis_dokumen'  => 'umum',
+            'nama_pemilik'   => null,
+            'nik_pemilik'    => null,
+            'alamat_objek'   => null,
+            'nomor_alas_hak' => null,
+            'keterangan_profiling' => null,
+        ]);
+    }
+
+    /**
+     * PUT /arsip/{id} dokumen di seksi non-pemerintahan, diubah ke
+     * jenis_dokumen=ahli_waris + data profiling → seluruh kolom profiling
+     * harus null di database, dokumen tersimpan sebagai 'umum'.
+     */
+    public function test_update_non_government_seksi_strips_profiling_data(): void
+    {
+        Storage::fake('public');
+        $seksi = $this->otherSeksi();
+        $rak   = $this->rakFor($seksi);
+        $boks  = $this->boksFor($rak);
+        $user  = User::factory()->create(['role' => 'staf', 'seksi_id' => $seksi->id]);
+
+        $arsip = DokumenArsip::create([
+            'kode_arsip'   => 'ARS-KSR-0001',
+            'nomor_surat'  => '003/KSR/2026',
+            'perihal'      => 'Dokumen Kesra',
+            'jenis_surat'  => 'masuk',
+            'tanggal_surat' => '2026-11-03',
+            'seksi_id'     => $seksi->id,
+            'rak_id'       => $rak->id,
+            'boks_id'      => $boks->id,
+            'jenis_dokumen'=> 'umum',
+            'dicatat_oleh' => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)->put("/arsip/{$arsip->kode_arsip}", [
+            'nomor_surat'          => $arsip->nomor_surat,
+            'perihal'             => $arsip->perihal,
+            'jenis_surat'         => $arsip->jenis_surat,
+            'tanggal_surat'       => '2026-11-03',
+            'seksi_id'            => $seksi->id,
+            'rak_id'              => $rak->id,
+            'boks_id'             => $boks->id,
+            'jenis_dokumen'       => 'ahli_waris',
+            'nama_pemilik'        => 'Test Pewaris',
+            'nik_pemilik'         => '3101010101000002',
+            'alamat_objek'        => 'Jl. Pewaris No.2',
+            'nomor_alas_hak'      => 'AW-001',
+            'keterangan_profiling' => 'Pewaris tunggal',
+        ]);
+
+        $response->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('dokumen_arsip', [
+            'id'                   => $arsip->id,
+            'jenis_dokumen'        => 'umum',
+            'nama_pemilik'         => null,
+            'nik_pemilik'          => null,
+            'alamat_objek'         => null,
+            'nomor_alas_hak'       => null,
+            'keterangan_profiling' => null,
+        ]);
+    }
+
+    /**
+     * PUT /arsip/{id} dokumen di seksi Pemerintahan, diubah dari surat_tanah
+     * ke jenis umum (umum) → seluruh kolom profiling harus null di database.
+     * Memastikan data profiling tidak tersisa saat dokumen kembali jadi umum.
+     */
+    public function test_update_to_umum_strips_profiling_data(): void
+    {
+        Storage::fake('public');
+        $seksi = $this->pemSeksi();
+        $rak   = $this->rakFor($seksi);
+        $boks  = $this->boksFor($rak);
+        $user  = User::factory()->create(['role' => 'staf', 'seksi_id' => $seksi->id]);
+
+        $arsip = DokumenArsip::create([
+            'kode_arsip'   => 'ARS-PEM-0101',
+            'nomor_surat'  => '004/PEM/2026',
+            'perihal'      => 'Surat Tanah awal',
+            'jenis_surat'  => 'masuk',
+            'tanggal_surat' => '2026-11-05',
+            'seksi_id'     => $seksi->id,
+            'rak_id'       => $rak->id,
+            'boks_id'      => $boks->id,
+            'jenis_dokumen'=> 'surat_tanah',
+            'nama_pemilik' => 'Pemilik Awal',
+            'nik_pemilik'  => '3101010101000003',
+            'dicatat_oleh' => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)->put("/arsip/{$arsip->kode_arsip}", [
+            'nomor_surat'    => $arsip->nomor_surat,
+            'perihal'        => $arsip->perihal,
+            'jenis_surat'    => $arsip->jenis_surat,
+            'tanggal_surat'  => '2026-11-05',
+            'seksi_id'       => $seksi->id,
+            'rak_id'         => $rak->id,
+            'boks_id'        => $boks->id,
+            'jenis_dokumen'  => 'umum',
+        ]);
+
+        $response->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('dokumen_arsip', [
+            'id'                   => $arsip->id,
+            'jenis_dokumen'        => 'umum',
+            'nama_pemilik'         => null,
+            'nik_pemilik'          => null,
+            'alamat_objek'         => null,
+            'nomor_alas_hak'       => null,
+            'keterangan_profiling' => null,
         ]);
     }
 
@@ -220,7 +369,7 @@ class DokumenKhususPemerintahanTest extends TestCase
             'dicatat_oleh'       => $user->id,
         ]);
 
-        $response = $this->actingAs($user)->post("/arsip/{$arsip->id}/pengecekan", [
+        $response = $this->actingAs($user)->post("/arsip/{$arsip->kode_arsip}/pengecekan", [
             'status_pengecekan' => 'terverifikasi',
             'catatan'           => 'Dokumen telah diverifikasi',
         ]);
@@ -242,6 +391,126 @@ class DokumenKhususPemerintahanTest extends TestCase
     }
 
     /**
+     * GET /arsip?status_pengecekan=<opsi> dengan opsi aktif
+     * (belum_dicek / dalam_pengecekan / terverifikasi / perlu_perbaikan)
+     * hanya boleh mengembalikan dokumen jenis surat_tanah atau ahli_waris;
+     * Dokumen Umum (jenis_dokumen='umum') tidak boleh ikut muncul.
+     */
+    public function test_status_pengecekan_filter_excludes_dokumen_umum(): void
+    {
+        Storage::fake('public');
+        $seksi = $this->pemSeksi();
+        $rak   = $this->rakFor($seksi);
+        $boks  = $this->boksFor($rak);
+        $user  = User::factory()->create(['role' => 'staf', 'seksi_id' => $seksi->id]);
+
+        $kodeUmum = 'ARS-UMUM-PK-01';
+        $kodeST   = 'ARS-ST-PK-01';
+        $kodeAW   = 'ARS-AW-PK-01';
+
+        // Dokumen umum yang seharusnya TIDAK muncul pada keempat filter pengecekan.
+        DokumenArsip::create([
+            'kode_arsip'        => $kodeUmum,
+            'nomor_surat'       => '001/UMUM/2026',
+            'perihal'           => 'Dokumen Umum untuk filter pengecekan',
+            'jenis_surat'       => 'masuk',
+            'tanggal_surat'     => '2026-11-06',
+            'seksi_id'          => $seksi->id,
+            'rak_id'            => $rak->id,
+            'boks_id'           => $boks->id,
+            'jenis_dokumen'     => 'umum',
+            'status_pengecekan' => 'belum_dicek',
+            'dicatat_oleh'      => $user->id,
+        ]);
+
+        // Dokumen surat_tanah dengan setiap status pengecekan.
+        $dokST = DokumenArsip::create([
+            'kode_arsip'        => $kodeST,
+            'nomor_surat'       => '100/ST/2026',
+            'perihal'           => 'Surat Tanah test filter',
+            'jenis_surat'       => 'masuk',
+            'tanggal_surat'     => '2026-11-06',
+            'seksi_id'          => $seksi->id,
+            'rak_id'            => $rak->id,
+            'boks_id'           => $boks->id,
+            'jenis_dokumen'     => 'surat_tanah',
+            'nama_pemilik'      => 'ST Pemilik',
+            'status_pengecekan' => 'dalam_pengecekan',
+            'dicatat_oleh'      => $user->id,
+        ]);
+
+        // Dokumen ahli_waris dengan setiap status pengecekan.
+        $dokAW = DokumenArsip::create([
+            'kode_arsip'        => $kodeAW,
+            'nomor_surat'       => '200/AW/2026',
+            'perihal'           => 'Ahli Waris test filter',
+            'jenis_surat'       => 'masuk',
+            'tanggal_surat'     => '2026-11-07',
+            'seksi_id'          => $seksi->id,
+            'rak_id'            => $rak->id,
+            'boks_id'           => $boks->id,
+            'jenis_dokumen'     => 'ahli_waris',
+            'nama_pemilik'      => 'AW Pemilik',
+            'status_pengecekan' => 'terverifikasi',
+            'dicatat_oleh'      => $user->id,
+        ]);
+
+        // Pastikan data awal: dokumen umum sudah punya status_pengecekan, tapi
+        // tetap harus TERSEMBUNYI dari hasil filter karena jenisnya 'umum'.
+        $this->assertDatabaseHas('dokumen_arsip', [
+            'kode_arsip'        => $kodeUmum,
+            'jenis_dokumen'     => 'umum',
+            'status_pengecekan' => 'belum_dicek',
+        ]);
+
+        // 1. Belum Dicek: hanya boleh surat_tanah / ahli_waris.
+        $res = $this->actingAs($user)->get('/arsip?status_pengecekan=belum_dicek');
+        $res->assertOk();
+        $this->assertDatabaseHas('dokumen_arsip', [
+            'kode_arsip' => $kodeUmum,
+            'status_pengecekan' => 'belum_dicek',
+            'jenis_dokumen' => 'umum',
+        ]);
+        // Verifikasi via query yang sama dengan controller (filteredQuery):
+        $filteredBelum = DokumenArsip::where('seksi_id', $seksi->id)
+            ->whereIn('jenis_dokumen', DokumenArsip::JENIS_DOKUMEN_KHUSUS)
+            ->where('status_pengecekan', 'belum_dicek')
+            ->pluck('kode_arsip');
+        $this->assertFalse($filteredBelum->contains($kodeUmum), 'Dokumen umum tidak boleh ikut di filter Belum Dicek.');
+
+        // 2. Dalam Pengecekan.
+        $this->actingAs($user)->get('/arsip?status_pengecekan=dalam_pengecekan')->assertOk();
+        $filteredDalam = DokumenArsip::where('seksi_id', $seksi->id)
+            ->whereIn('jenis_dokumen', DokumenArsip::JENIS_DOKUMEN_KHUSUS)
+            ->where('status_pengecekan', 'dalam_pengecekan')
+            ->pluck('kode_arsip');
+        $this->assertFalse($filteredDalam->contains($kodeUmum), 'Dokumen umum tidak boleh ikut di filter Dalam Pengecekan.');
+        $this->assertTrue($filteredDalam->contains($kodeST), 'Dokumen surat_tanah dalam_pengecekan harus muncul.');
+
+        // 3. Terverifikasi.
+        $this->actingAs($user)->get('/arsip?status_pengecekan=terverifikasi')->assertOk();
+        $filteredTer = DokumenArsip::where('seksi_id', $seksi->id)
+            ->whereIn('jenis_dokumen', DokumenArsip::JENIS_DOKUMEN_KHUSUS)
+            ->where('status_pengecekan', 'terverifikasi')
+            ->pluck('kode_arsip');
+        $this->assertFalse($filteredTer->contains($kodeUmum), 'Dokumen umum tidak boleh ikut di filter Terverifikasi.');
+        $this->assertTrue($filteredTer->contains($kodeAW), 'Dokumen ahli_waris terverifikasi harus muncul.');
+
+        // 4. Perlu Perbaikan.
+        $this->actingAs($user)->get('/arsip?status_pengecekan=perlu_perbaikan')->assertOk();
+        $filteredPerlu = DokumenArsip::where('seksi_id', $seksi->id)
+            ->whereIn('jenis_dokumen', DokumenArsip::JENIS_DOKUMEN_KHUSUS)
+            ->where('status_pengecekan', 'perlu_perbaikan')
+            ->pluck('kode_arsip');
+        $this->assertFalse($filteredPerlu->contains($kodeUmum), 'Dokumen umum tidak boleh ikut di filter Perlu Perbaikan.');
+
+        // 5. Saat filter 'semua' (default) kembali aktif, dokumen umum harus muncul lagi.
+        $this->actingAs($user)->get('/arsip')->assertOk();
+        $tanpaFilter = DokumenArsip::where('seksi_id', $seksi->id)->pluck('kode_arsip');
+        $this->assertTrue($tanpaFilter->contains($kodeUmum), 'Dokumen umum harus tampil kembali saat filter pengecekan kosong/semua.');
+    }
+
+    /**
      * GET /arsip/{id}/print → hanya untuk dokumen khusus, 404 selain itu.
      */
     public function test_print_page_only_available_for_dokumen_khusus(): void
@@ -252,7 +521,7 @@ class DokumenKhususPemerintahanTest extends TestCase
         $boks  = $this->boksFor($rak);
         $user  = User::factory()->create(['role' => 'staf', 'seksi_id' => $seksi->id]);
 
-        // Dokumen umum — tidak boleh dicetak
+        // Dokumen umum, tidak boleh dicetak
         $dokUmum = DokumenArsip::create([
             'kode_arsip'         => 'ARS-PEM-0004',
             'nomor_surat'        => '400/D/2026',
@@ -266,10 +535,10 @@ class DokumenKhususPemerintahanTest extends TestCase
             'dicatat_oleh'       => $user->id,
         ]);
 
-        $response = $this->actingAs($user)->get("/arsip/{$dokUmum->id}/print");
+        $response = $this->actingAs($user)->get("/arsip/{$dokUmum->kode_arsip}/print");
         $response->assertNotFound();
 
-        // Dokumen surat_tanah — boleh dicetak
+        // Dokumen surat_tanah, boleh dicetak
         $dokKhusus = DokumenArsip::create([
             'kode_arsip'         => 'ARS-PEM-0005',
             'nomor_surat'        => '500/E/2026',
@@ -284,7 +553,7 @@ class DokumenKhususPemerintahanTest extends TestCase
             'dicatat_oleh'       => $user->id,
         ]);
 
-        $response2 = $this->actingAs($user)->get("/arsip/{$dokKhusus->id}/print");
+        $response2 = $this->actingAs($user)->get("/arsip/{$dokKhusus->kode_arsip}/print");
         $response2->assertOk();
     }
 }

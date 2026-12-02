@@ -1,7 +1,7 @@
 /**
  * Susun teks posisi fisik arsip dari data terstruktur:
  * Rak (nama/kode) · Boks (kode/nomor_baris/nomor_boks) · keterangan_posisi / catatan.
- * Return null bila tidak ada satupun bagian — pemakai menampilkan fallback sendiri.
+ * Return null bila tidak ada satupun bagian, pemakai menampilkan fallback sendiri.
  */
 export function posisiLokasi(arsip) {
     const rak = arsip?.rak?.nama_rak || arsip?.rak?.kode_rak || '';

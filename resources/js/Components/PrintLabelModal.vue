@@ -30,21 +30,21 @@ const qrUrl = computed(() => {
 // QR image error state
 const qrImageError = ref(false);
 
-const formatDate = (value) => (value ? String(value).substring(0, 10) : '—');
+const formatDate = (value) => (value ? String(value).substring(0, 10) : '-');
 
 const seksiLabel = computed(() => {
     const nama = props.arsip?.seksi?.nama_seksi || '';
     const lower = nama.toLowerCase();
 
-    if (lower.includes('kesejahteraan')) return 'KSR — Kesejahteraan Rakyat';
-    if (lower.includes('ekonomi')) return 'EKB — Ekonomi & Pembangunan';
-    if (lower.includes('pemerintahan')) return 'PEM — Pemerintahan';
+    if (lower.includes('kesejahteraan')) return 'KSR - Kesejahteraan Rakyat';
+    if (lower.includes('ekonomi')) return 'EKB - Ekonomi & Pembangunan';
+    if (lower.includes('pemerintahan')) return 'PEM - Pemerintahan';
 
-    return nama || '—';
+    return nama || '-';
 });
 
 // Baris posisi fisik stiker: susun dari rak → box/map/slot → keterangan/catatan.
-// Warnanya mengikuti ketersediaan — abu bila ada data, merah bila benar-benar kosong.
+// Warnanya mengikuti ketersediaan, abu bila ada data, merah bila benar-benar kosong.
 const posisi = computed(() => posisiLokasi(props.arsip));
 const posisiTersedia = computed(() => Boolean(posisi.value));
 const rakLabel = computed(() => posisi.value || 'Lokasi belum diisi');
@@ -246,7 +246,7 @@ const labelDocumentHtml = () => {
 const printLabel = () => {
     if (!props.arsip) return;
 
-    // Cetak via iframe tersembunyi — tidak memicu pemblokir pop-up
+    // Cetak via iframe tersembunyi, tidak memicu pemblokir pop-up
     const existing = document.getElementById('siparsip-print-frame');
     if (existing) {
         existing.remove();
@@ -404,7 +404,7 @@ const downloadPng = async () => {
         ctx.font = '13px Segoe UI, Arial, sans-serif';
         wrapText(ctx, seksiLabel.value, textX, 138, 320, 16, 1);
 
-        // Kotak posisi fisik — warna mengikuti ketersediaan data (slate/rose)
+        // Kotak posisi fisik, warna mengikuti ketersediaan data (slate/rose)
         ctx.font = 'bold 13px Segoe UI, Arial, sans-serif';
         let rakTeks = rakLabel.value;
         if (rakTeks.length > 40) rakTeks = `${rakTeks.slice(0, 39)}…`;

@@ -54,16 +54,16 @@ const form = useForm({
     boks_id: props.arsip.boks_id ?? '',
     catatan: props.arsip.catatan ?? '',
     lampiran: null,
-    // Tahap 4 — Dokumen Khusus
+    // Tahap 4: Dokumen Khusus
     jenis_dokumen: props.arsip.jenis_dokumen ?? 'umum',
     nama_pemilik: props.arsip.nama_pemilik ?? '',
     nik_pemilik: props.arsip.nik_pemilik ?? '',
     alamat_objek: props.arsip.alamat_objek ?? '',
     nomor_alas_hak: props.arsip.nomor_alas_hak ?? '',
     keterangan_profiling: props.arsip.keterangan_profiling ?? '',
-    // Tahap 5 — Enkripsi File
+    // Tahap 5: Enkripsi File
     encrypt_file: false,
-    // Tahap 6 — Klasifikasi Masa Aktif & Retensi Arsip
+    // Tahap 6: Klasifikasi Masa Aktif & Retensi Arsip
     retensi_kategori: props.arsip.retensi_kategori ?? 'ringan_5_tahun',
     retensi_tahun: props.arsip.retensi_tahun ?? '',
 });
@@ -77,6 +77,9 @@ const isSeksiPemerintahan = computed(() => {
 });
 
 const isDokumenKhusus = computed(() => form.jenis_dokumen === 'surat_tanah' || form.jenis_dokumen === 'ahli_waris');
+
+// Tahap 6: dokumen khusus (Surat Tanah / Ahli Waris) terkunci ke retensi permanen.
+const isRetensiLocked = computed(() => isDokumenKhusus.value);
 
 const acceptLampiran = computed(() => isDokumenKhusus.value ? '.pdf' : '.pdf,.jpg,.jpeg,.png,application/pdf,image/*');
 
@@ -98,15 +101,26 @@ const filteredBoksList = computed(() => {
 watch(
     () => form.seksi_id,
     () => {
-        if (!form.rak_id) return;
-        const stillValid = filteredRakList.value.some((rak) => Number(rak.id) === Number(form.rak_id));
+        const stillValid = form.rak_id
+            ? filteredRakList.value.some((rak) => Number(rak.id) === Number(form.rak_id))
+            : true;
         if (!stillValid) {
             form.rak_id = '';
             form.boks_id = '';
         }
-        // Reset jenis_dokumen jika pindah ke seksi non-pemerintahan
+        // Pindah ke seksi non-pemerintahan: reset jenis_dokumen, bersihkan field
+        // profiling, dan buka kunci retensi (kembalikan default ringan) agar
+        // state form konsisten.
         if (!isSeksiPemerintahan.value) {
             form.jenis_dokumen = 'umum';
+            form.nama_pemilik = '';
+            form.nik_pemilik = '';
+            form.alamat_objek = '';
+            form.nomor_alas_hak = '';
+            form.keterangan_profiling = '';
+            form.lampiran = null;
+            form.retensi_kategori = 'ringan_5_tahun';
+            form.retensi_tahun = '';
         }
     },
 );
@@ -124,7 +138,7 @@ watch(
 
 watch(
     () => form.jenis_dokumen,
-    (val) => {
+    () => {
         if (!isDokumenKhusus.value) {
             form.nama_pemilik = '';
             form.nik_pemilik = '';
@@ -136,13 +150,31 @@ watch(
     },
 );
 
+// Tahap 6: dokumen khusus terkunci permanen; saat kembali ke umum,
+// pertahankan nilai awal form bila memang bukan permanen.
+watch(
+    () => form.jenis_dokumen,
+    () => {
+        if (isDokumenKhusus.value) {
+            form.retensi_kategori = 'permanen';
+            form.retensi_tahun = '';
+        } else {
+            if (form.retensi_kategori === 'permanen') {
+                form.retensi_kategori = 'ringan_5_tahun';
+                form.retensi_tahun = '';
+            }
+        }
+    },
+    { immediate: true },
+);
+
 const processing = ref(false);
 
 const existingFileUrl = computed(() => {
     if (!props.arsip?.file_path) return null;
     // Tahap 5: file terenkripsi pakai endpoint terkontrol; file publik tetap /storage/
     return props.arsip.is_encrypted
-        ? route('arsip.file', props.arsip.id)
+        ? route('arsip.file', props.arsip.kode_arsip)
         : `/storage/${props.arsip.file_path}`;
 });
 
@@ -162,7 +194,7 @@ const submit = () => {
         }
         return { ...data, _method: 'put' };
     }).post(
-        route('arsip.update', props.arsip.id),
+        route('arsip.update', props.arsip.kode_arsip),
         { forceFormData: true, preserveScroll: true, onSuccess: () => { processing.value = false; }, onFinish: () => { processing.value = false; } },
     );
 };
@@ -229,7 +261,7 @@ const submit = () => {
                         readonly
                         class="mt-1 block w-full rounded-xl border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 cursor-not-allowed"
                     />
-                    <p class="mt-1 text-xs text-slate-400">Nomor arsip bersifat permanen — akan berubah hanya jika seksi berpindah.</p>
+                    <p class="mt-1 text-xs text-slate-400">Nomor arsip bersifat permanen, akan berubah hanya jika seksi berpindah.</p>
                 </div>
 
                 <div>
@@ -358,7 +390,7 @@ const submit = () => {
                         required
                         :options="filteredRakList.map((rak) => ({
                             value: rak.id,
-                            label: `${rak.kode_rak} — No. ${rak.nomor_rak || '—'} · ${rak.nama_rak}`,
+                            label: `${rak.kode_rak} - No. ${rak.nomor_rak || '-'} · ${rak.nama_rak}`,
                         }))"
                     />
                     <p class="mt-1 text-xs text-slate-500">Hanya menampilkan rak milik seksi yang dipilih.</p>
@@ -377,7 +409,7 @@ const submit = () => {
                         :disabled="!form.rak_id"
                         :options="filteredBoksList.map((boks) => ({
                             value: boks.id,
-                            label: `${boks.kode_boks} — Baris ${boks.nomor_baris || '—'} · Boks ${boks.nomor_boks || '—'}`,
+                            label: `${boks.kode_boks} - Baris ${boks.nomor_baris || '-'} · Boks ${boks.nomor_boks || '-'}`,
                         }))"
                     />
                     <p v-if="!form.rak_id" class="mt-1 text-xs text-slate-500">Pilih rak terlebih dahulu untuk menampilkan boks yang tersedia.</p>
@@ -409,13 +441,15 @@ const submit = () => {
                         ]"
                     />
                     <p v-if="isDokumenKhusus" class="mt-1.5 text-xs font-medium text-amber-700">
-                        Dokumen khusus — lampiran wajib berformat PDF.
+                        Dokumen khusus: lampiran wajib berformat PDF.
                     </p>
                     <InputError class="mt-1" :message="form.errors.jenis_dokumen" />
                 </div>
 
-                <!-- Tahap 4: Panel Profiling / Biografi -->
-                <div v-if="isDokumenKhusus" class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                <!-- Tahap 4: Panel Profiling / Biografi
+                     Double guard: hanya tampil jika seksi Pemerintahan DAN jenis khusus.
+                     Mustahil muncul di seksi non-pemerintahan walau jenis_dokumen tak sempat ter-reset. -->
+                <div v-if="isSeksiPemerintahan && isDokumenKhusus" class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
                     <div class="mb-3 flex items-center gap-1.5">
                         <AppIcon name="key" class="h-4 w-4 text-amber-600" decorative />
                         <h3 class="text-sm font-bold text-amber-900">Profiling / Biografi & Keterangan Tambahan</h3>
@@ -502,8 +536,9 @@ const submit = () => {
                                 v-model="form.retensi_kategori"
                                 class="mt-1 block w-full"
                                 label="Kategori retensi arsip"
+                                :disabled="isRetensiLocked"
                                 :options="[
-                                    { value: 'ringan_5_tahun', label: 'Ringan — 5 Tahun' },
+                                    { value: 'ringan_5_tahun', label: 'Ringan - 5 Tahun' },
                                     { value: 'permanen', label: 'Permanen' },
                                     { value: 'kustom', label: 'Kustom (Tentukan Tahun)' },
                                 ]"
@@ -522,23 +557,26 @@ const submit = () => {
                                 type="number"
                                 min="1"
                                 max="100"
-                                :disabled="form.retensi_kategori !== 'kustom'"
-                                class="mt-1 block w-full rounded-xl border-sky-300 bg-white shadow-sm disabled:bg-slate-100 disabled:text-slate-500"
+                                :disabled="isRetensiLocked || form.retensi_kategori !== 'kustom'"
+                                class="mt-1 block w-full rounded-xl border-sky-300 bg-white shadow-sm disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed disabled:border-slate-200"
                                 placeholder="Contoh: 10"
                             />
                             <InputError class="mt-1" :message="form.errors.retensi_tahun" />
                         </div>
                     </div>
 
-                    <p class="mt-3 text-xs text-sky-800">
+                    <p v-if="isRetensiLocked" class="mt-3 text-xs font-medium text-amber-700">
+                        Masa aktif: Permanen, otomatis dikunci untuk dokumen vital Surat Tanah / Ahli Waris.
+                    </p>
+                    <p v-else class="mt-3 text-xs text-sky-800">
                         <template v-if="form.retensi_kategori === 'permanen'">
-                            Masa aktif: Permanen — tidak ada tanggal kedaluwarsa.
+                            Masa aktif: Permanen, tidak ada tanggal kedaluwarsa.
                         </template>
                         <template v-else-if="form.retensi_kategori === 'kustom'">
-                            Masa aktif: Kustom — {{ form.retensi_tahun || 0 }} tahun dari tanggal surat.
+                            Masa aktif: Kustom, {{ form.retensi_tahun || 0 }} tahun dari tanggal surat.
                         </template>
                         <template v-else>
-                            Masa aktif: Ringan — 5 tahun dari tanggal surat.
+                            Masa aktif: Ringan, 5 tahun dari tanggal surat.
                         </template>
                     </p>
                 </div>
@@ -590,7 +628,7 @@ const submit = () => {
                         />
                         <label for="encrypt_file" class="text-xs font-medium text-slate-600">
                             Enkripsi file PDF (Keamanan Ekstra)
-                            <span class="text-slate-400">— file tidak dapat dibuka tanpa login</span>
+                            <span class="text-slate-400">- file tidak dapat dibuka tanpa login</span>
                         </label>
                     </div>
 

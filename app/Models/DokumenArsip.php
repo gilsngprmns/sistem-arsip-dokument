@@ -24,7 +24,7 @@ class DokumenArsip extends Model
     public const JENIS_DOKUMEN_KHUSUS = ['surat_tanah', 'ahli_waris'];
 
     /**
-     * Tahap 6 — Klasifikasi masa aktif & retensi arsip.
+     * Tahap 6: Klasifikasi masa aktif & retensi arsip.
      *
      * Kategori ringan → durasi tetap 5 tahun.
      * Kategori permanen → tidak ada tanggal kedaluwarsa.
@@ -66,7 +66,7 @@ class DokumenArsip extends Model
         'dicatat_oleh',
         'catatan',
         'deleted_at',
-        // Tahap 4 — Dokumen Khusus Pemerintahan
+        // Tahap 4: Dokumen Khusus Pemerintahan
         'jenis_dokumen',
         'nama_pemilik',
         'nik_pemilik',
@@ -74,11 +74,11 @@ class DokumenArsip extends Model
         'nomor_alas_hak',
         'keterangan_profiling',
         'status_pengecekan',
-        // Tahap 5 — Enkripsi File
+        // Tahap 5: Enkripsi File
         'is_encrypted',
         'file_hash',
         'encrypted_at',
-        // Tahap 6 — Retensi Arsip
+        // Tahap 6: Retensi Arsip
         'retensi_kategori',
         'retensi_tahun',
         'tanggal_kedaluwarsa',
@@ -103,6 +103,11 @@ class DokumenArsip extends Model
         ];
     }
 
+    public function getRouteKeyName(): string
+    {
+        return 'kode_arsip';
+    }
+
     /** Apakah dokumen ini jenis khusus (surat_tanah / ahli_waris)? */
     public function isDokumenKhusus(): bool
     {
@@ -110,7 +115,19 @@ class DokumenArsip extends Model
     }
 
     /**
-     * Tahap 6 — hitung ulang tanggal kedaluwarsa berdasarkan kategori.
+     * Tahap 6: dokumen jenis khusus terkunci ke retensi permanen.
+     * Menetapkan kategori/tahun/kedaluwarsa agar konsistensi terjaga
+     * walau input datang langsung (bukan lewat UI yang sudah mengunci).
+     */
+    public function kunciRetensiPermanen(): void
+    {
+        $this->retensi_kategori = self::RETENSI_KATEGORI_PERMANEN;
+        $this->retensi_tahun = null;
+        $this->tanggal_kedaluwarsa = null;
+    }
+
+    /**
+     * Tahap 6: hitung ulang tanggal kedaluwarsa berdasarkan kategori.
      *
      * Dipanggil di controller sebelum menyimpan arsip agar kolom
      * `tanggal_kedaluwarsa` selalu konsisten dengan `retensi_kategori`.
@@ -136,7 +153,7 @@ class DokumenArsip extends Model
     }
 
     /**
-     * Tahap 6 — status retensi turunan yang dipakai untuk badge & filter.
+     * Tahap 6: status retensi turunan yang dipakai untuk badge & filter.
      * Urutan prioritas:
      *   1. dipertahankan (tindakan admin tercatat)
      *   2. permanen (tidak ada tanggal kedaluwarsa)
@@ -169,7 +186,7 @@ class DokumenArsip extends Model
     }
 
     /**
-     * Tahap 6 — aksesori boolean untuk template.
+     * Tahap 6: aksesori boolean untuk template.
      */
     public function isKedaluwarsa(): Attribute
     {
@@ -228,7 +245,7 @@ class DokumenArsip extends Model
     }
 
     /**
-     * Tahap 6 — scope query filter status retensi turunan.
+     * Tahap 6: scope query filter status retensi turunan.
      *
      * Dipakai di `ArsipController::filteredQuery()` untuk filter
      * `status_retensi` (aktif/akan_kedaluwarsa/kedaluwarsa/dipertahankan).

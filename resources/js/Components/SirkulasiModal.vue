@@ -48,7 +48,7 @@ const submit = () => {
 
     const routeName = props.mode === 'kembalikan' ? 'arsip.kembalikan' : 'arsip.pinjam';
 
-    form.post(route(routeName, props.arsip.id), {
+    form.post(route(routeName, props.arsip.kode_arsip), {
         preserveScroll: true,
         onSuccess: () => {
             emit('close');
@@ -65,7 +65,7 @@ const submit = () => {
     <Modal :show="show" max-width="md" @close="emit('close')">
         <form class="p-6" @submit.prevent="submit">
             <h2 class="text-lg font-bold text-slate-900">{{ title }}</h2>
-            <p v-if="arsip" class="mt-1 text-sm text-brand-blue">{{ arsip.kode_arsip }} — {{ arsip.perihal }}</p>
+            <p v-if="arsip" class="mt-1 text-sm text-brand-blue">{{ arsip.kode_arsip }}: {{ arsip.perihal }}</p>
 
             <div v-if="mode === 'pinjam'" class="mt-5">
                 <InputLabel for="pihak_terkait" value="Nama peminjam / pihak terkait" />

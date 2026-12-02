@@ -21,7 +21,7 @@ use Throwable;
  * - v0 (legacy): array mentah baris dokumen, tanpa checksum.
  *
  * Hash kanonik dihitung dari bentuk compact (JSON_UNESCAPED_UNICODE) agar
- * hasil hash sama di sisi export dan import — JANGAN hash bentuk pretty-print.
+ * hasil hash sama di sisi export dan import - JANGAN hash bentuk pretty-print.
  */
 class BackupService
 {
@@ -72,7 +72,7 @@ class BackupService
     }
 
     /**
-     * Hash kanonik bagian data envelope — satu-satunya fungsi pembentuk hash
+     * Hash kanonik bagian data envelope - satu-satunya fungsi pembentuk hash
      * yang dipakai di kedua ujung (export & import).
      *
      * @param  list<array<string, mixed>>  $data
@@ -107,7 +107,7 @@ class BackupService
             $periksa = (string) ($meta['checksum_sha256'] ?? '');
             if ($periksa === '' || ! hash_equals($periksa, self::canonicalHash($data))) {
                 throw new RuntimeException(
-                    'Gagal verifikasi integritas: checksum file backup tidak cocok — file terpotong, terkorupsi, atau diubah. Restore ditolak.'
+                    'Gagal verifikasi integritas: checksum file backup tidak cocok - file terpotong, terkorupsi, atau diubah. Restore ditolak.'
                 );
             }
 
@@ -124,7 +124,7 @@ class BackupService
 
     /**
      * Impor baris ke basis data. Baris bermasalah di-skip + dicatat,
-     * baris valid tetap masuk — kegagalan sebagian tidak menggagalkan semua.
+     * baris valid tetap masuk - kegagalan sebagian tidak menggagalkan semua.
      *
      * Catatan: JSON v1 hanya berisi baris dokumen (tanpa referensi seksi/rak),
      * sehingga restore hanya bekerja andal di mesin dengan id referensi yang
@@ -145,7 +145,7 @@ class BackupService
         $seenKode = [];
         $payloads = [];
 
-        // — Pravalidasi: jangan andalkan error database —
+        // - Pravalidasi: jangan andalkan error database -
         foreach ($rows as $index => $row) {
             if (! is_array($row) || empty($row['kode_arsip'])) {
                 $this->catatSkip($skipped, 'baris #'.($index + 1), 'bukan objek / tanpa kode_arsip');
@@ -155,7 +155,7 @@ class BackupService
             $kode = (string) $row['kode_arsip'];
 
             if (isset($seenKode[$kode])) {
-                $this->catatSkip($skipped, $kode, 'kode_arsip duplikat di dalam file — entri pertama yang dipakai');
+                $this->catatSkip($skipped, $kode, 'kode_arsip duplikat di dalam file - entri pertama yang dipakai');
                 continue;
             }
             $seenKode[$kode] = true;
@@ -175,26 +175,26 @@ class BackupService
             // rak_id opsional, tapi bila ada harus cocok
             if (! empty($payload['rak_id']) && ! in_array($payload['rak_id'], $rakHidup, true)) {
                 $payload['rak_id'] = null;
-                $peringatan[] = $kode.': rak sumber tidak ada di sistem ini — posisi rak dikosongkan';
+                $peringatan[] = $kode.': rak sumber tidak ada di sistem ini - posisi rak dikosongkan';
             }
 
             // pencatat yang tidak ada di target → kosongkan, jangan buang arsipnya
             if (! empty($payload['dicatat_oleh']) && ! in_array($payload['dicatat_oleh'], $userHidup, true)) {
                 $payload['dicatat_oleh'] = null;
-                $peringatan[] = $kode.': pencatat (user id '.$row['dicatat_oleh'].') tidak ada di sistem ini — kolom dikosongkan';
+                $peringatan[] = $kode.': pencatat (user id '.$row['dicatat_oleh'].') tidak ada di sistem ini - kolom dikosongkan';
             }
 
             // duplikat kode di database = undefined behavior updateOrCreate; tolak eksplisit
             $jumlahDiDb = DokumenArsip::withTrashed()->where('kode_arsip', $kode)->count();
             if ($jumlahDiDb > 1) {
-                $this->catatSkip($skipped, $kode, "terdapat {$jumlahDiDb} arsip dengan kode sama di sistem — perbaiki duplikat dahulu");
+                $this->catatSkip($skipped, $kode, "terdapat {$jumlahDiDb} arsip dengan kode sama di sistem - perbaiki duplikat dahulu");
                 continue;
             }
 
             $payloads[$kode] = $payload;
         }
 
-        // — Tulis: satu transaksi, tapi 1 baris bermasalah tidak menggagalkan sisanya —
+        // - Tulis: satu transaksi, tapi 1 baris bermasalah tidak menggagalkan sisanya -
         $created = 0;
         $updated = 0;
 

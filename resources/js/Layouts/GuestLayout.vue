@@ -32,13 +32,13 @@ onBeforeUnmount(() => {
     if (skeletonTimer) clearTimeout(skeletonTimer);
 });
 
-// Logo kelurahan statis — tidak bisa diklik, hanya tampilan.
+// Logo kelurahan statis, tidak bisa diklik, hanya tampilan.
 </script>
 
 <template>
     <div class="min-h-screen bg-[#F4F7FB] text-slate-900">
         <div class="grid min-h-screen lg:grid-cols-[minmax(360px,0.85fr)_minmax(480px,1.15fr)]">
-            <!-- Sidebar kiri — skeleton -->
+            <!-- Sidebar kiri (skeleton) -->
             <aside
                 v-if="isLoading"
                 class="relative hidden overflow-hidden bg-brand-navy px-10 py-10 text-white lg:flex lg:flex-col lg:h-full lg:justify-between xl:px-16"
@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
                 </div>
             </aside>
 
-            <!-- Sidebar kiri — asli -->
+            <!-- Sidebar kiri (asli) -->
             <aside v-else class="relative hidden overflow-hidden bg-brand-navy px-10 py-10 text-white lg:flex lg:flex-col lg:h-full lg:justify-between xl:px-16">
                 <!-- Background pattern -->
                 <div class="absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:34px_34px]" />
@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
                 />
             </aside>
 
-            <!-- Panel kanan — skeleton -->
+            <!-- Panel kanan (skeleton) -->
             <main v-if="isLoading" class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-16 xl:px-24">
                 <div class="flex justify-end">
                     <div class="h-6 w-16 rounded bg-slate-200" />
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
                 <div class="h-3 w-48 self-center rounded bg-slate-200" />
             </main>
 
-            <!-- Panel kanan — asli -->
+            <!-- Panel kanan (asli) -->
             <main v-else class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-16 xl:px-24">
                 <div class="flex justify-end">
                     <Link
@@ -216,6 +216,6 @@ onBeforeUnmount(() => {
             </main>
         </div>
 
-        <!-- Lightbox logo kelurahan — dinonaktifkan (statis saja) -->
+        <!-- Lightbox logo kelurahan, dinonaktifkan (statis saja) -->
     </div>
 </template>

@@ -41,7 +41,7 @@ function normalizeEntry(entry) {
         target_label: entry.target_label,
         ip_address: entry.ip_address,
         created_at: entry.created_at,
-        // Tidak ada metadata/old_values/new_values dari endpoint ringan —
+        // Tidak ada metadata/old_values/new_values dari endpoint ringan,
         // helper di template sudah handle null dengan aman.
         metadata: null,
         old_values: null,
@@ -92,7 +92,7 @@ function ensureTimer() {
 }
 
 /**
- * Reset newEntries — dipanggil Activity/Index.vue saat mount & saat apply filter
+ * Reset newEntries, dipanggil Activity/Index.vue saat mount & saat apply filter
  * agar hanya menampilkan entry yang baru masuk setelah filter aktif.
  */
 function resetNewEntries() {

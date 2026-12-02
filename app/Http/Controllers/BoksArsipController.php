@@ -92,7 +92,7 @@ class BoksArsipController extends Controller
     }
 
     /**
-     * Halaman QR code untuk satu boks — generate & simpan file PNG,
+     * Halaman QR code untuk satu boks - generate & simpan file PNG,
      * lalu render halaman Inertia untuk ditampilkan/dicetak.
      */
     public function qr(BoksArsip $boks): Response
@@ -161,7 +161,7 @@ class BoksArsipController extends Controller
 
     /**
      * Data prop bersama untuk Inertia::render maupun reload setelah
-     * store/update/destroy — Inertia mengambil boksData() pada reload.
+     * store/update/destroy - Inertia mengambil boksData() pada reload.
      */
     private function boksData(): array
     {
@@ -204,7 +204,7 @@ class BoksArsipController extends Controller
         return redirect()
             ->route('boks.index')
             ->with('success', $success)
-            // Inertia mengambil prop sesi ini otomatis untuk reload —
+            // Inertia mengambil prop sesi ini otomatis untuk reload -
             // tabel langsung segar setelah simpan/hapus tanpa full-fetch.
             ->with('inertia.shared.boks', $data['boks'])
             ->with('inertia.shared.rakList', $data['rakList']);

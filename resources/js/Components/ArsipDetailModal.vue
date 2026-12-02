@@ -1,6 +1,7 @@
 <script setup>
 import ActionButtons from '@/Components/ActionButtons.vue';
 import Modal from '@/Components/Modal.vue';
+import { Link } from '@inertiajs/vue3';
 import { posisiLokasi } from '@/utils/posisiLokasi';
 import { computed } from 'vue';
 
@@ -17,16 +18,16 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'edit', 'label', 'pinjam', 'kembalikan', 'settersedia', 'tandahilang']);
 
-const formatDate = (value) => (value ? String(value).substring(0, 10) : '—');
+const formatDate = (value) => (value ? String(value).substring(0, 10) : '-');
 
 const titikRakLabel = computed(() => posisiLokasi(props.arsip) || 'Belum diisi');
 
 const pihakLabel = computed(() => {
-    if (!props.arsip) return '—';
+    if (!props.arsip) return '-';
     if (props.arsip.jenis_surat === 'masuk') {
-        return props.arsip.asal_instansi || '—';
+        return props.arsip.asal_instansi || '-';
     }
-    return props.arsip.tujuan_instansi || '—';
+    return props.arsip.tujuan_instansi || '-';
 });
 
 const statusBadge = computed(() => {
@@ -38,13 +39,13 @@ const statusBadge = computed(() => {
         },
         dipinjam: {
             label: 'Dipinjam',
-            class: 'bg-rose-50 text-rose-800 ring-rose-300',
-            dot: 'bg-rose-500',
+            class: 'bg-amber-50 text-amber-900 ring-amber-300',
+            dot: 'bg-amber-500',
         },
         hilang: {
             label: 'Hilang',
-            class: 'bg-amber-50 text-amber-900 ring-amber-300',
-            dot: 'bg-amber-500',
+            class: 'bg-rose-50 text-rose-800 ring-rose-300',
+            dot: 'bg-rose-500',
         },
     };
     return map[props.arsip?.status_arsip] || map.tersedia;
@@ -62,8 +63,18 @@ const seksiCode = computed(() => {
 const fileUrl = computed(() => {
     if (!props.arsip?.file_path) return null;
     return props.arsip.is_encrypted
-        ? route('arsip.file', props.arsip.id)
+        ? route('arsip.file', props.arsip.kode_arsip)
         : `/storage/${props.arsip.file_path}`;
+});
+
+const detailLink = computed(() => {
+    if (!props.arsip) return null;
+    const base = route('arsip.show', props.arsip.kode_arsip);
+    const jenis = props.arsip.jenis_dokumen;
+    if (jenis === 'surat_tanah' || jenis === 'ahli_waris') {
+        return base + '#pengecekan';
+    }
+    return base;
 });
 
 // Tahap 6: badge retensi ringan
@@ -119,7 +130,16 @@ const retensiBadge = computed(() => {
                                 {{ retensiBadge.label }}
                             </span>
                         </div>
-                        <p class="mt-1 font-medium text-slate-600">{{ arsip.kode_arsip }}</p>
+                        <Link
+                            v-if="detailLink"
+                            :href="detailLink"
+                            class="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline transition-colors"
+                            @click="emit('close')"
+                        >
+                            {{ arsip.kode_arsip }}
+                            <AppIcon name="arrow-up-right" class="w-3.5 h-3.5" decorative />
+                        </Link>
+                        <p v-else class="mt-1 font-medium text-slate-600">{{ arsip.kode_arsip }}</p>
                     </div>
                     <button type="button" class="shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100" @click="emit('close')">
                         <AppIcon name="close" :size="20" :stroke-width="2" class="h-5 w-5" decorative />

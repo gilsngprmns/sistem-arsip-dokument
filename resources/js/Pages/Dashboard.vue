@@ -62,7 +62,7 @@ const showSirkulasiModal = ref(false);
 const sirkulasiArsip = ref(null);
 
 /* ============ Panel staf online (admin-only, live via polling) ============ */
-// AppLayout juga memanggil useStafOnline() — satu interval, tidak double.
+// AppLayout juga memanggil useStafOnline(), satu interval, tidak double.
 const { active: staffOnline, count: staffOnlineCount } = useStafOnline();
 const timeAgo = (value) => {
     if (!value) return '';
@@ -157,7 +157,7 @@ const alerts = computed(() => {
             key: 'retensi_kedaluwarsa',
             label: 'Retensi Kedaluwarsa',
             value: retKedaluwarsa,
-            hint: 'Dokumen telah melewati masa retensi — pertimbangkan tindakan',
+            hint: 'Dokumen telah melewati masa retensi, pertimbangkan tindakan',
             tone: 'border-rose-200 bg-rose-50 text-rose-800',
             valueTone: 'text-rose-700',
             link: route('arsip.index', { status_retensi: 'kedaluwarsa' }),
@@ -327,7 +327,7 @@ const adminShortcuts = computed(() => [
 const formatDate = (value) =>
     value
         ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(value))
-        : '—';
+        : '-';
 
 const loanDeadlineLabel = (loan) => {
     if (loan.sisa_hari === null || loan.sisa_hari === undefined) {
@@ -352,13 +352,13 @@ const statusBadge = (status) => {
         },
         dipinjam: {
             label: 'Dipinjam',
-            class: 'bg-rose-50 text-rose-800 ring-rose-300',
-            dot: 'bg-rose-500',
+            class: 'bg-amber-50 text-amber-900 ring-amber-300',
+            dot: 'bg-amber-500',
         },
         hilang: {
             label: 'Hilang',
-            class: 'bg-amber-50 text-amber-900 ring-amber-300',
-            dot: 'bg-amber-500',
+            class: 'bg-rose-50 text-rose-800 ring-rose-300',
+            dot: 'bg-rose-500',
         },
     };
     return map[status] || map.tersedia;
@@ -705,7 +705,7 @@ const closeSirkulasi = () => {
                                 <div class="min-w-0 flex-1">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <Link
-                                            :href="route('arsip.show', loan.id)"
+                                            :href="route('arsip.show', loan.kode_arsip)"
                                             class="min-w-0 flex-1 truncate font-semibold text-slate-800 hover:text-brand-blue"
                                         >
                                             {{ loan.kode_arsip }} · {{ loan.perihal }}
@@ -756,7 +756,7 @@ const closeSirkulasi = () => {
                             >
                                 <div class="flex flex-wrap items-center gap-2">
                                     <Link
-                                        :href="route('arsip.show', doc.id)"
+                                        :href="route('arsip.show', doc.kode_arsip)"
                                         class="min-w-0 truncate font-semibold text-slate-800 hover:text-brand-blue"
                                     >
                                         {{ doc.kode_arsip }} · {{ doc.perihal }}

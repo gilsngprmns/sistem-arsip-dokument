@@ -92,6 +92,22 @@ watch(
     { immediate: true },
 );
 
+const flashWarning = computed(() => page.props.flash?.warning);
+const flashWarningVisible = ref(false);
+let flashWarningTimer = null;
+
+watch(
+    () => page.props.flash?.warning,
+    (v) => {
+        clearTimeout(flashWarningTimer);
+        if (v) {
+            flashWarningVisible.value = true;
+            flashWarningTimer = setTimeout(() => { flashWarningVisible.value = false; }, 5000);
+        }
+    },
+    { immediate: true },
+);
+
 const localFilters = ref({
     seksi_id: props.filters.seksi_id ?? '',
     status: props.filters.status ?? 'semua',
@@ -291,7 +307,7 @@ const confirmSettersedia = () => {
     const arsip = settersediaArsip.value;
     const keterangan = settersediaKeterangan.value;
     router.post(
-        route('arsip.settersedia', arsip.id),
+        route('arsip.settersedia', arsip.kode_arsip),
         { keterangan },
         {
             preserveState: true,
@@ -336,7 +352,7 @@ const confirmTandahilang = () => {
     const arsip = hilangArsip.value;
     const keterangan = hilangKeterangan.value;
     router.post(
-        route('arsip.tandahilang', arsip.id),
+        route('arsip.tandahilang', arsip.kode_arsip),
         { keterangan },
         {
             preserveState: true,
@@ -396,7 +412,7 @@ const deleteFromDetail = (row) => {
 };
 
 const confirmDeleteArsip = () => {
-    router.delete(route('arsip.destroy', deleteTarget.value.id), {
+    router.delete(route('arsip.destroy', deleteTarget.value.kode_arsip), {
         preserveScroll: true,
         onSuccess: () => {
             showDetailModal.value = false;
@@ -568,6 +584,13 @@ onUnmounted(() => {
             class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
         >
             {{ flashSuccess }}
+        </div>
+
+        <div
+            v-if="flashWarning && flashWarningVisible"
+            class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800"
+        >
+            {{ flashWarning }}
         </div>
 
         <div
@@ -876,7 +899,7 @@ onUnmounted(() => {
             @submit.prevent="confirmSettersedia"
         >
             <h2 class="text-lg font-bold text-slate-900">Tandai Dokumen Tersedia</h2>
-            <p class="mt-1 text-sm text-brand-blue">{{ settersediaArsip.kode_arsip }} — {{ settersediaArsip.perihal }}</p>
+            <p class="mt-1 text-sm text-brand-blue">{{ settersediaArsip.kode_arsip }}: {{ settersediaArsip.perihal }}</p>
             <p class="mt-3 text-sm text-slate-600">
                 Dokumen ini saat ini berstatus <strong>Hilang</strong>. Tandai tersedia jika dokumen sudah ditemukan kembali.
             </p>
@@ -916,7 +939,7 @@ onUnmounted(() => {
             @submit.prevent="confirmTandahilang"
         >
             <h2 class="text-lg font-bold text-slate-900">Tandai Dokumen Hilang</h2>
-            <p class="mt-1 text-sm text-brand-blue">{{ hilangArsip.kode_arsip }} — {{ hilangArsip.perihal }}</p>
+            <p class="mt-1 text-sm text-brand-blue">{{ hilangArsip.kode_arsip }}: {{ hilangArsip.perihal }}</p>
             <p class="mt-3 text-sm text-slate-600">
                 Dokumen ini akan ditandai sebagai <strong>Hilang</strong> dan batas pengembalian akan dihapus.
                 Gunakan bila dokumen tidak dapat ditemukan atau belum dikembalikan.

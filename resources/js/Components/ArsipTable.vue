@@ -1,7 +1,7 @@
 <script setup>
 import ActionButtons from '@/Components/ActionButtons.vue';
+import AppPagination from '@/Components/AppPagination.vue';
 import EmptyState from '@/Components/EmptyState.vue';
-import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -78,13 +78,13 @@ const statusBadge = (status) => {
         },
         dipinjam: {
             label: 'Dipinjam',
-            class: 'bg-rose-50 text-rose-800 ring-rose-300',
-            dot: 'bg-rose-500',
+            class: 'bg-amber-50 text-amber-900 ring-amber-300',
+            dot: 'bg-amber-500',
         },
         hilang: {
             label: 'Hilang',
-            class: 'bg-amber-50 text-amber-900 ring-amber-300',
-            dot: 'bg-amber-500',
+            class: 'bg-rose-50 text-rose-800 ring-rose-300',
+            dot: 'bg-rose-500',
         },
     };
 
@@ -92,23 +92,23 @@ const statusBadge = (status) => {
 };
 
 const formatDate = (value) => {
-    if (!value) return '—';
+    if (!value) return '-';
     return String(value).substring(0, 10);
 };
 
 const pihak = (row) => {
     if (row.jenis_surat === 'masuk') {
-        return row.asal_instansi || '—';
+        return row.asal_instansi || '-';
     }
 
-    return row.tujuan_instansi || '—';
+    return row.tujuan_instansi || '-';
 };
 
 // Tahap 5: file terenkripsi → endpoint terkontrol; publik → /storage/
 const fileUrl = (row) => {
     if (!row.file_path) return null;
     return row.is_encrypted
-        ? route('arsip.file', row.id)
+        ? route('arsip.file', row.kode_arsip)
         : `/storage/${row.file_path}`;
 };
 </script>
@@ -266,7 +266,7 @@ const fileUrl = (row) => {
                                 {{ seksiBadge(row.seksi?.nama_seksi).code }}
                             </span>
                             <div class="mt-1 truncate text-xs text-slate-600" :title="row.seksi?.nama_seksi || ''">
-                                {{ row.seksi?.nama_seksi || '—' }}
+                                {{ row.seksi?.nama_seksi || '-' }}
                             </div>
                         </td>
                         <td class="w-[70px] px-4 py-3 align-top capitalize text-slate-700">
@@ -318,32 +318,8 @@ const fileUrl = (row) => {
             </table>
         </div>
 
-        <div
-            v-if="pagination && pagination.last_page > 1"
-            class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:px-5"
-        >
-            <p class="text-xs text-slate-500">
-                Halaman {{ pagination.current_page }} dari {{ pagination.last_page }}
-            </p>
-            <div class="flex flex-wrap gap-1">
-                <template v-for="link in pagination.links" :key="`${link.label}-${link.url}`">
-                    <Link
-                        v-if="link.url"
-                        :href="link.url"
-                        class="rounded-md px-2.5 py-1 text-xs"
-                        :class="link.active
-                            ? 'bg-brand-blue text-white'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                        preserve-scroll
-                        v-html="link.label"
-                    />
-                    <span
-                        v-else
-                        class="rounded-md px-2.5 py-1 text-xs text-slate-400"
-                        v-html="link.label"
-                    />
-                </template>
-            </div>
+        <div v-if="pagination && pagination.last_page > 1" class="px-4 sm:px-5">
+            <AppPagination :paginator="pagination" noun="dokumen" />
         </div>
     </div>
 </template>

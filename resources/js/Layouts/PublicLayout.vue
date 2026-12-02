@@ -221,7 +221,7 @@ const closeLogoLightbox = () => {
             </template>
         </main>
 
-        <!-- Footer skeleton — palet sama dengan sidebar admin: blok slate solid
+        <!-- Footer skeleton, palet sama dengan sidebar admin: blok slate solid
              di atas navy, TANPA opasitas putih (yang menimbulkan kesan awan).
              Latar navy tetap solid; hanya isi yang berdenyut. -->
         <footer

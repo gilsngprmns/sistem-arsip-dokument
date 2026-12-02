@@ -88,7 +88,7 @@ class ArsipExportTest extends TestCase
             'dicatat_oleh' => $staffB->id,
         ]);
 
-        // Staff A exports — should get 200 (file contains only their seksi)
+        // Staff A exports, should get 200 (file contains only their seksi)
         $response = $this->actingAs($staffA)->get('/arsip/export');
         $response->assertOk();
     }

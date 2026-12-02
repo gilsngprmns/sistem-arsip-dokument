@@ -63,7 +63,7 @@ class DokumenArsipObserver
         if ($arsip->file_path) {
             Storage::disk('public')->delete($arsip->file_path);
         }
-        // Regenerate boks QR (still valid — QR is the same regardless of content)
+        // Regenerate boks QR (still valid - QR is the same regardless of content)
         if ($arsip->boks_id) {
             $boks = BoksArsip::find($arsip->boks_id);
             if ($boks) {

@@ -50,7 +50,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Kembalikan ke null — tidak perlu restore SVG lama
+        // Kembalikan ke null, tidak perlu restore SVG lama
         DB::table('boks_arsip')->update(['qr_path' => null]);
     }
 };

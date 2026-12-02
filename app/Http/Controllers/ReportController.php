@@ -16,7 +16,7 @@ use Maatwebsite\Excel\Facades\Excel;
 class ReportController extends Controller
 {
     /**
-     * Ekspor log aktivitas ke Excel — mengikuti filter query string yang sama
+     * Ekspor log aktivitas ke Excel - mengikuti filter query string yang sama
      * dengan halaman /activity-log (tanpa filter = seluruh log).
      */
     public function activityExcel(Request $request)

@@ -52,7 +52,7 @@ class OtpPasswordController extends Controller
         }
         RateLimiter::hit($throttleKey, 60);
 
-        // Layer 2: kumulatif — 5x dalam 24 jam → blokir
+        // Layer 2: kumulatif - 5x dalam 24 jam → blokir
         $resendKey = 'otp-resend:'.mb_strtolower($email);
         if (RateLimiter::tooManyAttempts($resendKey, 5)) {
             $retryAfter = RateLimiter::availableIn($resendKey);

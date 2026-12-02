@@ -155,7 +155,7 @@ const confirmDeleteSlide = () => {
             </form>
 
             <p v-if="slideToDeleteId !== ''" class="mt-3 text-xs text-rose-600">
-                Slide {{ props.berandaSlides.findIndex(s => String(s.id) === slideToDeleteId) + 1 }} dipilih — klik tombol "Hapus Foto" untuk konfirmasi.
+                Slide {{ props.berandaSlides.findIndex(s => String(s.id) === slideToDeleteId) + 1 }} dipilih, klik tombol "Hapus Foto" untuk konfirmasi.
             </p>
             <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div

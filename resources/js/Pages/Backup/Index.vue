@@ -39,7 +39,7 @@ const flashSuccess = computed(() => page.props.flash?.success);
 const flashVisible = ref(false);
 let flashTimer = null;
 
-// Panel hasil pemulihan bersifat persisten (bukan auto-hide) — operator
+// Panel hasil pemulihan bersifat persisten (bukan auto-hide), operator
 // perlu angka nyata untuk menilai apakah pemulihan berjalan utuh.
 const backupResult = computed(() => page.props.flash?.backup_result);
 
@@ -224,7 +224,7 @@ const runNow = () => {
                         {{ formatWaktu(cadanganTerakhir.diambil_pada) }}
                     </p>
                     <p v-if="cadanganTerakhir.menunggak" class="mt-1 text-xs font-semibold text-rose-600">
-                        Terlewat &gt; 7 hari — jalankan cadangan sekarang.
+                        Terlewat &gt; 7 hari, jalankan cadangan sekarang.
                     </p>
                 </div>
             </div>
@@ -244,7 +244,7 @@ const runNow = () => {
         >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-sm font-semibold text-slate-800">
-                    Hasil Pemulihan — {{ backupResult.nama_file }}
+                    Hasil Pemulihan: {{ backupResult.nama_file }}
                 </h3>
                 <span
                     class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
@@ -292,7 +292,7 @@ const runNow = () => {
                 <p class="text-xs font-semibold text-rose-800">Baris yang dilewati:</p>
                 <ul class="mt-1 list-disc pl-5 text-xs text-rose-800">
                     <li v-for="s in backupResult.detil_lewati.slice(0, 10)" :key="s.alamat + s.alasan">
-                        <span class="font-semibold">{{ s.alamat }}</span> — {{ s.alasan }}
+                        <span class="font-semibold">{{ s.alamat }}</span>: {{ s.alasan }}
                     </li>
                     <li v-if="backupResult.detil_lewati.length > 10" class="text-rose-600">
                         …dan {{ backupResult.detil_lewati.length - 10 }} lainnya
@@ -307,7 +307,7 @@ const runNow = () => {
                 <h2 class="text-lg font-semibold text-slate-800">Cadangkan Data</h2>
                 <p class="mt-2 text-sm text-slate-500">
                     <span class="font-medium">Backup JSON</span> (ringkas, data saja) atau
-                    <span class="font-medium">Cadangkan Lengkap</span> — bundel ZIP berisi seluruh arsip,
+                    <span class="font-medium">Cadangkan Lengkap</span>, bundel ZIP berisi seluruh arsip,
                     seksi/rak/lokasi, riwayat, dan file fisik lampiran & QR, lengkap dengan checksum.
                 </p>
                 <div class="mt-6 flex flex-col gap-3">
@@ -334,7 +334,7 @@ const runNow = () => {
                 <p class="mt-2 text-sm text-slate-500">
                     Unggah file cadangan (<span class="font-medium">.zip</span> lengkap atau
                     <span class="font-medium">.json</span>). Data dipulihkan berdasarkan
-                    <span class="font-semibold">kode_arsip</span> tanpa menghapus data lain —
+                    <span class="font-semibold">kode_arsip</span> tanpa menghapus data lain,
                     arsip yang dibuat setelah tanggal backup tidak dihapus, hanya yang ada di file cadangan yang diperbarui.
                 </p>
 

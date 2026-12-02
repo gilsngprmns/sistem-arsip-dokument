@@ -37,6 +37,15 @@ class UpdateArsipRequest extends FormRequest
 
         $isDokumenKhusus = in_array($this->input('jenis_dokumen', 'umum'), DokumenArsip::JENIS_DOKUMEN_KHUSUS, true);
 
+        // Guard: jenis khusus hanya boleh di Seksi Pemerintahan. Di luar itu,
+        // normalisasi ke 'umum' agar aturan nama_pemilik (wajib) tidak memicu
+        // false-positive dan data profiling tidak ikut tersimpan.
+        $seksi = Seksi::find($this->input('seksi_id'));
+        if ($isDokumenKhusus && $seksi && ! $seksi->isPemerintahan()) {
+            $this->merge(['jenis_dokumen' => 'umum']);
+            $isDokumenKhusus = false;
+        }
+
         $rules = [
             'nomor_surat' => ['required', 'string', 'max:150'],
             'perihal' => ['required', 'string', 'max:255'],
@@ -83,7 +92,7 @@ class UpdateArsipRequest extends FormRequest
             'catatan' => ['nullable', 'string'],
             'status_arsip' => ['nullable', Rule::in(['tersedia', 'dipinjam', 'hilang'])],
 
-            // Tahap 4 — Klasifikasi dokumen
+            // Tahap 4: Klasifikasi dokumen
             'jenis_dokumen' => ['nullable', Rule::in(['umum', 'surat_tanah', 'ahli_waris'])],
 
             'nama_pemilik' => $isDokumenKhusus
@@ -100,12 +109,26 @@ class UpdateArsipRequest extends FormRequest
                 ? ['nullable', 'file', 'mimes:pdf', 'max:5120']
                 : ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
 
-            // Tahap 6 — Klasifikasi masa aktif & retensi arsip
+            // Tahap 6: Klasifikasi masa aktif & retensi arsip
             'retensi_kategori' => ['nullable', Rule::in(DokumenArsip::RETENSI_KATEGORI)],
             'retensi_tahun' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
 
         return $rules;
+    }
+
+    /**
+     * Dokumen khusus (Surat Tanah / Ahli Waris) terkunci ke retensi permanen -
+     * dipaksa sebelum validasi agar integritas terjaga walau request datang tanpa UI.
+     */
+    public function prepareForValidation(): void
+    {
+        if (in_array($this->input('jenis_dokumen'), DokumenArsip::JENIS_DOKUMEN_KHUSUS, true)) {
+            $this->merge([
+                'retensi_kategori' => DokumenArsip::RETENSI_KATEGORI_PERMANEN,
+                'retensi_tahun' => null,
+            ]);
+        }
     }
 
     public function withValidator($validator)

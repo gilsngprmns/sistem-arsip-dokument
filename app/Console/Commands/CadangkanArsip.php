@@ -9,7 +9,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Buat cadangan terjadwal (atau manual) basis data arsip — satu bundel ZIP
+ * Buat cadangan terjadwal (atau manual) basis data arsip: satu bundel ZIP
  * lengkap (data + referensi + file fisik), lalu terapkan retensi.
  *
  * Eksekusi terjadwal: daftarkan di routes/console.php, pada host Windows
@@ -65,7 +65,7 @@ class CadangkanArsip extends Command
             $this->info("   Retensi {$retensi} hari: {$dihapus} cadangan lama dihapus.");
         }
 
-        // Jejak audit — user_id null (Sistem) diperbolehkan oleh skema
+        // Jejak audit, user_id null (Sistem) diperbolehkan oleh skema
         try {
             ActivityLog::create([
                 'user_id' => null,

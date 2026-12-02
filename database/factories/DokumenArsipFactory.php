@@ -14,7 +14,7 @@ class DokumenArsipFactory extends Factory
 
     /**
      * Kolom wajib (NOT NULL) disediakan di sini. Kolom FK `seksi_id` dan
-     * `dicatat_oleh` sengaja tidak di-default — pemakai factory wajib menyetelnya
+     * `dicatat_oleh` sengaja tidak di-default, pemakai factory wajib menyetelnya
      * agar merujuk entitas yang benar-benar ada di basis data uji.
      */
     public function definition(): array

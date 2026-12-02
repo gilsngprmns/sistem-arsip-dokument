@@ -258,15 +258,15 @@ onBeforeUnmount(() => {
         >
             <p class="font-bold text-emerald-800">{{ foundResult.kode_boks }}</p>
             <p class="mt-1 text-emerald-800/80">
-                Rak: {{ foundResult.rak?.kode_rak || '—' }}
+                Rak: {{ foundResult.rak?.kode_rak || '-' }}
                 <span v-if="foundResult.rak?.nama_rak"> ({{ foundResult.rak.nama_rak }})</span>
             </p>
             <p class="mt-1 text-emerald-800/80">
-                No. Baris: {{ foundResult.nomor_baris || '—' }} · No. Boks: {{ foundResult.nomor_boks || '—' }}
+                No. Baris: {{ foundResult.nomor_baris || '-' }} · No. Boks: {{ foundResult.nomor_boks || '-' }}
             </p>
             <p class="mt-2">
                 <span class="font-semibold">Kapasitas:</span>
-                {{ foundResult.dokumen_arsip_count ?? 0 }} / {{ foundResult.kapasitas || '—' }} dokumen
+                {{ foundResult.dokumen_arsip_count ?? 0 }} / {{ foundResult.kapasitas || '-' }} dokumen
             </p>
         </div>
     </div>

@@ -20,7 +20,7 @@ class OtpResetPasswordMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Kode Verifikasi Reset Kata Sandi — Arsip Grogol',
+            subject: 'Kode Verifikasi Reset Kata Sandi - Arsip Grogol',
         );
     }
 

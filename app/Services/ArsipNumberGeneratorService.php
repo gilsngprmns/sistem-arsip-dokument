@@ -15,7 +15,7 @@ class ArsipNumberGeneratorService
      * Format: ARS-{KODE_SEKSI}-{URUTAN_4_DIGIT}
      * Contoh: ARS-PEM-0001, ARS-PEM-0002, ARS-EKB-0001
      *
-     * Urutan tidak di-reset per tahun — terus berurutan per seksi.
+     * Urutan tidak di-reset per tahun - terus berurutan per seksi.
      * Dipanggil di dalam DB::transaction() oleh pemanggil untuk anti-race.
      */
     public function nextFor(Seksi $seksi): string
@@ -44,7 +44,7 @@ class ArsipNumberGeneratorService
      * Kembalikan peta nomor arsip berikutnya per seksi untuk user tertentu.
      * Admin: semua seksi. Staff: hanya seksi yang dikelolanya.
      *
-     * Dipakai endpoint preview (arsip.next-number) — tanpa transaction/lock.
+     * Dipakai endpoint preview (arsip.next-number) - tanpa transaction/lock.
      */
     public function nextNumberMapFor(User $user): array
     {
@@ -84,7 +84,7 @@ class ArsipNumberGeneratorService
      * "Ekonomi Pembangunan" → "EP", "Kesejahteraan Rakyat" → "KR").
      *
      * Guard ini memastikan nomor tidak pernah kosong walau data belum
-     * di-backfill — angka tetap unik per seksi.
+     * di-backfill - angka tetap unik per seksi.
      */
     protected function resolveKodeSeksi(Seksi $seksi): string
     {

@@ -36,7 +36,7 @@ class BundleBackupService
 {
     public const BUNDLE_VERSION = 2;
 
-    /** Batas jumlah entri ZIP saat ekstrak — cegah zip bomb. */
+    /** Batas jumlah entri ZIP saat ekstrak - cegah zip bomb. */
     private const MAX_ZIP_ENTRIES = 2000;
 
     /** Batas entri detail yang dilaporkan di metrik. */
@@ -68,12 +68,12 @@ class BundleBackupService
                 ->map(function ($row) {
                     $data = Arr::except($row->toArray(), ['seksi', 'riwayat_sirkulasi', 'riwayatSirkulasi', 'pencatat']);
                     unset($data['id']);
-                    // Tahap 5 — pastikan metadata enkripsi ikut terback
+                    // Tahap 5: pastikan metadata enkripsi ikut terback
                     $data['is_encrypted'] = (bool) ($row->is_encrypted ?? false);
                     $data['file_hash']    = $row->file_hash ?? null;
                     $data['encrypted_at'] = $row->encrypted_at?->toIso8601String() ?? null;
 
-                    // Id sumber disimpan di baris induk; riwayat tanpa id —
+                    // Id sumber disimpan di baris induk; riwayat tanpa id -
                     // kunci asing diganti saat import di sisi tujuan.
                     $data['riwayat_sirkulasi'] = $row->riwayatSirkulasi
                         ->map(fn ($r) => Arr::only($r->toArray(), ['user_id', 'jenis_aksi', 'pihak_terkait', 'keterangan', 'waktu_aksi']))
@@ -231,7 +231,7 @@ class BundleBackupService
 
             foreach ($daftarFile as $entry) {
                 $tujuan = $staging.'/files/'.$entry['path'];
-                // ensureDirectoryExists mengecek is_directory dulu — mkdir()
+                // ensureDirectoryExists mengecek is_directory dulu - mkdir()
                 // recursive pada direktori yang sudah ada memicu E_WARNING
                 // "File exists", yang di artisan di-escalate jadi ErrorException.
                 File::ensureDirectoryExists(dirname($tujuan), 0755, true);
@@ -395,7 +395,7 @@ class BundleBackupService
 
         if ($zip->numFiles > self::MAX_ZIP_ENTRIES) {
             $zip->close();
-            throw new RuntimeException('Bundel mengandung terlalu banyak entri — import ditolak.');
+            throw new RuntimeException('Bundel mengandung terlalu banyak entri - import ditolak.');
         }
 
         $tempDir = storage_path('app/tmp/bundle-extract-'.uniqid('', true));
@@ -491,7 +491,7 @@ class BundleBackupService
         $periksa = (string) ($meta['checksum_sha256'] ?? '');
         if ($periksa === '' || ! hash_equals($periksa, BackupService::canonicalHash($payload))) {
             throw new RuntimeException(
-                'Gagal verifikasi integritas bundel: checksum tidak cocok — berkas terpotong atau diubah. Restore ditolak.'
+                'Gagal verifikasi integritas bundel: checksum tidak cocok - berkas terpotong atau diubah. Restore ditolak.'
             );
         }
 
@@ -530,7 +530,7 @@ class BundleBackupService
         DB::transaction(function () use ($payload, $dryRun, $userHidup, &$skipped, &$peringatan, &$statRef, &$statDok, &$statRiwayat, &$riwayatHidup, &$petaBoks, &$petaSeksi, &$petaRak): void {
             $riwayatAntre = []; // kode_arsip => daftar baris riwayat (tanpa id, kunci dokumen sumber)
 
-            // — 1. Seksi (kunci: nama_seksi) —
+            // - 1. Seksi (kunci: nama_seksi) -
             foreach (($payload['seksi'] ?? []) as $row) {
                 if (! is_array($row) || empty($row['nama_seksi'])) {
                     continue;
@@ -542,7 +542,7 @@ class BundleBackupService
                 );
             }
 
-            // — 2. Rak (kunci: kode_rak) dengan remap FK seksi —
+            // - 2. Rak (kunci: kode_rak) dengan remap FK seksi -
             foreach (($payload['rak_arsip'] ?? []) as $row) {
                 if (! is_array($row) || empty($row['kode_rak'])) {
                     continue;
@@ -568,7 +568,7 @@ class BundleBackupService
                 );
             }
 
-            // — 3. Boks (kunci: kode_boks) dengan remap FK rak —
+            // - 3. Boks (kunci: kode_boks) dengan remap FK rak -
             foreach (($payload['boks_arsip'] ?? []) as $row) {
                 if (! is_array($row) || empty($row['kode_boks'])) {
                     continue;
@@ -594,7 +594,7 @@ class BundleBackupService
                 );
             }
 
-            // — 4. Dokumen (kunci: kode_arsip) dengan remap referensi —
+            // - 4. Dokumen (kunci: kode_arsip) dengan remap referensi -
             $seenKode = [];
             foreach (($payload['dokumen_arsip'] ?? []) as $row) {
                 if (! is_array($row) || empty($row['kode_arsip'])) {
@@ -605,7 +605,7 @@ class BundleBackupService
                 $kode = (string) $row['kode_arsip'];
 
                 if (isset($seenKode[$kode])) {
-                    $this->catatSkip($skipped, $kode, 'kode_arsip duplikat di dalam file — entri pertama yang dipakai');
+                    $this->catatSkip($skipped, $kode, 'kode_arsip duplikat di dalam file - entri pertama yang dipakai');
                     continue;
                 }
                 $seenKode[$kode] = true;
@@ -625,7 +625,7 @@ class BundleBackupService
                         $payloadBaris['rak_id'] = $petaRak[$rakLama];
                     } else {
                         $payloadBaris['rak_id'] = null;
-                        $peringatan[] = $kode.': rak sumber tidak ada di sistem ini — posisi rak dikosongkan';
+                        $peringatan[] = $kode.': rak sumber tidak ada di sistem ini - posisi rak dikosongkan';
                     }
                 }
 
@@ -640,7 +640,7 @@ class BundleBackupService
 
                 if (! empty($payloadBaris['dicatat_oleh']) && ! in_array($payloadBaris['dicatat_oleh'], $userHidup, true)) {
                     $payloadBaris['dicatat_oleh'] = null;
-                    $peringatan[] = $kode.': pencatat tidak ada di sistem ini — kolom dikosongkan';
+                    $peringatan[] = $kode.': pencatat tidak ada di sistem ini - kolom dikosongkan';
                 }
 
                 if (! empty($row['riwayat_sirkulasi'])) {
@@ -661,7 +661,7 @@ class BundleBackupService
                 }
             }
 
-            // — 5. Riwayat sirkulasi (per dokumen yang masuk; dedupe kunci penuh) —
+            // - 5. Riwayat sirkulasi (per dokumen yang masuk; dedupe kunci penuh) -
             $docIdsByKode = $dryRun ? [] : DokumenArsip::withTrashed()->pluck('id', 'kode_arsip')->all();
 
             foreach ($riwayatAntre as $kode => $daftar) {
@@ -685,7 +685,7 @@ class BundleBackupService
                     $user = $r['user_id'] ?? null;
                     if ($user === null || ! in_array($user, $userHidup, true)) {
                         $statRiwayat['dilewati']++;
-                        $peringatan[] = $kode.': riwayat yang tidak punya petugas (user) di sistem ini — dilewati';
+                        $peringatan[] = $kode.': riwayat yang tidak punya petugas (user) di sistem ini - dilewati';
                         continue;
                     }
 
@@ -713,7 +713,7 @@ class BundleBackupService
             }
         });
 
-        // — 6. File fisik (di luar transaksi DB; path terverifikasi saat ekstrak) —
+        // - 6. File fisik (di luar transaksi DB; path terverifikasi saat ekstrak) -
         if ($filesRoot !== null) {
             if ($dryRun) {
                 $statFile['disalin'] = count($daftarFile);

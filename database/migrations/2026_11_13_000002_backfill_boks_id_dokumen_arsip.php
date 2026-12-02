@@ -50,6 +50,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Data historis — pengisian boks_id bersifat manual; tidak di-rollback.
+        // Data historis, pengisian boks_id bersifat manual; tidak di-rollback.
     }
 };

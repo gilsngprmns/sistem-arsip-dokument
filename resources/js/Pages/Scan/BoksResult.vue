@@ -123,27 +123,27 @@ onUnmounted(() => {
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Rak</p>
                         <p class="mt-1 text-sm font-semibold text-slate-800">
-                            {{ boks.rak?.kode_rak || '—' }}
+                            {{ boks.rak?.kode_rak || '-' }}
                             <span class="ml-1 text-xs font-normal text-slate-500">{{ boks.rak?.nama_rak || '' }}</span>
                         </p>
                     </div>
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wide text-slate-400">No. Baris</p>
-                        <p class="mt-1 text-sm font-semibold text-slate-800">{{ boks.nomor_baris || '—' }}</p>
+                        <p class="mt-1 text-sm font-semibold text-slate-800">{{ boks.nomor_baris || '-' }}</p>
                     </div>
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wide text-slate-400">No. Boks</p>
-                        <p class="mt-1 text-sm font-semibold text-slate-800">{{ boks.nomor_boks || '—' }}</p>
+                        <p class="mt-1 text-sm font-semibold text-slate-800">{{ boks.nomor_boks || '-' }}</p>
                     </div>
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Kapasitas</p>
                         <p class="mt-1 text-sm font-semibold text-slate-800">
-                            {{ boks.dokumen_arsip_count ?? 0 }} / {{ boks.kapasitas || '—' }} dokumen
+                            {{ boks.dokumen_arsip_count ?? 0 }} / {{ boks.kapasitas || '-' }} dokumen
                         </p>
                     </div>
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Keterangan</p>
-                        <p class="mt-1 text-sm text-slate-700">{{ boks.keterangan || '—' }}</p>
+                        <p class="mt-1 text-sm text-slate-700">{{ boks.keterangan || '-' }}</p>
                     </div>
                 </div>
             </div>
@@ -166,7 +166,7 @@ onUnmounted(() => {
                     <Link
                         v-for="doc in dokumen"
                         :key="doc.id"
-                        :href="route('arsip.show', doc.id)"
+                        :href="route('arsip.show', doc.kode_arsip)"
                         class="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 transition group"
                     >
                         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100">
@@ -176,7 +176,7 @@ onUnmounted(() => {
                             <p class="text-sm font-semibold text-slate-900 group-hover:text-brand-blue transition">
                                 {{ doc.kode_arsip }}
                             </p>
-                            <p class="text-sm text-slate-600 truncate">{{ doc.perihal || '—' }}</p>
+                            <p class="text-sm text-slate-600 truncate">{{ doc.perihal || '-' }}</p>
                             <p class="text-xs text-slate-400 mt-0.5">
                                 <span v-if="doc.seksi?.nama_seksi">{{ doc.seksi.nama_seksi }}</span>
                             </p>
@@ -191,7 +191,7 @@ onUnmounted(() => {
                                     'bg-slate-100 text-slate-600': !doc.status_arsip,
                                 }"
                             >
-                                {{ doc.status_arsip || '—' }}
+                                {{ doc.status_arsip || '-' }}
                             </span>
                         </div>
                         <AppIcon name="chevron-right" :size="16" :stroke-width="2" class="text-slate-400 group-hover:text-brand-blue transition" decorative />

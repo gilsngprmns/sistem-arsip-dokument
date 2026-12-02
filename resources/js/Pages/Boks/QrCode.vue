@@ -60,20 +60,20 @@ const barColor = pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-e
                     <div class="flex items-center justify-between">
                         <span class="text-sm font-medium text-slate-500">Rak</span>
                         <span class="text-sm font-semibold text-slate-900">
-                            {{ boks?.rak?.kode_rak || '—' }}
-                            <span class="text-xs font-normal text-slate-400">({{ boks?.rak?.nama_rak || '—' }})</span>
+                            {{ boks?.rak?.kode_rak || '-' }}
+                            <span class="text-xs font-normal text-slate-400">({{ boks?.rak?.nama_rak || '-' }})</span>
                         </span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-sm font-medium text-slate-500">Baris / Nomor</span>
                         <span class="text-sm font-semibold text-slate-900">
-                            {{ boks?.nomor_baris || '—' }} / {{ boks?.nomor_boks || '—' }}
+                            {{ boks?.nomor_baris || '-' }} / {{ boks?.nomor_boks || '-' }}
                         </span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-sm font-medium text-slate-500">Kapasitas</span>
                         <span class="text-sm font-semibold text-slate-900">
-                            {{ boks?.dokumen_arsip_count ?? 0 }} / {{ boks?.kapasitas ?? '—' }}
+                            {{ boks?.dokumen_arsip_count ?? 0 }} / {{ boks?.kapasitas ?? '-' }}
                         </span>
                     </div>
                     <div>

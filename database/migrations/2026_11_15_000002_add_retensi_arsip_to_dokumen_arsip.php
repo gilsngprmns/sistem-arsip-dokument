@@ -9,7 +9,7 @@ return new class extends Migration
     /**
      * Run the migrations.
      *
-     * Klasifikasi masa aktif & retensi arsip — Tahap 6.
+     * Klasifikasi masa aktif & retensi arsip: Tahap 6.
      */
     public function up(): void
     {

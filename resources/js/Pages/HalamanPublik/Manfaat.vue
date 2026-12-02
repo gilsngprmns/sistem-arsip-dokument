@@ -132,7 +132,7 @@ const modalErrors = computed(() => (showEditManfaat.value ? errors.value : {}));
 </script>
 
 <template>
-    <Head title="Kartu Manfaat — Halaman Publik" />
+    <Head title="Kartu Manfaat - Halaman Publik" />
     <AppLayout>
         <template #skeleton-header>
             <div class="flex items-center justify-between">

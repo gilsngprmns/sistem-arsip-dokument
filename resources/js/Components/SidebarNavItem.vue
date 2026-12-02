@@ -3,7 +3,7 @@ export default { inheritAttrs: false };
 </script>
 
 <script setup>
-// SidebarNavItem — item navigasi sidebar seragam.
+// SidebarNavItem: item navigasi sidebar seragam.
 // Satu bentuk untuk semua item menu (Link Inertia, sub-item, atau <button>
 // pemicu submenu) di Sidebar: latar, teks, ikon, hover, focus, dan
 // micro-interaction klik identik di mode lebar dan rail (collapsed).

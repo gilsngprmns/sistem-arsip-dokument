@@ -270,7 +270,7 @@ const openQrModal = (boks) => {
                             required
                             :options="rakList.map((rak) => ({
                                 value: rak.id,
-                                label: `${rak.kode_rak} — ${rak.nama_rak}`,
+                                label: `${rak.kode_rak} - ${rak.nama_rak}`,
                             }))"
                         />
                         <p v-if="inlineErrors.rak_id" class="mt-1 text-xs text-red-600">{{ inlineErrors.rak_id }}</p>
@@ -376,12 +376,12 @@ const openQrModal = (boks) => {
                                 </td>
                                 <td class="px-4 py-2.5 font-medium text-slate-800 text-center">{{ item.kode_boks }}</td>
                                 <td class="px-4 py-3 text-center text-slate-600">
-                                    {{ item.rak?.kode_rak || '—' }}
+                                    {{ item.rak?.kode_rak || '-' }}
                                     <span class="block text-xs text-slate-400">{{ item.rak?.nama_rak }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-center text-slate-600">{{ item.nomor_baris || '—' }}</td>
-                                <td class="px-4 py-3 text-center text-slate-600">{{ item.nomor_boks || '—' }}</td>
-                                <td class="px-4 py-3 text-center text-slate-600">{{ item.keterangan || '—' }}</td>
+                                <td class="px-4 py-3 text-center text-slate-600">{{ item.nomor_baris || '-' }}</td>
+                                <td class="px-4 py-3 text-center text-slate-600">{{ item.nomor_boks || '-' }}</td>
+                                <td class="px-4 py-3 text-center text-slate-600">{{ item.keterangan || '-' }}</td>
                                 <td class="px-4 py-3 text-center text-slate-700">
                                     {{ item.dokumen_arsip_count ?? 0 }} / {{ item.kapasitas ?? 50 }}
                                 </td>

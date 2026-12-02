@@ -32,7 +32,7 @@ let lastActivityTime = Date.now();
 let warnedOnce = false;
 const logoutTriggered = ref(false);
 
-/** Reset timer idle — dipanggil tiap user beraktivitas. */
+/** Reset timer idle, dipanggil tiap user beraktivitas. */
 function resetIdleTimer() {
     if (idleTimeout) clearTimeout(idleTimeout);
     idleTimeout = setTimeout(() => {
@@ -56,7 +56,7 @@ function forceLogout(reason) {
     if (idleTimeout) clearTimeout(idleTimeout);
     if (checkInterval) clearInterval(checkInterval);
 
-    // Post ke /logout (AuthSessionController::destroy) — controller akan
+    // Post ke /logout (AuthSessionController::destroy), controller akan
     // invalidate session dan catat ActivityLog.auth.logout
     router.post(LOGOUT_URL, {}, {
         onSuccess: () => {
@@ -118,7 +118,7 @@ function start() {
     resetIdleTimer();
 
     if (!warnedOnce) {
-        console.info(`[auto-logout] aktif — threshold ${IDLE_THRESHOLD_MS / 1000 / 60} menit`);
+        console.info(`[auto-logout] aktif, threshold ${IDLE_THRESHOLD_MS / 1000 / 60} menit`);
         warnedOnce = true;
     }
 }

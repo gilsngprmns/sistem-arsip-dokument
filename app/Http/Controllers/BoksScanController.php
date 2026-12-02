@@ -9,7 +9,7 @@ class BoksScanController extends Controller
 {
     /**
      * Cari boks berdasarkan kode_boks dari hasil scan QR (POST API).
-     * Mirip ArsipController::scanByKode() — hanya admin yang bisa scan.
+     * Mirip ArsipController::scanByKode() - hanya admin yang bisa scan.
      */
     public function __invoke(string $kodeBoks): JsonResponse
     {

@@ -3,7 +3,7 @@ const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const HIDDEN_TRANSFORM = 'translateY(1rem)';
 
 /**
- * v-reveal — fade-up on scroll via IntersectionObserver.
+ * v-reveal: fade-up on scroll via IntersectionObserver.
  *
  * Usage:  <div v-reveal>...</div>
  * Stagger: <div v-reveal :style="{ transitionDelay: `${index * 100}ms` }">

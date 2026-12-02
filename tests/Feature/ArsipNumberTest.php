@@ -160,7 +160,7 @@ class ArsipNumberTest extends TestCase
         $this->assertSame('ARS-PEM-0001', $doc->kode_arsip);
 
         // Pindah ke seksi EKB
-        $this->actingAs($admin)->put('/arsip/' . $doc->id, [
+        $this->actingAs($admin)->put('/arsip/' . $doc->kode_arsip, [
             'nomor_surat' => $doc->nomor_surat,
             'perihal' => $doc->perihal,
             'jenis_surat' => $doc->jenis_surat,
@@ -185,7 +185,7 @@ class ArsipNumberTest extends TestCase
         $this->assertSame('ARS-PEM-0001', $doc->kode_arsip);
 
         // Update tanpa pindah seksi
-        $this->actingAs($admin)->put('/arsip/' . $doc->id, [
+        $this->actingAs($admin)->put('/arsip/' . $doc->kode_arsip, [
             'nomor_surat' => $doc->nomor_surat,
             'perihal' => 'Dokumen diperbarui',
             'jenis_surat' => $doc->jenis_surat,

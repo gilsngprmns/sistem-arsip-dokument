@@ -69,7 +69,7 @@ const onFound = (data) => {
 
             <Link
                 v-if="foundArsip?.id"
-                :href="route('arsip.show', foundArsip.id)"
+                :href="route('arsip.show', foundArsip.kode_arsip)"
                 class="flex items-center justify-center gap-2 rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
             >
                 Buka Detail Arsip

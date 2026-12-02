@@ -158,7 +158,7 @@ class PdfEncryptionSecurityTest extends TestCase
             'admin-test-pdf-content',
         );
 
-        $response = $this->actingAs($admin)->get("/arsip/{$arsip->id}/file");
+        $response = $this->actingAs($admin)->get("/arsip/{$arsip->kode_arsip}/file");
         $response->assertOk();
         $response->assertHeader('Content-Type', 'application/pdf');
         $cacheHeader = $response->headers->get('Cache-Control');
@@ -196,12 +196,12 @@ class PdfEncryptionSecurityTest extends TestCase
             ksrSeksiId: $ctx['ksrSeksi']->id,
         );
 
-        // Staff KSR (pemilik) boleh akses — file ada di fake disk
-        $responseOwner = $this->actingAs($ksrUser)->get("/arsip/{$arsip->id}/file");
+        // Staff KSR (pemilik) boleh akses - file ada di fake disk
+        $responseOwner = $this->actingAs($ksrUser)->get("/arsip/{$arsip->kode_arsip}/file");
         $responseOwner->assertOk();
 
         // Staff PEM ditolak
-        $responseOther = $this->actingAs($pemUser)->get("/arsip/{$arsip->id}/file");
+        $responseOther = $this->actingAs($pemUser)->get("/arsip/{$arsip->kode_arsip}/file");
         $responseOther->assertForbidden();
     }
 
@@ -235,7 +235,7 @@ class PdfEncryptionSecurityTest extends TestCase
 
         Storage::disk('public')->put('lampiran-arsip/pub-test.pdf', '%PDF-1.4 public');
 
-        $response = $this->actingAs($user)->get("/arsip/{$arsip->id}/file");
+        $response = $this->actingAs($user)->get("/arsip/{$arsip->kode_arsip}/file");
         $response->assertOk();
 
         $this->assertDatabaseMissing('activity_logs', [
@@ -266,7 +266,7 @@ class PdfEncryptionSecurityTest extends TestCase
 
         Storage::disk('local')->assertExists($arsip->file_path);
 
-        $response = $this->actingAs($admin)->delete("/arsip/{$arsip->id}");
+        $response = $this->actingAs($admin)->delete("/arsip/{$arsip->kode_arsip}");
         $response->assertRedirect();
 
         Storage::disk('local')->assertMissing($arsip->file_path);
