@@ -318,7 +318,7 @@ class DashboardOperationsTest extends TestCase
         $seksi = Seksi::create(['kode_seksi' => 'PLY', 'nama_seksi' => 'Pelayanan']);
         $user = User::factory()->create(['role' => 'staf', 'seksi_id' => $seksi->id]);
 
-        DokumenArsip::create([
+        DokumenArsip::withoutEvents(fn () => DokumenArsip::create([
             'kode_arsip' => 'ARSIP-NO-FILE',
             'nomor_surat' => '100/TEST/2026',
             'perihal' => 'Tanpa file',
@@ -330,9 +330,9 @@ class DashboardOperationsTest extends TestCase
             'file_path' => null,
             'qr_code_path' => 'qr/ARSIP-NO-FILE.png',
             'dicatat_oleh' => $user->id,
-        ]);
+        ]));
 
-        DokumenArsip::create([
+        DokumenArsip::withoutEvents(fn () => DokumenArsip::create([
             'kode_arsip' => 'ARSIP-COMPLETE',
             'nomor_surat' => '101/TEST/2026',
             'perihal' => 'Lengkap',
@@ -344,9 +344,9 @@ class DashboardOperationsTest extends TestCase
             'file_path' => 'lampiran-arsip/complete.pdf',
             'qr_code_path' => 'qr/ARSIP-COMPLETE.png',
             'dicatat_oleh' => $user->id,
-        ]);
+        ]));
 
-        $withoutQr = DokumenArsip::create([
+        $withoutQr = DokumenArsip::withoutEvents(fn () => DokumenArsip::create([
             'kode_arsip' => 'ARSIP-NO-QR',
             'nomor_surat' => '102/TEST/2026',
             'perihal' => 'Tanpa QR',
@@ -357,7 +357,7 @@ class DashboardOperationsTest extends TestCase
             'status_arsip' => 'tersedia',
             'file_path' => 'lampiran-arsip/no-qr.pdf',
             'dicatat_oleh' => $user->id,
-        ]);
+        ]));
 
         $withoutQr->updateQuietly(['qr_code_path' => null]);
 

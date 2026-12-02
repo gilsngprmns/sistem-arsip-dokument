@@ -6,6 +6,7 @@ use App\Models\DokumenArsip;
 use App\Models\Seksi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class ArsipExportTest extends TestCase
@@ -116,7 +117,7 @@ class ArsipExportTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $seksi = Seksi::factory()->create();
 
-        DokumenArsip::factory()->create([
+        $document = DokumenArsip::factory()->create([
             'seksi_id' => $seksi->id,
             'dicatat_oleh' => $admin->id,
             'file_path' => 'lampiran-arsip/test-file.pdf',
@@ -128,13 +129,13 @@ class ArsipExportTest extends TestCase
         $tmpFile = tempnam(sys_get_temp_dir(), 'test-xlsx-');
         file_put_contents($tmpFile, $response->streamedContent());
 
-        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx');
+        $reader = IOFactory::createReader('Xlsx');
         $spreadsheet = $reader->load($tmpFile);
         $sheet = $spreadsheet->getActiveSheet();
         unlink($tmpFile);
 
         $cell = $sheet->getCell('N2');
         $this->assertSame('test-file.pdf', $cell->getValue());
-        $this->assertStringContainsString('/storage/lampiran-arsip/test-file.pdf', $cell->getHyperlink()->getUrl());
+        $this->assertSame(route('arsip.file', ['arsip' => $document->kode_arsip]), $cell->getHyperlink()->getUrl());
     }
 }

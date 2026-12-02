@@ -25,7 +25,7 @@ use ZipArchive;
  *  - data.json     : envelope (metadata + checksum SHA-256) berisi seksi, lokasi,
  *                    rak, dokumen (riwayat sirkulasi terembed per dokumen),
  *  - manifest.json : rincian konten + daftar file fisik dengan SHA-256,
- *  - files/        : salinan file fisik lampiran & QR dari storage publik.
+ *  - files/        : salinan file fisik lampiran & QR dari disk terdaftar.
  *
  * Restore berjalan dengan urutan relasi yang benar (lokasi → seksi → rak →
  * dokumen → riwayat → file fisik) sehingga pemulihan lintas-mesin tidak
@@ -70,7 +70,7 @@ class BundleBackupService
                     unset($data['id']);
                     // Tahap 5: pastikan metadata enkripsi ikut terback
                     $data['is_encrypted'] = (bool) ($row->is_encrypted ?? false);
-                    $data['file_hash']    = $row->file_hash ?? null;
+                    $data['file_hash'] = $row->file_hash ?? null;
                     $data['encrypted_at'] = $row->encrypted_at?->toIso8601String() ?? null;
 
                     // Id sumber disimpan di baris induk; riwayat tanpa id -
@@ -88,14 +88,14 @@ class BundleBackupService
     /**
      * Kumpulkan file fisik yang tercatat & benar-benar ada di storage.
      * Mencakup:
-     *  - file publik (disk 'public') untuk dokumen non-encrypted
+     *  - file privat (disk 'local') atau lampiran publik warisan untuk non-encrypted
      *  - file terenkripsi (disk 'local', arsip-encrypted/) untuk dokumen is_encrypted
      *
      * @return list<array{path: string, disk: string, sha256: string, ukuran: int}>
      */
     public function gatherFiles(): array
     {
-        // File publik
+        // Archive files may be private (new files) or public (legacy files).
         $jalurPublik = DokumenArsip::withTrashed()
             ->whereNotNull('file_path')
             ->where('is_encrypted', false)
@@ -105,18 +105,16 @@ class BundleBackupService
             ->values();
 
         $files = $jalurPublik
-            ->filter(fn (string $p) => Storage::disk('public')->exists($p))
-            ->map(function (string $p) {
-                // path() menghormati fake storage di test; storage_path() tidak
-                $absolut = Storage::disk('public')->path($p);
+            ->map(function (string $path): ?array {
+                foreach (['local', 'public'] as $diskName) {
+                    if (Storage::disk($diskName)->exists($path)) {
+                        return $this->fileManifestEntry($path, $diskName);
+                    }
+                }
 
-                return [
-                    'path'   => $p,
-                    'disk'   => 'public',
-                    'sha256' => hash_file('sha256', $absolut),
-                    'ukuran' => \Illuminate\Support\Facades\File::size($absolut),
-                ];
+                return null;
             })
+            ->filter()
             ->values()
             ->all();
 
@@ -130,16 +128,7 @@ class BundleBackupService
 
         $filesQr = $jalurQr
             ->filter(fn (string $p) => Storage::disk('public')->exists($p))
-            ->map(function (string $p) {
-                $absolut = Storage::disk('public')->path($p);
-
-                return [
-                    'path'   => $p,
-                    'disk'   => 'public',
-                    'sha256' => hash_file('sha256', $absolut),
-                    'ukuran' => \Illuminate\Support\Facades\File::size($absolut),
-                ];
-            })
+            ->map(fn (string $path): array => $this->fileManifestEntry($path, 'public'))
             ->values()
             ->all();
 
@@ -154,20 +143,26 @@ class BundleBackupService
 
         $filesEnc = $jalurEncrypted
             ->filter(fn (string $p) => Storage::disk('local')->exists($p))
-            ->map(function (string $p) {
-                $absolut = Storage::disk('local')->path($p);
-
-                return [
-                    'path'   => $p,
-                    'disk'   => 'local',
-                    'sha256' => hash_file('sha256', $absolut),
-                    'ukuran' => \Illuminate\Support\Facades\File::size($absolut),
-                ];
-            })
+            ->map(fn (string $path): array => $this->fileManifestEntry($path, 'local'))
             ->values()
             ->all();
 
         return array_merge($files, $filesQr, $filesEnc);
+    }
+
+    /**
+     * @return array{path: string, disk: string, sha256: string, ukuran: int}
+     */
+    private function fileManifestEntry(string $path, string $diskName): array
+    {
+        $contents = Storage::disk($diskName)->get($path);
+
+        return [
+            'path' => $path,
+            'disk' => $diskName,
+            'sha256' => hash('sha256', $contents),
+            'ukuran' => strlen($contents),
+        ];
     }
 
     /**
@@ -243,7 +238,7 @@ class BundleBackupService
             }
 
             $tmpZip = $staging.'/bundel.zip';
-            $zip = new ZipArchive();
+            $zip = new ZipArchive;
             if ($zip->open($tmpZip, ZipArchive::CREATE) !== true) {
                 throw new RuntimeException('Tidak dapat membuat arsip ZIP.');
             }
@@ -388,7 +383,7 @@ class BundleBackupService
      */
     public function extractBundle(string $zipPath): array
     {
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($zipPath) !== true) {
             throw new RuntimeException('Berkas tidak dapat dibuka sebagai ZIP bundel cadangan.');
         }
@@ -599,6 +594,7 @@ class BundleBackupService
             foreach (($payload['dokumen_arsip'] ?? []) as $row) {
                 if (! is_array($row) || empty($row['kode_arsip'])) {
                     $this->catatSkip($skipped, 'arsip tanpa kode', 'tanpa kode_arsip');
+
                     continue;
                 }
 
@@ -606,6 +602,7 @@ class BundleBackupService
 
                 if (isset($seenKode[$kode])) {
                     $this->catatSkip($skipped, $kode, 'kode_arsip duplikat di dalam file - entri pertama yang dipakai');
+
                     continue;
                 }
                 $seenKode[$kode] = true;
@@ -615,6 +612,7 @@ class BundleBackupService
                 $seksiLama = $payloadBaris['seksi_id'] ?? null;
                 if ($seksiLama === null || ! array_key_exists($seksiLama, $petaSeksi)) {
                     $this->catatSkip($skipped, $kode, 'merujuk seksi yang tidak ada di sistem ini');
+
                     continue;
                 }
                 $payloadBaris['seksi_id'] = $petaSeksi[$seksiLama];
@@ -650,6 +648,7 @@ class BundleBackupService
                 if ($dryRun) {
                     $ada = DokumenArsip::withTrashed()->where('kode_arsip', $kode)->exists();
                     $ada ? $statDok['diperbarui']++ : $statDok['dibuat']++;
+
                     continue;
                 }
 
@@ -667,6 +666,7 @@ class BundleBackupService
             foreach ($riwayatAntre as $kode => $daftar) {
                 if ($dryRun) {
                     $statRiwayat['disalin'] += count($daftar);
+
                     continue;
                 }
 
@@ -674,6 +674,7 @@ class BundleBackupService
                 if ($docId === null) {
                     // induk tidak masuk → riwayat tak dapat dipasang
                     $statRiwayat['dilewati'] += count($daftar);
+
                     continue;
                 }
 
@@ -686,12 +687,14 @@ class BundleBackupService
                     if ($user === null || ! in_array($user, $userHidup, true)) {
                         $statRiwayat['dilewati']++;
                         $peringatan[] = $kode.': riwayat yang tidak punya petugas (user) di sistem ini - dilewati';
+
                         continue;
                     }
 
                     $kunci = implode('|', [$docId, $user, $r['jenis_aksi'] ?? '', $r['waktu_aksi'] ?? '']);
                     if (isset($riwayatHidup[$kunci])) {
                         $statRiwayat['dilewati']++;
+
                         continue;
                     }
 
@@ -727,6 +730,7 @@ class BundleBackupService
                     if (! file_exists($asal)) {
                         $statFile['dilewati']++;
                         $peringatan[] = 'File fisik "'.$entry['path'].'" tidak ditemukan dalam bundel';
+
                         continue;
                     }
 
@@ -770,7 +774,6 @@ class BundleBackupService
      * id entitas di sisi tujuan.
      *
      * @param  class-string  $kelas
-     * @return int|null
      */
     private function upsertReferensi(
         string $kelas,

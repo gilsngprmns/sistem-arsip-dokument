@@ -76,10 +76,21 @@ const lookupKode = async (decodedText) => {
         return;
     }
 
-    // Fallback: anggap kode langsung = kode arsip
-    setStatus(`Mencari arsip: ${raw}...`, 'info');
+    const arsipMatch = raw.match(/\/arsip\/([^/?#]+)/);
+    let kodeArsip = raw;
+    if (arsipMatch) {
+        try {
+            kodeArsip = decodeURIComponent(arsipMatch[1]);
+        } catch {
+            setStatus('URL QR arsip tidak valid.', 'error');
+            return;
+        }
+    }
+
+    // QR lama berisi kode arsip, QR baru berisi URL detail arsip.
+    setStatus(`Mencari arsip: ${kodeArsip}...`, 'info');
     try {
-        const { data } = await axios.post('/api/arsip/scan', { kode_arsip: raw });
+        const { data } = await axios.post('/api/arsip/scan', { kode_arsip: kodeArsip });
         foundType.value = 'arsip';
         foundResult.value = null;
         foundArsip.value = data;

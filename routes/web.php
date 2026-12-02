@@ -7,6 +7,7 @@ use App\Http\Controllers\HalamanPublikController;
 use App\Http\Controllers\BoksScanController;
 use App\Http\Controllers\BoksArsipController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicStorageAssetController;
 use App\Http\Controllers\RakArsipController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StafOnlineController;
@@ -24,6 +25,10 @@ use App\Models\Seksi;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+Route::get('/storage/{path}', [PublicStorageAssetController::class, 'show'])
+    ->where('path', '.*')
+    ->name('storage.public-asset');
 
 Route::get('/', function () {
     if (auth()->check()) {

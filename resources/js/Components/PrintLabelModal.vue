@@ -2,7 +2,7 @@
 import Modal from '@/Components/Modal.vue';
 import { institution } from '@/config/institution';
 import { posisiLokasi } from '@/utils/posisiLokasi';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
     show: {
@@ -20,15 +20,14 @@ const emit = defineEmits(['close']);
 const busy = ref(false);
 
 const qrUrl = computed(() => {
-    if (!props.arsip?.qr_code_path) {
-        return null;
-    }
-
-    return `/storage/${props.arsip.qr_code_path}`;
+    return props.arsip?.qr_code_url || null;
 });
 
-// QR image error state
 const qrImageError = ref(false);
+
+watch(qrUrl, () => {
+    qrImageError.value = false;
+});
 
 const formatDate = (value) => (value ? String(value).substring(0, 10) : '-');
 
@@ -245,6 +244,11 @@ const labelDocumentHtml = () => {
 
 const printLabel = () => {
     if (!props.arsip) return;
+    if (!qrUrl.value) {
+        qrImageError.value = true;
+        alert('QR code belum tersedia. Perbaiki QR sebelum mencetak label.');
+        return;
+    }
 
     // Cetak via iframe tersembunyi, tidak memicu pemblokir pop-up
     const existing = document.getElementById('siparsip-print-frame');
@@ -272,6 +276,7 @@ const printLabel = () => {
 
     const frameWindow = iframe.contentWindow;
     let printed = false;
+    let imageTimeout;
 
     const cleanup = () => {
         setTimeout(() => {
@@ -279,9 +284,19 @@ const printLabel = () => {
         }, 1000);
     };
 
+    const failImage = () => {
+        if (printed) return;
+        printed = true;
+        clearTimeout(imageTimeout);
+        qrImageError.value = true;
+        alert('QR code gagal dimuat. Periksa koneksi penyimpanan lalu coba lagi.');
+        cleanup();
+    };
+
     const triggerPrint = () => {
         if (printed) return;
         printed = true;
+        clearTimeout(imageTimeout);
         try {
             frameWindow.focus();
             frameWindow.print();
@@ -294,12 +309,25 @@ const printLabel = () => {
     };
 
     const img = frameDoc.querySelector('img');
-    if (img && !img.complete) {
-        img.onload = triggerPrint;
-        img.onerror = triggerPrint;
-        setTimeout(triggerPrint, 2000);
-    } else {
-        setTimeout(triggerPrint, 300);
+    if (!img) {
+        failImage();
+        return;
+    }
+
+    const onImageLoad = () => {
+        if (img.naturalWidth > 0) {
+            triggerPrint();
+        } else {
+            failImage();
+        }
+    };
+
+    img.addEventListener('load', onImageLoad, { once: true });
+    img.addEventListener('error', failImage, { once: true });
+    imageTimeout = setTimeout(failImage, 15000);
+
+    if (img.complete) {
+        onImageLoad();
     }
 };
 
@@ -307,8 +335,23 @@ const loadImage = (src) =>
     new Promise((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = reject;
+        const timeout = setTimeout(() => {
+            img.onload = null;
+            img.onerror = null;
+            reject(new Error('Waktu tunggu pemuatan QR code habis.'));
+        }, 15000);
+        img.onload = () => {
+            clearTimeout(timeout);
+            if (img.naturalWidth > 0) {
+                resolve(img);
+            } else {
+                reject(new Error('QR code tidak berisi gambar yang valid.'));
+            }
+        };
+        img.onerror = () => {
+            clearTimeout(timeout);
+            reject(new Error('QR code gagal dimuat.'));
+        };
         img.src = src;
     });
 
@@ -345,9 +388,12 @@ const downloadPng = async () => {
     if (!props.arsip || !qrUrl.value || busy.value) return;
 
     busy.value = true;
+    let qrLoaded = false;
 
     try {
         const a = props.arsip;
+        const qrImg = await loadImage(qrUrl.value);
+        qrLoaded = true;
         const scale = 2;
         const width = 560;
         const height = 340;
@@ -383,15 +429,7 @@ const downloadPng = async () => {
         ctx.lineWidth = 1.5;
         ctx.strokeRect(qrBox.x, qrBox.y, qrBox.size, qrBox.size);
 
-        try {
-            const qrImg = await loadImage(qrUrl.value);
-            ctx.drawImage(qrImg, qrBox.x + 8, qrBox.y + 8, qrBox.size - 16, qrBox.size - 16);
-        } catch {
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '12px Segoe UI, Arial, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('QR gagal dimuat', qrBox.x + qrBox.size / 2, qrBox.y + qrBox.size / 2);
-        }
+        ctx.drawImage(qrImg, qrBox.x + 8, qrBox.y + 8, qrBox.size - 16, qrBox.size - 16);
 
         // Meta
         const textX = 210;
@@ -445,8 +483,13 @@ const downloadPng = async () => {
         link.click();
         URL.revokeObjectURL(url);
     } catch (error) {
+        if (!qrLoaded) {
+            qrImageError.value = true;
+        }
         console.error(error);
-        alert('Gagal mengunduh label stiker. Coba muat ulang halaman.');
+        alert(qrLoaded
+            ? 'Gagal membuat label PNG. Coba lagi.'
+            : 'QR code gagal dimuat. Label PNG tidak dibuat.');
     } finally {
         busy.value = false;
     }
@@ -509,14 +552,14 @@ const downloadPng = async () => {
                     <div class="flex items-stretch gap-4 px-4 py-4">
                         <div class="flex h-28 w-28 shrink-0 items-center justify-center rounded-xl border-2 border-slate-200 bg-slate-50 p-1.5">
                             <img
-                                v-if="qrUrl"
+                                v-if="qrUrl && !qrImageError"
                                 :src="qrUrl"
                                 @error="qrImageError = true"
                                 :alt="`QR ${arsip.kode_arsip}`"
                                 class="h-full w-full object-contain"
                             />
-                            <span v-else class="px-2 text-center text-[10px] leading-snug text-slate-400">
-                                QR belum tersedia
+                            <span v-else class="px-2 text-center text-[10px] leading-snug text-rose-700">
+                                {{ qrImageError ? 'QR gagal dimuat' : 'QR belum tersedia' }}
                             </span>
                         </div>
 
@@ -576,6 +619,8 @@ const downloadPng = async () => {
                         <button
                             type="button"
                             class="group inline-flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-navy/25 transition hover:bg-[#122a4a] focus:outline-none focus:ring-2 focus:ring-brand-blue/40 focus:ring-offset-2"
+                            :disabled="!qrUrl || busy"
+                            :class="{ 'cursor-not-allowed opacity-50': !qrUrl || busy }"
                             title="Cetak label ke printer"
                             @click="printLabel"
                         >

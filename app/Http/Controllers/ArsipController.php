@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\DocumentExport;
 use App\Http\Requests\StoreArsipRequest;
 use App\Http\Requests\UpdateArsipRequest;
-use App\Models\DokumenArsip;
-use App\Models\RiwayatSirkulasi;
+use App\Models\ActivityLog;
 use App\Models\BoksArsip;
+use App\Models\DokumenArsip;
 use App\Models\RakArsip;
+use App\Models\RiwayatPengecekan;
+use App\Models\RiwayatSirkulasi;
 use App\Models\Seksi;
 use App\Services\ArsipNumberGeneratorService;
 use App\Services\PdfEncryptionService;
@@ -15,13 +18,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Exports\DocumentExport;
 use Maatwebsite\Excel\Facades\Excel;
+use RuntimeException;
 
 class ArsipController extends Controller
 {
@@ -116,12 +120,16 @@ class ArsipController extends Controller
 
             if ($shouldEncrypt) {
                 $result = $encryptionService->encryptAndStore($request->file('lampiran'));
-                $data['file_path']      = $result['path'];
-                $data['is_encrypted']   = true;
-                $data['file_hash']      = $result['hash'];
-                $data['encrypted_at']   = $result['encrypted_at'];
+                $data['file_path'] = $result['path'];
+                $data['is_encrypted'] = true;
+                $data['file_hash'] = $result['hash'];
+                $data['encrypted_at'] = $result['encrypted_at'];
             } else {
-                $data['file_path'] = $request->file('lampiran')->store('lampiran-arsip', 'public');
+                $path = $request->file('lampiran')->store('lampiran-arsip', 'local');
+                if (! is_string($path) || $path === '') {
+                    throw new RuntimeException('Unable to store archive attachment on the private disk.');
+                }
+                $data['file_path'] = $path;
             }
         }
 
@@ -155,6 +163,7 @@ class ArsipController extends Controller
 
         if (request()->header('X-Inertia')) {
             session()->flash('success', 'Dokumen arsip berhasil ditambahkan.');
+
             return Inertia::location(route('arsip.index'));
         }
 
@@ -234,9 +243,11 @@ class ArsipController extends Controller
         $encryptionService = app(PdfEncryptionService::class);
         $data = $request->safe()->except(['lampiran', 'kode_arsip', 'encrypt_file']);
         $data = $this->sanitasiDokumenKhusus($data);
+        $oldAttachment = null;
+        $newAttachmentPath = null;
 
         if ($request->hasFile('lampiran')) {
-            $encryptionService->deleteOldFile($arsip);
+            $oldAttachment = clone $arsip;
 
             $jenisDokumen = $data['jenis_dokumen'] ?? 'umum';
             $shouldEncrypt = in_array($jenisDokumen, DokumenArsip::JENIS_DOKUMEN_KHUSUS, true)
@@ -244,14 +255,20 @@ class ArsipController extends Controller
 
             if ($shouldEncrypt) {
                 $result = $encryptionService->encryptAndStore($request->file('lampiran'));
-                $data['file_path']    = $result['path'];
+                $data['file_path'] = $result['path'];
+                $newAttachmentPath = $result['path'];
                 $data['is_encrypted'] = true;
-                $data['file_hash']    = $result['hash'];
+                $data['file_hash'] = $result['hash'];
                 $data['encrypted_at'] = $result['encrypted_at'];
             } else {
-                $data['file_path']    = $request->file('lampiran')->store('lampiran-arsip', 'public');
+                $path = $request->file('lampiran')->store('lampiran-arsip', 'local');
+                if (! is_string($path) || $path === '') {
+                    throw new RuntimeException('Unable to store archive attachment on the private disk.');
+                }
+                $data['file_path'] = $path;
+                $newAttachmentPath = $path;
                 $data['is_encrypted'] = false;
-                $data['file_hash']    = null;
+                $data['file_hash'] = null;
                 $data['encrypted_at'] = null;
             }
         }
@@ -263,7 +280,7 @@ class ArsipController extends Controller
         // Tahap 6: selalu hitung ulang tanggal kedaluwarsa jika dokumen punya retensi kategori,
         // atau jika tanggal_surat / retensi_kategori / retensi_tahun ikut terubah di form ini.
         $retensiNeedRecalc = (
-            !empty($arsip->retensi_kategori)
+            ! empty($arsip->retensi_kategori)
             || array_key_exists('retensi_kategori', $data)
             || array_key_exists('retensi_tahun', $data)
             || array_key_exists('tanggal_surat', $data)
@@ -279,9 +296,9 @@ class ArsipController extends Controller
                 $arsip->kunciRetensiPermanen();
             } else {
                 $arsip->perbaruiTanggalKedaluwarsa(
-                    isset($data['tanggal_surat']) ? \Illuminate\Support\Carbon::parse($data['tanggal_surat']) : null
+                    isset($data['tanggal_surat']) ? Carbon::parse($data['tanggal_surat']) : null
                 );
-                if (!empty($arsip->retensi_tahun)) {
+                if (! empty($arsip->retensi_tahun)) {
                     $data['retensi_tahun'] = $arsip->retensi_tahun;
                 }
             }
@@ -301,6 +318,10 @@ class ArsipController extends Controller
             }
         });
 
+        if ($oldAttachment && $oldAttachment->file_path !== $newAttachmentPath) {
+            $encryptionService->deleteOldFile($oldAttachment);
+        }
+
         return redirect()
             ->back()
             ->with('success', 'Dokumen arsip berhasil diperbarui.');
@@ -310,7 +331,7 @@ class ArsipController extends Controller
      * Ambil semua ID dokumen yang cocok dengan filter aktif (tanpa paginasi).
      * Digunakan frontend untuk "Select All" melintasi seluruh halaman.
      */
-    public function bulkSelectAll(Request $request): \Illuminate\Http\JsonResponse
+    public function bulkSelectAll(Request $request): JsonResponse
     {
         $ids = $this->filteredQuery($request)
             ->withoutGlobalScopes()
@@ -350,6 +371,7 @@ class ArsipController extends Controller
         }
 
         $label = $isAdmin ? 'dihapus permanen dari database' : 'berhasil dihapus';
+
         return redirect()
             ->route('arsip.index')
             ->with('danger', "{$affected} dokumen arsip {$label}.");
@@ -360,7 +382,7 @@ class ArsipController extends Controller
      * akan kedaluwarsa / kedaluwarsa. Alurnya terkontrol: hanya lewat
      * endpoint ini, tidak bisa diubah dari form store/update biasa.
      */
-    public function retensiTindakan(Request $request, DokumenArsip $arsip): \Illuminate\Http\RedirectResponse
+    public function retensiTindakan(Request $request, DokumenArsip $arsip): RedirectResponse
     {
         $this->assertDocumentAccess($request, $arsip);
 
@@ -378,7 +400,7 @@ class ArsipController extends Controller
             return back()->with('danger', 'Dokumen belum memerlukan tindakan retensi.');
         }
 
-        DB::transaction(function () use ($arsip, $request, $status, $validated) {
+        DB::transaction(function () use ($arsip, $request, $validated) {
             $arsip->update([
                 'retensi_dipertahankan' => true,
                 'retensi_ditindak_waktu' => now(),
@@ -403,7 +425,7 @@ class ArsipController extends Controller
     /**
      * Simpan catatan pengecekan + update status_pengecekan dokumen.
      */
-    public function pengecekan(Request $request, DokumenArsip $arsip): \Illuminate\Http\RedirectResponse
+    public function pengecekan(Request $request, DokumenArsip $arsip): RedirectResponse
     {
         $this->assertDocumentAccess($request, $arsip);
 
@@ -419,7 +441,7 @@ class ArsipController extends Controller
                 'status_pengecekan' => $validated['status_pengecekan'],
             ]);
 
-            \App\Models\RiwayatPengecekan::create([
+            RiwayatPengecekan::create([
                 'dokumen_arsip_id' => $arsip->id,
                 'user_id' => $request->user()->id,
                 'status_sebelum' => $statusSebelum,
@@ -441,6 +463,7 @@ class ArsipController extends Controller
         if (request()->user()->role === 'admin') {
             app(PdfEncryptionService::class)->deleteEncrypted($arsip);
             $arsip->forceDelete();
+
             return redirect()
                 ->route('arsip.index')
                 ->with('danger', 'Dokumen arsip telah dihapus permanen dari database.');
@@ -878,9 +901,7 @@ class ArsipController extends Controller
     }
 
     /**
-     * Endpoint terkontrol untuk mengakses file lampiran.
-     * - File terenkripsi: di-dekripsi on-the-fly, dicatat ke ActivityLog.
-     * - File publik (non-encrypted): langsung di-redirect ke /storage/.
+     * Endpoint terkontrol untuk mengakses lampiran terenkripsi maupun warisan.
      */
     public function downloadFile(Request $request, DokumenArsip $arsip): \Symfony\Component\HttpFoundation\Response
     {
@@ -893,68 +914,79 @@ class ArsipController extends Controller
         $download = $request->boolean('download');
 
         if (! $arsip->is_encrypted) {
-            // File publik, arahkan langsung ke storage publik.
-            // Pakai Storage::disk('public')->path() agar Storage::fake() di test tetap jalan.
-            $realPath = Storage::disk('public')->path($arsip->file_path);
-            if (! is_file($realPath)) {
+            $disk = Storage::disk('local')->exists($arsip->file_path)
+                ? Storage::disk('local')
+                : Storage::disk('public');
+
+            if (! $disk->exists($arsip->file_path)) {
                 abort(404, 'File lampiran tidak ditemukan di storage.');
             }
 
-            return response()->file(
-                $realPath,
-                [
-                    'Content-Type'   => $this->guessMimeType($arsip->file_path),
-                    'Content-Disposition' => ($download ? 'attachment' : 'inline').'; filename="'.basename($arsip->file_path).'"',
-                ]
-            );
+            $stream = $disk->readStream($arsip->file_path);
+            if (! is_resource($stream)) {
+                throw new RuntimeException("Unable to read archive attachment: {$arsip->file_path}");
+            }
+
+            return response()->stream(static function () use ($stream): void {
+                try {
+                    fpassthru($stream);
+                } finally {
+                    fclose($stream);
+                }
+            }, 200, [
+                'Content-Type' => $this->guessMimeType($arsip->file_path),
+                'Content-Disposition' => ($download ? 'attachment' : 'inline').'; filename="'.basename($arsip->file_path).'"',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
         }
 
         // File terenkripsi: dekripsi + validasi integritas
         $decryptedBytes = app(PdfEncryptionService::class)->decryptContent($arsip);
 
         // Catat akses ke ActivityLog secara eksplisit
-        \App\Models\ActivityLog::create([
-            'user_id'     => $request->user()->id,
-            'action'      => 'arsip.file.access',
-            'route_name'  => 'arsip.file',
-            'method'      => 'GET',
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'arsip.file.access',
+            'route_name' => 'arsip.file',
+            'method' => 'GET',
             'description' => sprintf(
                 '%s akses file terenkripsi dokumen %s (%s).',
                 $request->user()->name,
                 $arsip->kode_arsip,
                 $download ? 'unduh' : 'pratinjau'
             ),
-            'ip_address'  => $request->ip(),
-            'user_agent'  => $request->userAgent(),
-            'metadata'    => [
-                'kode_arsip'   => $arsip->kode_arsip,
-                'download'     => $download,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'metadata' => [
+                'kode_arsip' => $arsip->kode_arsip,
+                'download' => $download,
                 'is_encrypted' => true,
             ],
-            'old_values'  => null,
-            'new_values'  => null,
+            'old_values' => null,
+            'new_values' => null,
             'target_type' => 'dokumen',
-            'target_id'   => $arsip->id,
-            'target_label'=> $arsip->kode_arsip,
+            'target_id' => $arsip->id,
+            'target_label' => $arsip->kode_arsip,
         ]);
 
         $filename = basename(str_replace('.enc', '.pdf', $arsip->file_path));
 
         return response($decryptedBytes, 200, [
-            'Content-Type'            => 'application/pdf',
-            'Content-Disposition'     => ($download ? 'attachment' : 'inline').'; filename="'.$filename.'"',
-            'Cache-Control'           => 'no-store, no-cache, must-revalidate, max-age=0',
-            'Pragma'                  => 'no-cache',
-            'X-Content-Type-Options'  => 'nosniff',
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => ($download ? 'attachment' : 'inline').'; filename="'.$filename.'"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
     protected function guessMimeType(string $path): string
     {
         return match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
-            'pdf'  => 'application/pdf',
+            'pdf' => 'application/pdf',
             'jpg', 'jpeg' => 'image/jpeg',
-            'png'  => 'image/png',
+            'png' => 'image/png',
             default => 'application/octet-stream',
         };
     }

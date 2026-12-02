@@ -3,14 +3,13 @@
 namespace App\Exports;
 
 use App\Models\DokumenArsip;
+use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Font;
 
 class DocumentExport extends BaseExcelExport
 {
-    public function __construct(private \Illuminate\Support\Collection $documents)
-    {
-    }
+    public function __construct(private Collection $documents) {}
 
     public function collection()
     {
@@ -34,9 +33,7 @@ class DocumentExport extends BaseExcelExport
             'STATUS ARSIP',
             'CATATAN',
             'FILE DIGITAL',
-            // Kolom tersembunyi (O, P), dipakai afterSheetCustom untuk
-            // mengarahkan hyperlink ke route aman; disembunyikan di sheet.
-            '',
+            // Kolom tersembunyi O menyimpan kode arsip untuk hyperlink aman.
             '',
         ];
     }
@@ -58,9 +55,8 @@ class DocumentExport extends BaseExcelExport
             $document->status_arsip,
             $document->catatan,
             $document->file_path,
-            // Kolom tersembunyi O, P: kode_arsip & flag enkripsi untuk hyperlink aman
+            // Kolom tersembunyi O menyimpan kode arsip untuk hyperlink aman.
             $document->kode_arsip,
-            $document->is_encrypted ? 1 : 0,
         ];
     }
 
@@ -70,12 +66,10 @@ class DocumentExport extends BaseExcelExport
         $col = 'N';
         $lastRow = $sheet->getHighestDataRow();
 
-        // Baris 2 = dokumen pertama; simpan id + is_encrypted di sel tersembunyi
-        // agar hyperlink bisa mengarah ke route aman, bukan /storage/ publik.
-        $colId   = 'O'; // kolom O untuk id dokumen
-        $colEnc  = 'P'; // kolom P untuk flag is_encrypted
+        // Baris 2 = dokumen pertama; simpan kode arsip di kolom O tersembunyi
+        // agar hyperlink selalu menggunakan route yang terautentikasi.
+        $colId = 'O'; // kolom O menyimpan kode arsip
         $sheet->getColumnDimension($colId)->setVisible(false);
-        $sheet->getColumnDimension($colEnc)->setVisible(false);
 
         for ($row = 2; $row <= $lastRow; $row++) {
             $cell = $col.$row;
@@ -85,11 +79,7 @@ class DocumentExport extends BaseExcelExport
                 $sheet->getCell($cell)->setValue(basename($value));
 
                 $kodeArsip = (string) $sheet->getCell($colId.$row)->getValue();
-                $isEnc     = (bool) $sheet->getCell($colEnc.$row)->getValue();
-
-                $url = $isEnc
-                    ? route('arsip.file', ['arsip' => $kodeArsip])
-                    : url('/storage/'.$value);
+                $url = route('arsip.file', ['arsip' => $kodeArsip]);
 
                 $sheet->getCell($cell)->getHyperlink()
                     ->setUrl($url);

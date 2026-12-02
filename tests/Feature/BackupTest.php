@@ -13,6 +13,7 @@ use App\Services\Backup\BackupService;
 use App\Services\Backup\BundleBackupService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -22,7 +23,9 @@ class BackupTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private Seksi $seksi;
+
     private string $tempDir;
 
     protected function setUp(): void
@@ -46,6 +49,7 @@ class BackupTest extends TestCase
     {
         $path = $this->tempDir.'/'.$nama;
         file_put_contents($path, $isi);
+
         return $path;
     }
 
@@ -57,6 +61,24 @@ class BackupTest extends TestCase
     private function envelope(array $data): array
     {
         return app(BackupService::class)->envelope($data, 'unit-test');
+    }
+
+    public function test_bundle_backup_includes_new_private_archive_attachments(): void
+    {
+        $document = DokumenArsip::factory()->create([
+            'seksi_id' => $this->seksi->id,
+            'dicatat_oleh' => $this->admin->id,
+            'is_encrypted' => false,
+            'file_path' => 'lampiran-arsip/private-upload.pdf',
+        ]);
+        Storage::disk('local')->put($document->file_path, '%PDF-1.4 private');
+
+        $entry = collect(app(BundleBackupService::class)->gatherFiles())
+            ->firstWhere('path', $document->file_path);
+
+        $this->assertNotNull($entry);
+        $this->assertSame('local', $entry['disk']);
+        $this->assertSame(hash('sha256', '%PDF-1.4 private'), $entry['sha256']);
     }
 
     public function test_export_menghasilkan_envelope_v1_dan_tercatat_di_activity_log(): void
@@ -293,16 +315,16 @@ class BackupTest extends TestCase
      */
     private function truncateSemuaTabel(): void
     {
-        \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = OFF');
+        DB::statement('PRAGMA foreign_keys = OFF');
         try {
             foreach ([
                 'riwayat_sirkulasi', 'activity_logs', 'dokumen_arsip',
                 'rak_arsip', 'boks_arsip', 'seksi', 'users',
             ] as $tabel) {
-                \Illuminate\Support\Facades\DB::table($tabel)->truncate();
+                DB::table($tabel)->truncate();
             }
         } finally {
-            \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = ON');
+            DB::statement('PRAGMA foreign_keys = ON');
         }
     }
 }

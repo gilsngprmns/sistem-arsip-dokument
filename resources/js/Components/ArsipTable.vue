@@ -107,9 +107,7 @@ const pihak = (row) => {
 // Tahap 5: file terenkripsi → endpoint terkontrol; publik → /storage/
 const fileUrl = (row) => {
     if (!row.file_path) return null;
-    return row.is_encrypted
-        ? route('arsip.file', row.kode_arsip)
-        : `/storage/${row.file_path}`;
+    return route('arsip.file', row.kode_arsip);
 };
 </script>
 

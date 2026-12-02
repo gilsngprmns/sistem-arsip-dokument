@@ -153,9 +153,7 @@ const submitRetensi = () => {
 };
 const fileUrl = computed(() => {
     if (!props.arsip.file_path) return null;
-    return isFileEncrypted.value
-        ? route('arsip.file', props.arsip.kode_arsip)
-        : `/storage/${props.arsip.file_path}`;
+    return route('arsip.file', props.arsip.kode_arsip);
 });
 
 const PENGECEKAN_LABELS = {

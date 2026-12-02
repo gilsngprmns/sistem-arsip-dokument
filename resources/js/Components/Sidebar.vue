@@ -49,6 +49,7 @@ const seksiList = computed(() => page.props.seksiList ?? []);
 const seksiCounts = computed(() => page.props.seksiCounts ?? { all: 0, by_seksi: {} });
 const userName = computed(() => page.props.auth?.user?.name ?? 'Staf Pengarsipan');
 const isAdmin = computed(() => page.props.auth?.user?.role === 'admin');
+const avatarLoadFailed = ref(false);
 
 // Seksi yang dikelola user (staff). Admin = null (tidak dibatasi).
 const userSeksiId = computed(() => {
@@ -60,8 +61,15 @@ const isSeksiDisabled = (id) => userSeksiId.value !== null && Number(id) !== use
 // Avatar user (storage). Kosong = fallback SVG; tombol avatar hanya muncul saat ada foto.
 const avatarSrc = computed(() => {
     const p = page.props.auth?.user?.avatar_path;
-    return p ? `/storage/${p}` : '';
+    return p && !avatarLoadFailed.value ? `/storage/${p}` : '';
 });
+
+watch(
+    () => page.props.auth?.user?.avatar_path,
+    () => {
+        avatarLoadFailed.value = false;
+    },
+);
 
 // Sidebar desktop TIDAK di-remount saat navigasi (AppLayout tak memberi :key),
 // jadi state dropdown bertahan antar halaman. Auto-buka dropdown bila route
@@ -532,6 +540,7 @@ const closeLightbox = () => {
                             :src="avatarSrc"
                             :alt="userName"
                             class="h-8 w-8 rounded-full object-cover"
+                            @error="avatarLoadFailed = true"
                         />
                         <span class="absolute bottom-0 right-0 h-2 w-2 rounded-full border border-brand-navy bg-emerald-400" />
                     </button>

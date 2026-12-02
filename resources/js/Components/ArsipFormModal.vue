@@ -111,9 +111,7 @@ const selectedFileName = computed(() => {
 });
 const existingFileUrl = computed(() => {
     if (props.mode === 'edit' && props.initialData?.file_path) {
-        return props.initialData.is_encrypted
-            ? route('arsip.file', props.initialData.kode_arsip)
-            : `/storage/${props.initialData.file_path}`;
+        return route('arsip.file', props.initialData.kode_arsip);
     }
     return null;
 });

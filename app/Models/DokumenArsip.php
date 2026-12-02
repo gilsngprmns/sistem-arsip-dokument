@@ -17,6 +17,8 @@ class DokumenArsip extends Model
 
     protected $table = 'dokumen_arsip';
 
+    protected $appends = ['qr_code_url'];
+
     /** Opsi status pengecekan */
     public const STATUS_PENGECEKAN = ['belum_dicek', 'dalam_pengecekan', 'terverifikasi', 'perlu_perbaikan'];
 
@@ -31,15 +33,22 @@ class DokumenArsip extends Model
      * Kategori kustom → durasi diambil dari kolom retensi_tahun.
      */
     public const RETENSI_KATEGORI = ['ringan_5_tahun', 'permanen', 'kustom'];
+
     public const RETENSI_KATEGORI_DEFAULT = 'ringan_5_tahun';
+
     public const RETENSI_KATEGORI_PERMANEN = 'permanen';
+
     public const RETENSI_KATEGORI_KUSTOM = 'kustom';
+
     public const RETENSI_RINGAN_TAHUN = 5;
 
     /** Status turunan yang dapat dipakai untuk filter daftar. */
     public const RETENSI_STATUS_AKTIF = 'aktif';
+
     public const RETENSI_STATUS_AKAN_KEDALUWARSA = 'akan_kedaluwarsa';
+
     public const RETENSI_STATUS_KEDALUWARSA = 'kedaluwarsa';
+
     public const RETENSI_STATUS_DIPERTAHANKAN = 'dipertahankan';
 
     /** Ambang peringatan "akan kedaluwarsa" dalam hari. */
@@ -108,6 +117,13 @@ class DokumenArsip extends Model
         return 'kode_arsip';
     }
 
+    public function getQrCodeUrlAttribute(): ?string
+    {
+        return $this->qr_code_path
+            ? route('storage.public-asset', ['path' => $this->qr_code_path], false)
+            : null;
+    }
+
     /** Apakah dokumen ini jenis khusus (surat_tanah / ahli_waris)? */
     public function isDokumenKhusus(): bool
     {
@@ -140,6 +156,7 @@ class DokumenArsip extends Model
         if ($kategori === self::RETENSI_KATEGORI_PERMANEN) {
             $this->tanggal_kedaluwarsa = null;
             $this->retensi_tahun = null;
+
             return;
         }
 
@@ -281,4 +298,3 @@ class DokumenArsip extends Model
         };
     }
 }
-

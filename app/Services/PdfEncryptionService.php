@@ -39,11 +39,13 @@ class PdfEncryptionService
         $safeName = substr(hash('sha256', $originalName), 0, 32).'.enc';
         $relativePath = self::ENCRYPTED_DIR.'/'.$safeName;
 
-        Storage::disk('local')->put($relativePath, $encrypted);
+        if (! Storage::disk('local')->put($relativePath, $encrypted)) {
+            throw new RuntimeException('Gagal menyimpan file terenkripsi ke disk privat.');
+        }
 
         return [
-            'path'         => $relativePath,
-            'hash'         => $sha256,
+            'path' => $relativePath,
+            'hash' => $sha256,
             'encrypted_at' => now()->toDateTimeString(),
         ];
     }
@@ -53,8 +55,9 @@ class PdfEncryptionService
      * Validasi integritas SHA-256: hash file asli harus cocok
      * dengan hash hasil dekripsi (mendeteksi tamper / korupsi data).
      *
-     * @throws RuntimeException jika hash tidak cocok
      * @return string Konten biner PDF setelah dekripsi
+     *
+     * @throws RuntimeException jika hash tidak cocok
      */
     public function decryptContent(DokumenArsip $arsip): string
     {
@@ -103,8 +106,10 @@ class PdfEncryptionService
         if ($arsip->is_encrypted) {
             $this->deleteEncrypted($arsip);
         } elseif ($arsip->file_path) {
-            if (Storage::disk('public')->exists($arsip->file_path)) {
-                Storage::disk('public')->delete($arsip->file_path);
+            foreach (['local', 'public'] as $disk) {
+                if (Storage::disk($disk)->exists($arsip->file_path)) {
+                    Storage::disk($disk)->delete($arsip->file_path);
+                }
             }
         }
     }

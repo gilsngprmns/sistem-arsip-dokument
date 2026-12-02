@@ -35,3 +35,4 @@ class RackExport extends BaseExcelExport
         ];
     }
 }
+

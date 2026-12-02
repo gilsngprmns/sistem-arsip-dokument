@@ -62,9 +62,7 @@ const seksiCode = computed(() => {
 // Tahap 5: file terenkripsi → endpoint terkontrol; publik → /storage/
 const fileUrl = computed(() => {
     if (!props.arsip?.file_path) return null;
-    return props.arsip.is_encrypted
-        ? route('arsip.file', props.arsip.kode_arsip)
-        : `/storage/${props.arsip.file_path}`;
+    return route('arsip.file', props.arsip.kode_arsip);
 });
 
 const detailLink = computed(() => {

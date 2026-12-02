@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 
 class ProfileController extends Controller
 {
@@ -32,13 +33,14 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $data = $request->safe()->except('avatar');
+        $oldAvatarPath = $user->avatar_path;
 
         if ($request->hasFile('avatar')) {
-            if ($user->avatar_path && Storage::disk('public')->exists($user->avatar_path)) {
-                Storage::disk('public')->delete($user->avatar_path);
+            $avatarPath = $request->file('avatar')->store('avatars', 'public');
+            if (! is_string($avatarPath) || $avatarPath === '') {
+                throw new RuntimeException('Unable to store the profile avatar.');
             }
-
-            $data['avatar_path'] = $request->file('avatar')->store('avatars', 'public');
+            $data['avatar_path'] = $avatarPath;
         }
 
         $user->fill($data);
@@ -48,6 +50,10 @@ class ProfileController extends Controller
         }
 
         $user->save();
+
+        if ($oldAvatarPath && $oldAvatarPath !== $user->avatar_path) {
+            Storage::disk('public')->delete($oldAvatarPath);
+        }
 
         return Redirect::route('profile.edit');
     }

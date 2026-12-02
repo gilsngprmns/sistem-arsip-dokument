@@ -14,9 +14,8 @@ const props = defineProps({
 
 const arsip = computed(() => props.arsip);
 
-// Gambar QR berkas: dipindai lewat "Pindai QR Berkas" (payload = kode_arsip),
-// sama persis dengan stiker label dokumen. Tidak membuat library QR baru.
-const qrImage = computed(() => (arsip.value.qr_code_path ? `/storage/${arsip.value.qr_code_path}` : null));
+// QR baru membuka URL detail arsip; pemindai tetap mendukung QR lama berisi kode.
+const qrImage = computed(() => arsip.value.qr_code_url || null);
 
 const qrImageError = ref(false);
 
@@ -74,7 +73,41 @@ const lokasiPenyimpanan = computed(() => {
     return { rak, boks };
 });
 
-const doPrint = () => window.print();
+const loadQrImage = (src) =>
+    new Promise((resolve, reject) => {
+        const img = new Image();
+        const timeout = setTimeout(() => {
+            img.onload = null;
+            img.onerror = null;
+            reject(new Error('Waktu tunggu pemuatan QR code habis.'));
+        }, 15000);
+        img.onload = () => {
+            clearTimeout(timeout);
+            img.naturalWidth > 0 ? resolve() : reject(new Error('QR code tidak valid.'));
+        };
+        img.onerror = () => {
+            clearTimeout(timeout);
+            reject(new Error('QR code gagal dimuat.'));
+        };
+        img.src = src;
+    });
+
+const doPrint = async () => {
+    if (!qrImage.value) {
+        qrImageError.value = true;
+        return;
+    }
+
+    try {
+        await loadQrImage(qrImage.value);
+        qrImageError.value = false;
+        window.print();
+    } catch (error) {
+        console.error(error);
+        qrImageError.value = true;
+        alert('QR code gagal dimuat. Lembar arsip tidak dicetak.');
+    }
+};
 
 const dash = (val) => val || '-';
 
@@ -188,6 +221,9 @@ const rakDisplay = computed(() => {
                             />
                             <p class="text-[9px] text-slate-500 leading-none">{{ arsip.kode_arsip }}</p>
                         </div>
+                        <p v-else class="text-xs font-medium text-rose-700">
+                            QR code tidak tersedia.
+                        </p>
                     </div>
                 </div>
             </div>
