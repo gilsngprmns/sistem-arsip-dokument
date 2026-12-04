@@ -355,6 +355,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/boks', [BoksArsipController::class, 'store'])->name('boks.store');
         Route::put('/boks/{boks}', [BoksArsipController::class, 'update'])->name('boks.update');
         Route::delete('/boks/{boks}', [BoksArsipController::class, 'destroy'])->name('boks.destroy');
+        Route::get('/boks/{boks}/qr-image', [BoksArsipController::class, 'qrImage'])->name('boks.qr.image');
         Route::get('/boks/{boks}/qr', [BoksArsipController::class, 'qr'])->name('boks.qr');
         Route::post('/boks/destroy-bulk', [BoksArsipController::class, 'destroyBulk'])->name('boks.destroy-bulk');
 

@@ -19,17 +19,13 @@ const emit = defineEmits(['close']);
 const busy = ref(false);
 
 const qrUrl = computed(() => {
-    if (!props.boks?.qr_path) {
+    if (!props.boks?.qr_image_url) {
         return null;
     }
-    return `/storage/${props.boks.qr_path}`;
+    return props.boks.qr_image_url;
 });
 
-// Ekstensi file QR: konsisten untuk :download dan label tombol
-const qrExt = computed(() => {
-    if (!props.boks?.qr_path) return 'png';
-    return props.boks.qr_path.split('.').pop().toLowerCase();
-});
+const qrDownloadUrl = computed(() => (qrUrl.value ? `${qrUrl.value}?download=1` : null));
 
 // Cetak label stiker boks via iframe, sama pola seperti Arsip
 const printLabel = () => {
@@ -49,7 +45,7 @@ const printLabel = () => {
 
     const frameDoc = iframe.contentDocument || iframe.contentWindow?.document;
     if (!frameDoc) {
-        alert('Browser tidak mendukung cetak label. Coba peramban lain atau unduh stiker PNG.');
+        alert('Browser tidak mendukung cetak label. Coba peramban lain atau unduh stiker SVG.');
         iframe.remove();
         return;
     }
@@ -76,7 +72,7 @@ const printLabel = () => {
             frameWindow.print();
         } catch (error) {
             console.error(error);
-            alert('Gagal membuka dialog cetak. Silakan unduh stiker PNG sebagai alternatif.');
+            alert('Gagal membuka dialog cetak. Silakan unduh stiker SVG sebagai alternatif.');
         } finally {
             cleanup();
         }
@@ -491,15 +487,15 @@ const barColor = computed(() => pct.value >= 100 ? 'bg-rose-500' : pct.value >= 
                     <div class="flex flex-wrap items-center justify-end gap-2.5">
                         <a
                             v-if="qrUrl"
-                            :href="qrUrl"
-                            :download="`qr-boks-${boks.kode_boks}.${qrExt}`"
+                            :href="qrDownloadUrl"
+                            download
                             class="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-navy shadow-sm transition hover:border-brand-navy/30 hover:bg-slate-50"
                         >
                             <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-brand-navy transition group-hover:bg-brand-navy group-hover:text-white">
                                 <AppIcon name="download" :size="16" :stroke-width="1.8" class="h-4 w-4" decorative />
                             </span>
                             <span class="text-left leading-tight">
-                                <span class="block text-sm">Unduh {{ qrExt.toUpperCase() }}</span>
+                                <span class="block text-sm">Unduh QR</span>
                                 <span class="block text-[10px] font-medium text-slate-400">Siap tempel</span>
                             </span>
                         </a>

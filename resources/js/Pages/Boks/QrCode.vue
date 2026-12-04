@@ -8,7 +8,7 @@ const props = defineProps({
         type: Object,
         required: true,
     },
-    qrPath: {
+    qrImageUrl: {
         type: String,
         default: '',
     },
@@ -96,8 +96,8 @@ const barColor = pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-e
                 <h2 class="mb-3 text-sm font-semibold text-slate-700">QR Code</h2>
                 <div class="flex justify-center rounded-xl border border-slate-100 bg-slate-50 p-4">
                     <img
-                        v-if="qrPath"
-                        :src="`/storage/${qrPath}`"
+                        v-if="qrImageUrl"
+                        :src="qrImageUrl"
                         :alt="`QR Code ${boks?.kode_boks}`"
                         class="h-48 w-48 object-contain"
                     />
@@ -118,13 +118,13 @@ const barColor = pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-e
                         Cetak
                     </button>
                     <a
-                        v-if="qrPath"
-                        :href="`/storage/${qrPath}`"
-                        :download="`qr-boks-${boks.kode_boks}.${qrPath.split('.').pop()}`"
+                        v-if="qrImageUrl"
+                        :href="`${qrImageUrl}?download=1`"
+                        download
                         class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                     >
                         <AppIcon name="download" :size="14" :stroke-width="2" class="h-4 w-4" decorative />
-                        Unduh {{ qrPath.endsWith('.svg') ? 'SVG' : 'PNG' }}
+                        Unduh SVG
                     </a>
                 </div>
             </div>

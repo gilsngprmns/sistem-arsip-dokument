@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\BoksArsip;
 use App\Models\RakArsip;
+use App\Services\BoxQrCodeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class BoksArsipController extends Controller
 {
@@ -30,7 +30,7 @@ class BoksArsipController extends Controller
             'is_active' => ['boolean'],
         ]);
 
-        BoksArsip::create($validated);
+        DB::transaction(fn () => BoksArsip::create($validated));
 
         return $this->redirectWithBoks('Boks arsip berhasil ditambahkan.');
     }
@@ -47,7 +47,7 @@ class BoksArsipController extends Controller
             'is_active' => ['boolean'],
         ]);
 
-        $boks->update($validated);
+        DB::transaction(fn () => $boks->update($validated));
 
         return $this->redirectWithBoks('Boks arsip berhasil diperbarui.');
     }
@@ -91,41 +91,33 @@ class BoksArsipController extends Controller
             ->with('inertia.shared.rakList', $data['rakList']);
     }
 
-    /**
-     * Halaman QR code untuk satu boks - generate & simpan file PNG,
-     * lalu render halaman Inertia untuk ditampilkan/dicetak.
-     */
-    public function qr(BoksArsip $boks): Response
+    /** Halaman QR boks; file disimpan dan divalidasi oleh BoxQrCodeService. */
+    public function qr(BoksArsip $boks, BoxQrCodeService $qrCodes): Response
     {
-        $qrUrl = route('scan.boks', $boks->kode_boks, true);
-
-        Storage::disk('public')->makeDirectory('qrcodes-boks');
-
-        $safeName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $boks->kode_boks) ?: 'boks';
-        $filename = "boks-{$safeName}.png";
-        $relativePath = "qrcodes-boks/{$filename}";
-
-        if (! Storage::disk('public')->exists($relativePath)) {
-            try {
-                $contents = QrCode::format('png')->size(300)->generate($qrUrl);
-                Storage::disk('public')->put($relativePath, $contents);
-            } catch (\Throwable) {
-                // Fallback ke SVG bila PNG gagal (GD/Imagick unavailable)
-                $relativePath = "qrcodes-boks/boks-{$safeName}.svg";
-                $contents = QrCode::format('svg')->size(300)->generate($qrUrl);
-                Storage::disk('public')->put($relativePath, $contents);
-            }
-            // Simpan path ke database agar observer dan halaman lain membaca dari DB
-            $boks->update(['qr_path' => $relativePath]);
-        }
+        $qrCodes->ensureFor($boks);
 
         $boks->load(['rak:id,kode_rak,nama_rak']);
         $boks->loadCount('dokumenArsip');
 
         return Inertia::render('Boks/QrCode', [
             'boks' => $boks,
-            'qrPath' => $relativePath,
-            'qrUrl' => $qrUrl,
+            'qrImageUrl' => route('boks.qr.image', $boks, true),
+            'qrUrl' => $qrCodes->payloadForCode($boks->kode_boks),
+        ]);
+    }
+
+    public function qrImage(Request $request, BoksArsip $boks, BoxQrCodeService $qrCodes): \Symfony\Component\HttpFoundation\Response
+    {
+        $file = $qrCodes->readFor($boks);
+        $download = $request->boolean('download');
+        $filename = 'qr-boks-'.preg_replace('/[^A-Za-z0-9_-]/', '_', $boks->kode_boks).'.'.$file['format'];
+
+        return response($file['contents'], 200, [
+            'Content-Type' => $qrCodes->contentType($file['format']),
+            'Content-Disposition' => ($download ? 'attachment' : 'inline').'; filename="'.$filename.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
         ]);
     }
 
@@ -171,21 +163,8 @@ class BoksArsipController extends Controller
             ->orderBy('kode_boks')
             ->get();
 
-        // qr_path disimpan oleh BoksArsipObserver::ensureQr().
-        // Namun defensive: cek filesystem jika DB masih kosong (migration belum jalan / data lama).
-        $boksList = $boksList->map(function ($boks) {
-            if (!empty($boks->qr_path)) {
-                return $boks;
-            }
-            $safeName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $boks->kode_boks) ?: 'boks';
-            $pngPath = "qrcodes-boks/boks-{$safeName}.png";
-            $svgPath = "qrcodes-boks/boks-{$safeName}.svg";
-            if (Storage::disk('public')->exists($pngPath)) {
-                $boks->qr_path = $pngPath;
-            } elseif (Storage::disk('public')->exists($svgPath)) {
-                $boks->qr_path = $svgPath;
-            }
-            return $boks;
+        $boksList->each(function (BoksArsip $boks): void {
+            $boks->setAttribute('qr_image_url', route('boks.qr.image', $boks, true));
         });
 
         return [

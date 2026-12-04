@@ -51,12 +51,12 @@ return [
 
         's3' => [
             'driver' => 's3',
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION'),
-            'bucket' => env('AWS_BUCKET'),
+            'key' => env('S3_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('S3_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('S3_REGION', env('AWS_DEFAULT_REGION', 'us-east-1')),
+            'bucket' => env('S3_BUCKET', env('AWS_BUCKET')),
             'url' => env('AWS_URL'),
-            'endpoint' => env('AWS_ENDPOINT'),
+            'endpoint' => env('S3_ENDPOINT', env('AWS_ENDPOINT')),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
             'report' => false,
@@ -78,5 +78,23 @@ return [
     'links' => [
         public_path('storage') => storage_path('app/public'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Archive box QR storage
+    |--------------------------------------------------------------------------
+    |
+    | Local development defaults to the public disk. Production must select
+    | persistent storage explicitly (for example BOX_QR_DISK=s3). The image
+    | endpoint streams files through Laravel, so the selected disk can remain
+    | private and does not need a public URL or storage symlink.
+    |
+    */
+    'box_qr_disk' => env('BOX_QR_DISK', 'public'),
+    'box_qr_backup_disk' => env('BOX_QR_BACKUP_DISK', 'local'),
+    'box_qr_legacy_disks' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('BOX_QR_LEGACY_DISKS', 'public')),
+    ))),
 
 ];
