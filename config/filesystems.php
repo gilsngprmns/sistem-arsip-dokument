@@ -79,22 +79,4 @@ return [
         public_path('storage') => storage_path('app/public'),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Archive box QR storage
-    |--------------------------------------------------------------------------
-    |
-    | Local development defaults to the public disk. Production must select
-    | persistent storage explicitly (for example BOX_QR_DISK=s3). The image
-    | endpoint streams files through Laravel, so the selected disk can remain
-    | private and does not need a public URL or storage symlink.
-    |
-    */
-    'box_qr_disk' => env('BOX_QR_DISK', 'public'),
-    'box_qr_backup_disk' => env('BOX_QR_BACKUP_DISK', 'local'),
-    'box_qr_legacy_disks' => array_values(array_filter(array_map(
-        'trim',
-        explode(',', (string) env('BOX_QR_LEGACY_DISKS', 'public')),
-    ))),
-
 ];

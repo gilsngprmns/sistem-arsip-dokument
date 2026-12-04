@@ -14,7 +14,7 @@ use App\Models\RiwayatSirkulasi;
 use App\Models\Seksi;
 use App\Services\ArsipNumberGeneratorService;
 use App\Services\PdfEncryptionService;
-use App\Services\QrCodeService;
+use App\Services\UnifiedQrCodeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -196,12 +196,14 @@ class ArsipController extends Controller
         ]);
     }
 
-    public function qrSvg(DokumenArsip $arsip, QrCodeService $qrCodes): \Symfony\Component\HttpFoundation\Response
+    public function qrSvg(Request $request, DokumenArsip $arsip, UnifiedQrCodeService $qrCodes): \Symfony\Component\HttpFoundation\Response
     {
         $this->assertDocumentAccess(request(), $arsip);
+        $filename = 'qr-arsip-'.preg_replace('/[^A-Za-z0-9_-]/', '_', $arsip->kode_arsip).'.svg';
 
-        return response($qrCodes->svgForCode($arsip->kode_arsip), 200, [
+        return response($qrCodes->generate(UnifiedQrCodeService::DOCUMENT, $arsip), 200, [
             'Content-Type' => 'image/svg+xml',
+            'Content-Disposition' => ($request->boolean('download') ? 'attachment' : 'inline').'; filename="'.$filename.'"',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",

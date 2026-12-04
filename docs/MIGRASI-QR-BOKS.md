@@ -1,66 +1,46 @@
-# Penyimpanan dan migrasi QR boks
+# QR Code terpusat dan kompatibilitas legacy
 
-## Arsitektur
+## Render dinamis
 
-QR boks dibuat sebagai SVG berisi URL absolut ke `/scan/boks/{kode_boks}`. Payload boks tetap berbeda dari QR dokumen. `BoxQrCodeService` menulis gambar ke disk Laravel yang ditetapkan oleh `BOX_QR_DISK`; path relatif hasil verifikasi disimpan pada `boks_arsip.qr_path`. Pratinjau dan unduhan melewati endpoint Laravel terautentikasi, sehingga disk object storage boleh tetap private.
+`UnifiedQrCodeService` membuat SVG langsung pada request. Payload disusun terpisah:
 
-Di lokal, nilai default `BOX_QR_DISK=public` menggunakan `storage/app/public`. Ini hanya nilai development. EthioDeploy mendokumentasikan bahwa file di `storage/app` hilang pada deploy selanjutnya. Addon object storage S3-compatible tersedia pada plan tertentu dan bucket-nya private. Periksa plan, addon, kredensial, dan konfigurasi project EthioDeploy sebelum memilih disk produksi. Repository tidak membuktikan addon project ini aktif.
+- Boks: URL absolut ke `/scan/boks/{kode_boks}`.
+- Dokumen: URL absolut ke `/arsip/{kode_arsip}`.
 
-Untuk EthioDeploy setelah addon tersedia, konfigurasi yang direncanakan:
+Service membaca identitas dari model record dan tidak menggunakan `qr_path`,
+`qr_code_path`, disk Laravel, object storage, atau symbolic link. Tetapkan
+`APP_URL` ke domain HTTPS production; nilai ini menjadi host yang ditanam ke QR.
+Gambar dilayani melalui endpoint aplikasi dengan `Content-Type: image/svg+xml`.
 
-```dotenv
-BOX_QR_DISK=s3
-BOX_QR_BACKUP_DISK=s3
-BOX_QR_LEGACY_DISKS=public
-S3_ENDPOINT=...
-S3_BUCKET=...
-S3_REGION=auto
-S3_ACCESS_KEY_ID=...
-S3_SECRET_ACCESS_KEY=...
-```
+## Endpoint
 
-Jangan jalankan command migrasi di environment production dengan disk target atau disk backup ber-driver `local`. Command menolak konfigurasi itu untuk mencegah ketergantungan diam-diam pada container ephemeral. Disk custom hanya boleh digunakan setelah persistensinya dikonfirmasi oleh operator hosting.
+- `GET /boks/{boks}/qr-image`: SVG boks; `?download=1` mengunduhnya.
+- `GET /arsip/{arsip}/qr.svg`: SVG dokumen; `?download=1` mengunduhnya.
 
-## Command
+Endpoint boks memerlukan login dan akun aktif sebagaimana halaman manajemen
+boks. Endpoint dokumen tetap berada di middleware login/aktif dan menjalankan
+pemeriksaan akses seksi yang sama dengan detail dokumen. URL QR tujuan tetap
+mengikuti aturan akses scanner/detail yang sudah ada.
 
-Inventaris read-only:
+## Data legacy dan file lama
 
-```sh
-php artisan qr:migrate-boxes --dry-run
-```
+Kolom `boks_arsip.qr_path` serta `dokumen_arsip.qr_code_path` dibiarkan apa
+adanya dan tidak lagi menjadi syarat untuk melihat QR. Path terisi, kosong, atau
+merujuk file yang hilang semuanya menghasilkan QR berdasarkan identitas record
+saat ini. Kode boks, kode arsip, ID, foreign key, dan relasi tidak dimutasi.
 
-Simulasikan kebijakan migrasi paksa tanpa perubahan:
+File QR lama tidak dihapus. Renderer baru tidak membaca atau menulis file QR.
+Route aset legacy `/storage/{path}` dipertahankan bagi pemakaian lama; frontend
+QR aktif menggunakan endpoint di atas.
 
-```sh
-php artisan qr:migrate-boxes --dry-run --force
-```
+## Deployment EthioDeploy Free
 
-Eksekusi setelah meninjau inventaris:
+Tidak perlu object-storage addon, kredensial S3, persistent volume, atau
+`storage:link` untuk menampilkan QR. Set `APP_URL` ke URL HTTPS aplikasi,
+build/deploy versi kode ini, lalu verifikasi kedua endpoint dari sesi
+terautentikasi yang berhak. Tidak ada migrasi database atau command perbaikan
+QR yang perlu dijalankan.
 
-```sh
-php artisan qr:migrate-boxes
-```
-
-Hanya menangani referensi/file yang hilang:
-
-```sh
-php artisan qr:migrate-boxes --only-missing
-```
-
-`--force` memindahkan QR valid non-kanonis/dengan payload yang tidak dapat diverifikasi ke file SVG kanonis. File lama dipertahankan dan file valid tidak ditimpa. `--only-missing` melewati file invalid dan QR valid yang sudah ada pada disk target.
-
-Eksekusi membuat snapshot mapping `id`, `kode_boks`, `qr_path` **sebelum** update apa pun, lalu menyimpan laporan item per boks. Disk snapshot ditetapkan oleh `BOX_QR_BACKUP_DISK` atau opsi `--backup-disk`. Untuk produksi, gunakan lokasi private/persisten. Dry-run tidak menulis backup, laporan, QR, atau database.
-
-File legacy tidak dihapus. Setiap `qr_path` hanya diubah setelah file target berhasil ditulis, dibaca kembali, dan lolos validasi. Jika penulisan atau validasi gagal, referensi sebelumnya dibiarkan.
-
-## Batas verifikasi payload
-
-Validasi SVG/PNG memeriksa struktur file. SVG yang dibuat service dapat diverifikasi dengan mencocokkan konten terhadap hasil render payload yang diharapkan. Paket PHP dalam repository tidak menyediakan decoder QR untuk memverifikasi payload PNG atau SVG legacy yang berbeda format/render. Kasus itu dilaporkan sebagai payload belum terverifikasi; `--force` membuat file baru dengan payload canonical dan mempertahankan file lama.
-
-## Rollback
-
-Jangan hapus file QR lama selama migrasi. Untuk rollback mapping, gunakan backup JSON sebagai sumber nilai path dan pulihkan hanya `qr_path` setelah meninjau kecocokan `id` dan `kode_boks`. Tidak ada command rollback otomatis pada implementasi ini. Jangan menjalankan rollback migration historis 005 untuk tujuan ini karena migrasi tersebut mengosongkan semua `qr_path` dan tidak mengembalikan SVG yang pernah dihapus.
-
-## Sumber kemampuan hosting
-
-Dokumentasi resmi EthioDeploy menyebut filesystem container Laravel tidak persisten melewati deploy dan mengarahkan file uploads ke disk S3-compatible: <https://ethiodeploy.com/deploy/laravel>. Dokumentasi addon menyebut object storage persisten/private dan ketersediaan plan Pro/Business: <https://ethiodeploy.com/docs/addons>. Status addon project tetap harus dikonfirmasi di dashboard EthioDeploy.
+Data gambar lama yang berada di filesystem ephemeral mungkin sudah tidak ada;
+hal ini tidak menghalangi render QR baru karena endpoint menggunakan kode yang
+tersimpan di database. File yang masih ada tetap dibiarkan.

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BoksArsip;
 use App\Models\RakArsip;
-use App\Services\BoxQrCodeService;
+use App\Services\UnifiedQrCodeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -91,29 +91,26 @@ class BoksArsipController extends Controller
             ->with('inertia.shared.rakList', $data['rakList']);
     }
 
-    /** Halaman QR boks; file disimpan dan divalidasi oleh BoxQrCodeService. */
-    public function qr(BoksArsip $boks, BoxQrCodeService $qrCodes): Response
+    /** Halaman QR boks; SVG selalu dirender on-demand dari kode boks. */
+    public function qr(BoksArsip $boks, UnifiedQrCodeService $qrCodes): Response
     {
-        $qrCodes->ensureFor($boks);
-
         $boks->load(['rak:id,kode_rak,nama_rak']);
         $boks->loadCount('dokumenArsip');
 
         return Inertia::render('Boks/QrCode', [
             'boks' => $boks,
             'qrImageUrl' => route('boks.qr.image', $boks, true),
-            'qrUrl' => $qrCodes->payloadForCode($boks->kode_boks),
+            'qrUrl' => $qrCodes->payloadForBox($boks->kode_boks),
         ]);
     }
 
-    public function qrImage(Request $request, BoksArsip $boks, BoxQrCodeService $qrCodes): \Symfony\Component\HttpFoundation\Response
+    public function qrImage(Request $request, BoksArsip $boks, UnifiedQrCodeService $qrCodes): \Symfony\Component\HttpFoundation\Response
     {
-        $file = $qrCodes->readFor($boks);
         $download = $request->boolean('download');
-        $filename = 'qr-boks-'.preg_replace('/[^A-Za-z0-9_-]/', '_', $boks->kode_boks).'.'.$file['format'];
+        $filename = 'qr-boks-'.preg_replace('/[^A-Za-z0-9_-]/', '_', $boks->kode_boks).'.svg';
 
-        return response($file['contents'], 200, [
-            'Content-Type' => $qrCodes->contentType($file['format']),
+        return response($qrCodes->generate(UnifiedQrCodeService::BOX, $boks), 200, [
+            'Content-Type' => 'image/svg+xml',
             'Content-Disposition' => ($download ? 'attachment' : 'inline').'; filename="'.$filename.'"',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
