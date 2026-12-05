@@ -12,7 +12,48 @@ defineProps({
 });
 
 const year = new Date().getFullYear();
-const mobileOpen = ref(false);
+
+/* ============ Panel menu mobile/tablet di bawah header sticky ============ */
+const mobileNavOpen = ref(false);
+
+const NAV_TRANSITION_MS = 260;
+const NAV_SHIFT_PX = 8;
+
+const prefersReducedMotion = () =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const onNavEnter = (element, done) => {
+    if (prefersReducedMotion()) {
+        done();
+        return;
+    }
+    element.style.transition = `opacity ${NAV_TRANSITION_MS}ms ease-out, transform ${NAV_TRANSITION_MS}ms ease-out`;
+    element.style.opacity = '0';
+    element.style.transform = `translateY(-${NAV_SHIFT_PX}px)`;
+    requestAnimationFrame(() => {
+        element.style.opacity = '1';
+        element.style.transform = 'translateY(0)';
+        done();
+    });
+};
+const onNavLeave = (element, done) => {
+    if (prefersReducedMotion()) {
+        done();
+        return;
+    }
+    element.style.transition = `opacity ${NAV_TRANSITION_MS}ms ease-in, transform ${NAV_TRANSITION_MS}ms ease-in`;
+    element.style.opacity = '0';
+    element.style.transform = `translateY(-${NAV_SHIFT_PX}px)`;
+    setTimeout(done, NAV_TRANSITION_MS);
+};
+
+const onWindowKeydown = (event) => {
+    if (event.key === 'Escape') mobileNavOpen.value = false;
+};
+
+onMounted(() => {
+    window.addEventListener('keydown', onWindowKeydown);
+});
 const page = usePage();
 
 /* ============ Skeleton loading ====== */
@@ -41,6 +82,7 @@ watch(
 
 onBeforeUnmount(() => {
     if (skeletonTimer) clearTimeout(skeletonTimer);
+    window.removeEventListener('keydown', onWindowKeydown);
 });
 
 const navItems = [
@@ -82,7 +124,7 @@ const closeLogoLightbox = () => {
         <!-- Header skeleton -->
         <header
             v-if="isLoading"
-            class="sticky top-0 z-50 motion-safe:animate-pulse border-b border-gray-100 bg-white shadow-sm"
+            class="relative z-50 motion-safe:animate-pulse border-b border-gray-100 bg-white shadow-sm"
             role="status"
             aria-live="polite"
         >
@@ -104,11 +146,18 @@ const closeLogoLightbox = () => {
             </div>
         </header>
 
-        <!-- Header publik. Mobile & tablet (<lg): satu baris ringkas -
-             identitas kelurahan di kiri (judul boleh membungkus 2 baris di
-             mobile), tombol "Masuk" + ikon hamburger di kanan. Desktop
-             (lg+): deretan menu horizontal lengkap di tengah. -->
-        <header v-else class="sticky top-0 z-50 bg-white/85 backdrop-blur-md shadow-sm border-b border-gray-100">
+        <!-- Header publik: header mengalir natural bersama halaman saat digulir
+             (bukan sticky), jadi ikut keluar ke atas layar secara alami.
+             Mobile & tablet (<lg): satu baris ringkas - identitas kelurahan di
+             kiri (judul boleh membungkus 2 baris di mobile), tombol "Masuk" +
+             ikon hamburger di kanan. Panel menu mobile/tablet mengambang
+             (absolute) tepat di bawah baris header di DALAM elemen header,
+             lapisan z-50 di atas foto carousel tanpa mendorong konten turun.
+             Desktop (lg+): deretan menu horizontal lengkap di tengah, panel
+             menu tersembunyi. Pada posisi awal halaman, tinggi header +
+             carousel hero (calc(100dvh - tinggi header) di Welcome.vue) tetap
+             mengisi penuh satu layar pertama secara proporsional. -->
+        <header v-else class="relative z-50 bg-white border-b border-slate-200 shadow-sm">
             <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 md:gap-4 md:px-6 md:py-4">
                 <!-- Identitas kelurahan: BUKAN link navigasi (dihapus sesuai
                      permintaan). Hanya foto logo yang tetap dapat diklik untuk
@@ -175,12 +224,12 @@ const closeLogoLightbox = () => {
                     <button
                         type="button"
                         class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition duration-200 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 md:h-11 md:w-11 lg:hidden"
-                        :aria-expanded="mobileOpen"
+                        :aria-expanded="mobileNavOpen"
                         aria-label="Buka menu navigasi"
-                        @click="mobileOpen = !mobileOpen"
+                        @click="mobileNavOpen = !mobileNavOpen"
                     >
                         <AppIcon
-                            v-if="!mobileOpen"
+                            v-if="!mobileNavOpen"
                             name="menu"
                             :size="20"
                             :stroke-width="1.8"
@@ -199,24 +248,39 @@ const closeLogoLightbox = () => {
                 </div>
             </div>
 
-            <!-- Panel dropdown hamburger: tampil di mobile & tablet (<lg),
-                 sejalan dengan tombol hamburger lg:hidden di atas. -->
-            <nav
-                v-if="mobileOpen"
-                class="border-t border-slate-100 bg-white px-4 py-3 lg:hidden"
+            <!-- Panel menu mobile/tablet: mengambang (absolute) tepat di
+                 bawah batas bawah baris header, di DALAM elemen header -
+                 lapisan z-50 di atas foto carousel, TANPA mendorong konten
+                 di bawah turun ke bawah saat menu dibuka. Posisi terikat
+                 langsung pada header: saat halaman digulir dengan menu
+                 terbuka, panel ikut tergulir menyatu dengan header (bukan
+                 tertinggal melayang sendiri). Tersembunyi di desktop (lg+).
+                 Animasi buka-tutup: opacity + transform, 260ms, hormati
+                 prefers-reduced-motion. Tertutup otomatis saat salah satu
+                 tautan navigasi diklik. -->
+            <Transition
+                @enter="onNavEnter"
+                @leave="onNavLeave"
             >
-                <div class="flex flex-col gap-1">
-                    <Link
-                        v-for="item in navItems"
-                        :key="item.routeName"
-                        :href="route(item.routeName)"
-                        :class="mobileLinkClass(item.routeName)"
-                        @click="mobileOpen = false"
-                    >
-                        {{ item.label }}
-                    </Link>
-                </div>
-            </nav>
+                <nav
+                    v-if="mobileNavOpen"
+                    class="absolute left-0 right-0 top-full border-t border-slate-100 bg-white px-4 pb-3 pt-1 shadow-lg lg:hidden"
+                    role="navigation"
+                    aria-label="Menu navigasi"
+                >
+                    <div class="flex flex-col gap-1">
+                        <Link
+                            v-for="item in navItems"
+                            :key="item.routeName"
+                            :href="route(item.routeName)"
+                            :class="mobileLinkClass(item.routeName)"
+                            @click="mobileNavOpen = false"
+                        >
+                            {{ item.label }}
+                        </Link>
+                    </div>
+                </nav>
+            </Transition>
         </header>
 
         <!-- Geometri skeleton dimiliki layout (pendekatan Fix #67): main mengisi
