@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 
 const props = defineProps({
     align: {
@@ -20,14 +20,120 @@ const props = defineProps({
     },
 });
 
-const closeOnEscape = (e) => {
-    if (open.value && e.key === 'Escape') {
-        open.value = false;
+const open = ref(false);
+const dropUp = ref(false);
+const triggerRef = ref(null);
+const menuRef = ref(null);
+const menuStyle = ref({ top: 0, left: 0 });
+
+const GAP = 8;
+const EDGE_MARGIN = 8;
+
+let resizeObserver = null;
+
+const close = () => { open.value = false; };
+
+const positionMenu = () => {
+    if (!triggerRef.value || !menuRef.value) return;
+
+    const triggerRect = triggerRef.value.getBoundingClientRect();
+    const menuRect = menuRef.value.getBoundingClientRect();
+
+    const fitsBelow =
+        triggerRect.top + triggerRect.height + GAP + menuRect.height + EDGE_MARGIN <= window.innerHeight;
+    const fitsAbove = triggerRect.top - GAP - menuRect.height - EDGE_MARGIN >= 0;
+
+    const shouldDropUp = props.autoFlip ? !fitsBelow : false;
+    dropUp.value = shouldDropUp;
+
+    const top = shouldDropUp
+        ? triggerRect.top - GAP - menuRect.height
+        : triggerRect.bottom + GAP;
+
+    let left;
+    if (props.align === 'left') {
+        left = triggerRect.left;
+    } else {
+        left = triggerRect.right - menuRect.width;
     }
+    left = Math.max(EDGE_MARGIN, Math.min(left, window.innerWidth - menuRect.width - EDGE_MARGIN));
+
+    // Jangan reposition jika menu tak terlihat (sambil ter-flip) agar
+    // ResizeObserver tak memicu loop.
+    if (menuRect.height === 0) return;
+    menuStyle.value = { top, left };
 };
 
-onMounted(() => document.addEventListener('keydown', closeOnEscape));
-onUnmounted(() => document.removeEventListener('keydown', closeOnEscape));
+const toggle = async () => {
+    if (open.value) {
+        close();
+        return;
+    }
+    open.value = true;
+    await nextTick();
+    positionMenu();
+};
+
+const closeOnKey = (event) => {
+    if (event.key === 'Escape') close();
+};
+
+const closeOnBlur = (event) => {
+    if (!open.value) return;
+    const menuEl = menuRef.value;
+    const triggerEl = triggerRef.value;
+    const contains = (node, element) =>
+        Boolean(element) && (element === node || element.contains(node));
+    if (contains(event.relatedTarget, menuEl) || contains(event.relatedTarget, triggerEl)) return;
+    close();
+};
+
+// Tutup menu ketika trigger ter-scroll keluar area yang terlihat. Menu
+// fixed-position tetap di layar sementara tombolnya hilang - pengalaman
+// membingungkan bila dibiarkan terbuka.
+const checkTriggerVisibility = () => {
+    if (!open.value) return;
+    if (!triggerRef.value) {
+        close();
+        return;
+    }
+    const rect = triggerRef.value.getBoundingClientRect();
+    const visible =
+        rect.bottom > 0 &&
+        rect.right > 0 &&
+        rect.top < window.innerHeight &&
+        rect.left < window.innerWidth;
+    if (!visible) close();
+};
+
+onMounted(() => {
+    document.addEventListener('keydown', closeOnKey, true);
+    document.addEventListener('blur', closeOnBlur, true);
+    window.addEventListener('resize', checkTriggerVisibility);
+    window.addEventListener('scroll', checkTriggerVisibility, { passive: true, capture: true });
+    // ResizeObserver memantau tinggi menu; dipicu pertama kali saat menu
+    // dirender sehingga auto-flip memakai tinggi nyata, bukan estimasi.
+    resizeObserver = new ResizeObserver(() => {
+        if (open.value) positionMenu();
+    });
+});
+
+onUnmounted(() => {
+    document.removeEventListener('keydown', closeOnKey, true);
+    document.removeEventListener('blur', closeOnBlur, true);
+    window.removeEventListener('resize', checkTriggerVisibility);
+    window.removeEventListener('scroll', checkTriggerVisibility, true);
+    if (resizeObserver && menuRef.value) resizeObserver.unobserve(menuRef.value);
+    resizeObserver = null;
+});
+
+// Observasi ResizeObserver setelah menu dirender (menuRef terisi saat
+// open.value = true).
+const observeMenu = () => {
+    if (resizeObserver && menuRef.value && open.value) {
+        resizeObserver.observe(menuRef.value);
+    }
+};
 
 const widthClass = computed(() => {
     return {
@@ -36,76 +142,51 @@ const widthClass = computed(() => {
 });
 
 const alignmentClasses = computed(() => {
-    const edge =
-        props.align === 'left'
-            ? 'start-0'
-            : props.align === 'right'
-                ? 'end-0'
-                : '';
-    if (dropUp.value) {
-        const origin =
-            props.align === 'left'
-                ? 'ltr:origin-bottom-left rtl:origin-bottom-right'
-                : props.align === 'right'
-                    ? 'ltr:origin-bottom-right rtl:origin-bottom-left'
-                    : 'origin-bottom';
-        return `${edge} ${origin}`.trim();
-    }
-    if (props.align === 'left') {
-        return 'ltr:origin-top-left rtl:origin-top-right start-0';
-    } else if (props.align === 'right') {
-        return 'ltr:origin-top-right rtl:origin-top-left end-0';
-    } else {
-        return 'origin-top';
-    }
+    const origin = dropUp.value
+        ? (props.align === 'left'
+            ? 'ltr:origin-bottom-left rtl:origin-bottom-right'
+            : 'ltr:origin-bottom-right rtl:origin-bottom-left')
+        : (props.align === 'left'
+            ? 'ltr:origin-top-left rtl:origin-top-right'
+            : 'ltr:origin-top-right rtl:origin-top-left');
+    return origin;
 });
-
-const open = ref(false);
-const dropUp = ref(false);
-const triggerRef = ref(null);
-
-// Perkiraan tinggi menu (2-3 item + padding + gap) untuk cek muat tidak di viewport
-const EST_MENU_HEIGHT = 200;
-
-const measure = () => {
-    if (!props.autoFlip || !triggerRef.value) return;
-    const rect = triggerRef.value.getBoundingClientRect();
-    dropUp.value = rect.bottom + EST_MENU_HEIGHT > window.innerHeight;
-};
-
-const toggle = () => {
-    measure();
-    open.value = !open.value;
-};
 </script>
 
 <template>
-    <div class="relative">
-        <div ref="triggerRef" @click="toggle">
+    <div ref="triggerRef" class="relative">
+        <div @click.stop="toggle">
             <slot name="trigger" />
         </div>
+    </div>
 
-        <!-- Full Screen Dropdown Overlay -->
-        <div
-            v-show="open"
-            class="fixed inset-0 z-40"
-            @click="toggle"
-        ></div>
+    <!-- Full Screen Dropdown Overlay -->
+    <div
+        v-show="open"
+        class="fixed inset-0 z-40"
+        @click="close"
+    ></div>
 
+    <Teleport to="body">
         <Transition
             enter-active-class="transition ease-out duration-200"
-            enter-from-class="opacity-0 scale-95"
-            enter-to-class="opacity-100 scale-100"
+            enter-from-class="opacity-0"
+            enter-to-class="opacity-100"
             leave-active-class="transition ease-in duration-75"
-            leave-from-class="opacity-100 scale-100"
-            leave-to-class="opacity-0 scale-95"
+            leave-from-class="opacity-100"
+            leave-to-class="opacity-0"
+            @after-enter="observeMenu"
         >
             <div
                 v-show="open"
-                class="absolute z-50 rounded-md shadow-lg"
-                :class="[dropUp ? 'bottom-full mb-2' : 'mt-2', widthClass, alignmentClasses]"
-                style="display: none"
-                @click="open = false"
+                ref="menuRef"
+                class="fixed z-[70] rounded-md shadow-lg"
+                :class="[widthClass, alignmentClasses]"
+                :style="{
+                    top: `${menuStyle.top}px`,
+                    left: `${menuStyle.left}px`,
+                }"
+                @click="close"
             >
                 <div
                     class="rounded-md ring-1 ring-black ring-opacity-5"
@@ -115,5 +196,5 @@ const toggle = () => {
                 </div>
             </div>
         </Transition>
-    </div>
+    </Teleport>
 </template>

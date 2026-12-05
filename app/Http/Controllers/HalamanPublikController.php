@@ -24,7 +24,14 @@ class HalamanPublikController extends Controller
         $berandaSlides = BerandaSlide::query()->orderBy('sort')->get(['id', 'path', 'sort']);
 
         return Inertia::render('HalamanPublik/Beranda', [
-            'berandaSlides' => $berandaSlides,
+            'berandaSlides' => $berandaSlides->map(
+                fn (BerandaSlide $slide): array => [
+                    'id' => $slide->id,
+                    'path' => $slide->path,
+                    'url' => $slide->url,
+                    'sort' => $slide->sort,
+                ]
+            ),
         ]);
     }
 
@@ -180,16 +187,27 @@ class HalamanPublikController extends Controller
 
     /**
      * Hapus file fisik slide hanya jika ia berasal dari upload admin
-     * (path disk `public`, diawali `/storage/`). File statis situs
-     * (mis. seed awal `/images/N.jpg`) DIPERTAHANKAN.
+     * (path disk `public`, `beranda/...` atau varian ber-URL penuh
+     * `.../storage/beranda/...`). File statis situs (seed awal
+     * `/images/N.jpg`) DIPERTAHANKAN.
      */
     private function hapusFileSlide(?string $path): void
     {
-        if ($path && str_starts_with($path, '/storage/')) {
-            $relatif = ltrim($path, '/storage/');
-            if (Storage::disk('public')->exists($relatif)) {
-                Storage::disk('public')->delete($relatif);
-            }
+        $relatif = $path;
+
+        if ($relatif === null || $relatif === '') {
+            return;
+        }
+
+        // Bentuk penuh `https://domain/storage/beranda/x.jpg` -> `beranda/x.jpg`.
+        if (str_contains($relatif, '/storage/')) {
+            $relatif = substr(strrchr($relatif, '/storage/') ?: $relatif, strlen('/storage/'));
+        }
+
+        // Hanya unggahan admin (disk publik) yang dihapus; aset bawaan statis
+        // (diawali `/`) tidak pernah disentuh.
+        if (str_starts_with($relatif, 'beranda/') && Storage::disk('public')->exists($relatif)) {
+            Storage::disk('public')->delete($relatif);
         }
     }
 

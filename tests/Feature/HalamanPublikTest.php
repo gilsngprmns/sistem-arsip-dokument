@@ -240,5 +240,95 @@ class HalamanPublikTest extends TestCase
             ->assertSessionHas('danger');
 
         $this->assertDatabaseMissing('beranda_slides', ['id' => $slide->id]);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($path);
+    }
+
+    /* ===== Slide URL (jalur akses publik yang valid) ===== */
+
+    public function test_beranda_admin_exposes_valid_url_for_uploaded_and_seeded_slides(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        BerandaSlide::query()->delete();
+        BerandaSlide::create(['path' => '/images/5.jpg', 'sort' => 0]);
+
+        $this->actingAs($this->admin)->post('/halaman-publik/beranda-slides', [
+            'foto' => \Illuminate\Http\UploadedFile::fake()->image('slide-new.jpg', 800, 400),
+        ])->assertRedirect(route('halaman-publik.beranda'));
+
+        $uploaded = BerandaSlide::query()->orderBy('sort')->firstWhere('path', 'LIKE', 'beranda/%');
+        $this->assertNotNull($uploaded, 'File unggahan baru tidak tersimpan di disk publik.');
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($uploaded->path);
+
+        $this->actingAs($this->admin)
+            ->get('/halaman-publik/beranda')
+            ->assertStatus(200)
+            ->assertInertia(function ($page) use ($uploaded): void {
+                $this->assertSame(
+                    '/storage/'.$uploaded->path,
+                    $uploaded->url,
+                    'URL unggahan baru harus menunjuk jalur penyimpanan publik.'
+                );
+                $page->where('berandaSlides.0.url', '/images/5.jpg');
+                $page->where('berandaSlides.1.url', $uploaded->url);
+            });
+    }
+
+    public function test_home_page_exposes_valid_url_for_uploaded_slide(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        BerandaSlide::query()->delete();
+        BerandaSlide::create(['path' => '/images/1.jpg', 'sort' => 0]);
+
+        $this->actingAs($this->admin)->post('/halaman-publik/beranda-slides', [
+            'foto' => \Illuminate\Http\UploadedFile::fake()->image('slide-beranda.jpg', 800, 400),
+        ])->assertRedirect(route('halaman-publik.beranda'));
+
+        $uploaded = BerandaSlide::query()->orderBy('sort')->firstWhere('path', 'LIKE', 'beranda/%');
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($uploaded->path);
+
+        // Halaman Beranda hanya dirender untuk pengunjung tak login (admin
+        // di-redirect ke dashboard), jadi keluar dari sesi admin dulu.
+        \Illuminate\Support\Facades\Auth::logout();
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->component('Welcome')
+                ->where('berandaSlides.0.url', '/images/1.jpg')
+                ->where('berandaSlides.1.url', $uploaded->url));
+    }
+
+    public function test_delete_then_reupload_new_slide_is_served_with_200(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        BerandaSlide::query()->delete();
+        BerandaSlide::create(['path' => '/images/5.jpg', 'sort' => 0]);
+
+        $first = $this->actingAs($this->admin)->post('/halaman-publik/beranda-slides', [
+            'foto' => \Illuminate\Http\UploadedFile::fake()->image('slide-a.jpg', 800, 400),
+        ])->assertRedirect(route('halaman-publik.beranda'));
+
+        $old = BerandaSlide::query()->orderBy('sort')->firstWhere('path', 'LIKE', 'beranda/%');
+        $this->assertNotNull($old);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($old->path);
+
+        // Hapus slide ke-5 (unggahan pertama), lalu unggah penganti baru.
+        $this->actingAs($this->admin)
+            ->delete("/halaman-publik/beranda-slides/{$old->id}")
+            ->assertRedirect(route('halaman-publik.beranda'));
+        $this->assertDatabaseMissing('beranda_slides', ['id' => $old->id]);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($old->path);
+
+        $this->actingAs($this->admin)->post('/halaman-publik/beranda-slides', [
+            'foto' => \Illuminate\Http\UploadedFile::fake()->image('slide-b.jpg', 800, 400),
+        ])->assertRedirect(route('halaman-publik.beranda'));
+
+        $new = BerandaSlide::query()->orderBy('sort')->firstWhere('path', 'LIKE', 'beranda/%');
+        $this->assertNotNull($new);
+        $this->assertNotSame($old->path, $new->path, 'Nama file unggahan harus unik.');
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($new->path);
+
+        // File fisik tersimpan di disk publik dan dapat diakses lewat jalur URL dengan sukses.
+        $this->get($new->url)->assertStatus(200);
+        $this->assertStringContainsString('/storage/beranda/', $new->url);
     }
 }

@@ -9,6 +9,7 @@ import { institution } from '@/config/institution';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, computed, onBeforeUnmount } from 'vue';
 import axios from 'axios';
+import { usePasswordStrength } from '@/composables/usePasswordStrength';
 
 // ── CSRF token dari cookie yang diset Laravel / Sanctum ──────────────────────
 const getCsrfToken = () => {
@@ -23,6 +24,10 @@ const email = ref('');
 const password = ref('');
 const passwordConfirmation = ref('');
 const showPassword = ref(false);
+const showPasswordConfirm = ref(false);
+
+const { passwordStrength } = usePasswordStrength();
+const newPasswordStrength = computed(() => passwordStrength(password.value));
 
 // ── Loading & pesan error ────────────────────────────────────────────────────
 const loading = ref({ sendOtp: false, verifyOtp: false, resetPassword: false });
@@ -240,8 +245,8 @@ const resetPassword = async () => {
     otpMessage.value = '';
     otpSuccessMessage.value = '';
 
-    if (password.value.length < 8) {
-        errorMessage.value = 'Kata sandi minimal 8 karakter.';
+    if (password.value.length < 10) {
+        errorMessage.value = 'Kata sandi minimal 10 karakter, wajib mengandung huruf besar, huruf kecil, angka, dan karakter unik (simbol).';
         return;
     }
     if (password.value !== passwordConfirmation.value) {
@@ -549,31 +554,60 @@ const goToStep = (targetStep) => {
                             v-model="password"
                             required
                             autocomplete="new-password"
-                            placeholder="Minimal 8 karakter"
+                            placeholder="Minimal 10 karakter, campur huruf, angka, simbol"
                         />
                         <button
                             type="button"
                             class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 transition duration-200 hover:text-slate-700"
                             @click="showPassword = !showPassword"
                             :title="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                            :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                         >
                             <AppIcon v-if="!showPassword" name="eye" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
                             <AppIcon v-else name="eye-off" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
                         </button>
+                    </div>
+                    <!-- Indikator kekuatan kata sandi -->
+                    <div class="mt-2">
+                        <div v-if="password" class="flex items-center gap-2">
+                            <div class="flex flex-1 gap-0.5">
+                                <div class="h-1 flex-1 rounded-full" :class="newPasswordStrength.level >= 1 ? newPasswordStrength.color : 'bg-slate-200'" />
+                                <div class="h-1 flex-1 rounded-full" :class="newPasswordStrength.level >= 2 ? newPasswordStrength.color : 'bg-slate-200'" />
+                                <div class="h-1 flex-1 rounded-full" :class="newPasswordStrength.level >= 3 ? newPasswordStrength.color : 'bg-slate-200'" />
+                            </div>
+                            <span class="text-xs font-medium" :class="{
+                                'text-rose-600': newPasswordStrength.level === 1,
+                                'text-amber-600': newPasswordStrength.level === 2,
+                                'text-emerald-600': newPasswordStrength.level === 3,
+                            }">{{ newPasswordStrength.label }}</span>
+                        </div>
+                        <p v-else class="text-xs text-slate-500">Minimal 10 karakter, huruf besar &amp; kecil, angka, serta karakter unik (!@#$...).</p>
                     </div>
                     <InputError class="mt-2" :message="errorMessage" />
                 </div>
 
                 <div>
                     <InputLabel for="password_confirmation" value="Konfirmasi kata sandi" />
-                    <TextInput
-                        id="password_confirmation"
-                        type="password"
-                        class="mt-2 block w-full rounded-lg border-slate-300 px-4 py-3 shadow-sm focus:border-brand-blue focus:ring-brand-blue"
-                        v-model="passwordConfirmation"
-                        required
-                        autocomplete="new-password"
-                    />
+                    <div class="relative mt-2">
+                        <TextInput
+                            id="password_confirmation"
+                            :type="showPasswordConfirm ? 'text' : 'password'"
+                            class="w-full rounded-lg border-slate-300 px-4 py-3 shadow-sm focus:border-brand-blue focus:ring-brand-blue"
+                            v-model="passwordConfirmation"
+                            required
+                            autocomplete="new-password"
+                        />
+                        <button
+                            type="button"
+                            class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 transition duration-200 hover:text-slate-700"
+                            @click="showPasswordConfirm = !showPasswordConfirm"
+                            :title="showPasswordConfirm ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                            :aria-label="showPasswordConfirm ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                        >
+                            <AppIcon v-if="!showPasswordConfirm" name="eye" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
+                            <AppIcon v-else name="eye-off" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
+                        </button>
+                    </div>
                     <InputError class="mt-2" :message="errorMessage" />
                 </div>
 

@@ -77,9 +77,9 @@ class UserManagementController extends Controller
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format Email tidak valid.',
             'email.unique' => 'Email sudah terdaftar di sistem.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
-            'password.regex' => 'Password minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
+            'password.regex' => 'Kata sandi minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
             'role.required' => 'Role wajib dipilih.',
             'seksi_id.required' => 'Seksi wajib dipilih untuk role Staf.',
         ]);
@@ -96,12 +96,12 @@ class UserManagementController extends Controller
         $passwordPlain = $request->input('password', '');
         if ($nameLower && str_contains(mb_strtolower($passwordPlain), $nameLower)) {
             return back()->withErrors([
-                'password' => 'Password tidak boleh memuat bagian dari Nama Lengkap.',
+                'password' => 'Kata sandi tidak boleh memuat bagian dari Nama Lengkap.',
             ])->onlyInput(['name', 'email', 'password', 'role', 'seksi_id', 'is_active']);
         }
         if ($emailPrefix && mb_strlen($emailPrefix) >= 4 && str_contains(mb_strtolower($passwordPlain), $emailPrefix)) {
             return back()->withErrors([
-                'password' => 'Password tidak boleh memuat bagian depan dari Email.',
+                'password' => 'Kata sandi tidak boleh memuat bagian depan dari Email.',
             ])->onlyInput(['name', 'email', 'password', 'role', 'seksi_id', 'is_active']);
         }
 
@@ -192,17 +192,17 @@ class UserManagementController extends Controller
                 'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*?_-]).{10,}$/',
             ],
         ], [
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
-            'password.regex' => 'Password minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
+            'password.regex' => 'Kata sandi minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
         $user->update([
             'password' => Hash::make($validated['password']),
         ]);
 
-        return redirect()->route('users.index')->with('success', "Password {$user->name} berhasil direset.");
+        return redirect()->route('users.index')->with('success', "Kata sandi {$user->name} berhasil direset.");
     }
 
     public function activate(User $user): RedirectResponse

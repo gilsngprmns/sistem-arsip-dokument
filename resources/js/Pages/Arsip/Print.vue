@@ -326,34 +326,12 @@ const rakDisplay = computed(() => {
 
             <!-- PENGESAHAN -->
             <div class="px-6 py-3">
-                <div class="grid grid-cols-3 gap-6">
-                    <div class="flex flex-col items-center text-center">
+                <div class="flex justify-end">
+                    <div class="w-64 flex flex-col">
                         <p class="text-[11px] font-semibold text-slate-700">Mengetahui</p>
-                        <p class="text-[10px] text-slate-500">Lurah Grogol Selatan</p>
-                        <div class="mt-2 h-16 w-full flex items-end justify-center">
-                            <p class="text-[10px] italic text-slate-400">(...................................)</p>
-                        </div>
-                        <p class="mt-1 text-[11px] font-medium text-slate-800">Lurah Grogol Selatan</p>
-                    </div>
-                    <div class="flex flex-col items-center text-center">
-                        <p class="text-[11px] font-semibold text-slate-700">Menyetujui</p>
-                        <p class="text-[10px] text-slate-500">Kepala Seksi Pemerintahan</p>
-                        <div class="mt-2 h-16 w-full flex items-end justify-center">
-                            <p class="text-[10px] italic text-slate-400">(...................................)</p>
-                        </div>
-                        <p class="mt-1 text-[11px] font-medium text-slate-800">
-                            {{ dash(arsip.seksi?.nama_seksi) }}
-                        </p>
-                    </div>
-                    <div class="flex flex-col items-center text-center">
-                        <p class="text-[11px] font-semibold text-slate-700">Disusun oleh</p>
-                        <p class="text-[10px] text-slate-500">Petugas Arsip</p>
-                        <div class="mt-2 h-16 w-full flex items-end justify-center">
-                            <p class="text-[10px] italic text-slate-400">(...................................)</p>
-                        </div>
-                        <p class="mt-1 text-[11px] font-medium text-slate-800">
-                            {{ dash(arsip.pencatat ? arsip.pencatat.name : 'Petugas Arsip') }}
-                        </p>
+                        <p class="text-[10px] text-slate-500">Lurah Kelurahan Grogol Selatan</p>
+                        <div class="mt-2 h-16 w-full"></div>
+                        <p class="mt-0.5 text-[10px] text-slate-600">NIP .</p>
                     </div>
                 </div>
             </div>

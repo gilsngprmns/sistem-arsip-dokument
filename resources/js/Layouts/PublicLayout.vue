@@ -51,7 +51,7 @@ const navItems = [
 ];
 
 const hasPhone = computed(() => Boolean(institution.phone?.trim()));
-const hasEmail = computed(() => Boolean(institution.email?.trim()));
+const hasEmail = computed(() => Boolean(institution.emailFooter?.trim()));
 
 const linkClass = (routeName) => {
     const active = route().current(routeName);
@@ -104,36 +104,49 @@ const closeLogoLightbox = () => {
             </div>
         </header>
 
-        <!-- Header asli -->
+        <!-- Header publik. Mobile & tablet (<lg): satu baris ringkas -
+             identitas kelurahan di kiri (judul boleh membungkus 2 baris di
+             mobile), tombol "Masuk" + ikon hamburger di kanan. Desktop
+             (lg+): deretan menu horizontal lengkap di tengah. -->
         <header v-else class="sticky top-0 z-50 bg-white/85 backdrop-blur-md shadow-sm border-b border-gray-100">
-            <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-6">
-                <div class="flex min-w-0 shrink-0 items-center gap-3">
+            <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 md:gap-4 md:px-6 md:py-4">
+                <!-- Identitas kelurahan: BUKAN link navigasi (dihapus sesuai
+                     permintaan). Hanya foto logo yang tetap dapat diklik untuk
+                     memperbesar (lightbox); teks judul/subjudul tidak bisa diklik. -->
+                <div class="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none md:gap-3 md:text-left">
                     <button
                         type="button"
-                        class="h-10 w-10 shrink-0 rounded-xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40"
+                        class="h-9 w-9 shrink-0 rounded-lg transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 md:h-10 md:w-10 md:rounded-xl"
                         :aria-label="`Perbesar logo ${institution.name}`"
                         @click="openLogoLightbox()"
                     >
                         <img
                             :src="institution.logoPath"
                             :alt="`Logo ${institution.name}`"
-                            class="h-full w-full rounded-xl object-contain"
+                            class="h-full w-full rounded-lg object-contain md:rounded-xl"
                         />
                     </button>
-                    <Link :href="route('home')" class="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40">
-                        <span class="min-w-0">
-                            <span class="block text-sm font-bold tracking-tight text-brand-navy">
-                                {{ institution.headerTitle }}
-                            </span>
-                            <span class="block truncate text-xs text-slate-500">
-                                {{ institution.headerSubtitle }}
-                            </span>
+                    <span class="min-w-0">
+                        <!-- Judul instansi: mobile boleh membungkus maks 2 baris
+                             (tidak elipsis) agar nama kelurahan terbaca utuh;
+                             tablet & desktop satu baris. -->
+                        <span class="block break-words line-clamp-2 text-sm font-bold leading-snug tracking-tight text-brand-navy md:line-clamp-none md:whitespace-nowrap">
+                            {{ institution.headerTitle }}
                         </span>
-                    </Link>
+                        <!-- Subjudul mobile: ringkas (kota) agar muat tanpa terpotong.
+                             Tablet & desktop: subjudul lengkap. -->
+                        <span class="block break-words text-xs leading-snug text-slate-500 lg:line-clamp-none lg:whitespace-nowrap">
+                            <span class="lg:hidden">{{ institution.city }}</span>
+                            <span class="hidden lg:inline">{{ institution.headerSubtitle }}</span>
+                        </span>
+                    </span>
                 </div>
 
-                <div class="flex items-center gap-4 md:gap-6">
-                    <nav class="hidden items-center gap-5 text-sm md:flex">
+                <div class="flex shrink-0 items-center gap-2 md:gap-4">
+                    <!-- Deretan menu horizontal hanya di desktop (lg+); di
+                         mobile & tablet header ringkas (identitas + Masuk +
+                         hamburger) agar tak mendorong keluar batas kanan. -->
+                    <nav class="hidden flex-none items-center gap-5 text-sm lg:flex">
                         <Link
                             v-for="item in navItems"
                             :key="item.routeName"
@@ -147,21 +160,21 @@ const closeLogoLightbox = () => {
                     <Link
                         v-if="canLogin && $page.props.auth.user"
                         :href="route('dashboard')"
-                        class="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-brand-blue px-4 py-2 text-sm font-semibold text-white transition duration-200 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 focus-visible:ring-offset-2"
+                        class="inline-flex h-9 shrink-0 items-center rounded-lg bg-brand-blue px-3 text-sm font-semibold text-white transition duration-200 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 focus-visible:ring-offset-2 md:h-11 md:px-4"
                     >
                         Buka Dashboard
                     </Link>
                     <Link
                         v-else-if="canLogin"
                         :href="route('login')"
-                        class="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-brand-blue px-4 py-2 text-sm font-semibold text-white transition duration-200 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 focus-visible:ring-offset-2"
+                        class="inline-flex h-9 shrink-0 items-center rounded-lg bg-brand-blue px-3 text-sm font-semibold text-white transition duration-200 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 focus-visible:ring-offset-2 md:h-11 md:px-4"
                     >
                         Masuk
                     </Link>
 
                     <button
                         type="button"
-                        class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 transition duration-200 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 md:hidden"
+                        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition duration-200 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 md:h-11 md:w-11 lg:hidden"
                         :aria-expanded="mobileOpen"
                         aria-label="Buka menu navigasi"
                         @click="mobileOpen = !mobileOpen"
@@ -186,9 +199,11 @@ const closeLogoLightbox = () => {
                 </div>
             </div>
 
+            <!-- Panel dropdown hamburger: tampil di mobile & tablet (<lg),
+                 sejalan dengan tombol hamburger lg:hidden di atas. -->
             <nav
                 v-if="mobileOpen"
-                class="border-t border-slate-100 bg-white px-6 py-3 md:hidden"
+                class="border-t border-slate-100 bg-white px-4 py-3 lg:hidden"
             >
                 <div class="flex flex-col gap-1">
                     <Link
@@ -291,13 +306,17 @@ const closeLogoLightbox = () => {
                                 {{ institution.phone }}
                             </a>
                         </p>
-                        <p v-if="hasEmail" class="mt-1 text-xs leading-5">
+                        <!-- Satu alamat resmi di footer (kanal utama); dua
+                             alamat cadangan ada di kartu Kontak admin Bantuan.
+                             break-words + min-w-0 agar alamat panjang tidak
+                             mendorong kolom footer di layar ponsel. -->
+                        <p v-if="hasEmail" class="mt-1 min-w-0 text-xs leading-5">
                             Email:
                             <a
-                                :href="`mailto:${institution.email}`"
-                                class="text-slate-300 transition duration-200 hover:text-white hover:underline"
+                                :href="`mailto:${institution.emailFooter}`"
+                                class="break-words text-slate-300 transition duration-200 hover:text-white hover:underline"
                             >
-                                {{ institution.email }}
+                                {{ institution.emailFooter }}
                             </a>
                         </p>
                         <Link

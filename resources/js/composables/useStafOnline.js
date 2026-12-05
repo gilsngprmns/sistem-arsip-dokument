@@ -28,13 +28,27 @@ const seenIds = ref(null); // Set<string>
 let timer = null;
 let pollOnNewStaff = null;
 let warnedOnce = false; // console.warn hanya pada kegagalan pertama
+let stopped = false; // permanen: tidak start ulang setelah 401 / logout
+let visibilityHandler = null;
 
 function isAdmin() {
     return usePage().props.auth?.user?.role === 'admin';
 }
 
+function stopTimer() {
+    if (timer) {
+        clearInterval(timer);
+        timer = null;
+    }
+    if (visibilityHandler) {
+        document.removeEventListener('visibilitychange', visibilityHandler);
+        visibilityHandler = null;
+    }
+    stopped = true;
+}
+
 async function poll() {
-    if (document.hidden) return;
+    if (document.hidden || stopped) return;
     try {
         const { data } = await axios.get(STAF_ONLINE_URL);
         const ids = data.staf.map((s) => String(s.id));
@@ -54,6 +68,15 @@ async function poll() {
         active.value = data.staf;
         lastPolled.value = new Date();
     } catch (err) {
+        if (err?.response?.status === 401) {
+            // Sesi terputus (logout di tab lain, sesi kedaluwarsa, atau
+            // navigasi ke halaman publik): hentikan permanen agar tidak
+            // spam console dengan 401 berulang.
+            stopTimer();
+            active.value = [];
+            lastPolled.value = null;
+            return;
+        }
         // Log sekali saja agar poller mati bisa dideteksi, tidak spam console
         if (!warnedOnce) {
             console.warn('[staf-online] poll gagal:', err?.message || err);
@@ -63,12 +86,13 @@ async function poll() {
 }
 
 function ensureTimer() {
-    if (timer || !isAdmin()) return;
+    if (timer || !isAdmin() || stopped) return;
     poll();
     timer = setInterval(poll, 10_000);
-    document.addEventListener('visibilitychange', () => {
+    visibilityHandler = () => {
         if (document.visibilityState === 'visible') poll();
-    });
+    };
+    document.addEventListener('visibilitychange', visibilityHandler);
 }
 
 export function useStafOnline(onNewStaff = null) {

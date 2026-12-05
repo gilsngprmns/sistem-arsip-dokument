@@ -146,7 +146,7 @@ class AdminModulesTest extends TestCase
         $response = $this->actingAs($admin)->from('/users')->post('/users', [
             'name' => 'Staf Tes',
             'email' => 'staf-test@gmail.com',
-            'password' => 'Aaaa1111',
+            'password' => 'StafTes111',
             'role' => 'staf',
             'seksi_id' => $seksi->id,
             'is_active' => true,
@@ -164,7 +164,7 @@ class AdminModulesTest extends TestCase
         $response = $this->actingAs($admin)->from('/users')->post('/users', [
             'name' => 'Staf Pendek',
             'email' => 'staf-pendek@gmail.com',
-            'password' => 'Aa1#Bb',
+            'password' => 'St1f#P',
             'role' => 'staf',
             'seksi_id' => $seksi->id,
             'is_active' => true,
@@ -216,7 +216,7 @@ class AdminModulesTest extends TestCase
         $this->assertTrue($bag->has('email'));
         $this->assertStringContainsString('Email', $bag->first('email'));
         $this->assertTrue($bag->has('password'));
-        $this->assertSame('Password wajib diisi.', $bag->first('password'));
+        $this->assertSame('Kata sandi wajib diisi.', $bag->first('password'));
         $this->assertTrue($bag->has('seksi_id'));
         $this->assertSame('Seksi wajib dipilih untuk role Staf.', $bag->first('seksi_id'));
     }

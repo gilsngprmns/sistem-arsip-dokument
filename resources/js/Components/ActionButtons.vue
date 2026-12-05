@@ -26,14 +26,14 @@ const props = defineProps({
 const emit = defineEmits(['edit', 'view', 'label', 'pinjam', 'kembalikan', 'settersedia', 'tandahilang', 'delete']);
 
 const iconBtn =
-    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue/25';
+    'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue/25';
 
 const menuItem =
     'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50';
 </script>
 
 <template>
-    <div class="flex flex-wrap items-center gap-1">
+    <div class="flex flex-nowrap items-center gap-0.5">
         <button
             v-if="showView"
             type="button"

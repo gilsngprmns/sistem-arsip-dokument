@@ -17,7 +17,9 @@ const props = defineProps({
 const openIndex = ref(-1);
 const query = ref('');
 const hasPhone = computed(() => Boolean(institution.phone?.trim()));
-const hasEmail = computed(() => Boolean(institution.email?.trim()));
+const hasEmails = computed(() =>
+    Array.isArray(institution.emails) && institution.emails.length > 0,
+);
 
 const filteredFaqs = computed(() => {
     const q = query.value.trim().toLowerCase();
@@ -208,18 +210,20 @@ const noResults = computed(
                             </dd>
                         </div>
                         <div
-                            v-if="hasEmail"
+                            v-if="hasEmails"
                             class="flex flex-col gap-0.5 sm:flex-row sm:gap-4"
                         >
                             <dt class="w-28 shrink-0 font-medium text-slate-600">
                                 Email
                             </dt>
-                            <dd>
+                            <dd class="min-w-0 flex flex-col gap-1">
                                 <a
-                                    :href="`mailto:${institution.email}`"
-                                    class="text-brand-blue hover:underline"
+                                    v-for="email in institution.emails"
+                                    :key="email"
+                                    :href="`mailto:${email}`"
+                                    class="break-words text-brand-blue hover:underline"
                                 >
-                                    {{ institution.email }}
+                                    {{ email }}
                                 </a>
                             </dd>
                         </div>

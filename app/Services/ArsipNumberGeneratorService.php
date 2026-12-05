@@ -33,7 +33,7 @@ class ArsipNumberGeneratorService
         if ($lastKode === null) {
             $urutan = 1;
         } else {
-            $match = preg_match('/(\d{4})$/', $lastKode, $m);
+            $match = preg_match('/(\d+)$/', $lastKode, $m);
             $urutan = $match ? (int) $m[1] + 1 : 1;
         }
 
@@ -68,7 +68,7 @@ class ArsipNumberGeneratorService
             if ($lastKode === null) {
                 $urutan = 1;
             } else {
-                $match = preg_match('/(\d{4})$/', $lastKode, $m);
+                $match = preg_match('/(\d+)$/', $lastKode, $m);
                 $urutan = $match ? (int) $m[1] + 1 : 1;
             }
 

@@ -16,6 +16,11 @@ Build `Welcome-Ds3WQF1J.js` lulus: grep `animate-bounce` = 0, `bottom-5` = 1, `c
 - **PENDING CHANGELOG**: entri Fix #96 ditulis di CHANGELOG_FIXES.md dengan status ⚠️ PENDING sampai foto terverifikasi.
 - **REGRESI**: panah prev/next carousel, auto-slide 5000ms, dot klikabel — semua tetap berfungsi (putaran 1 terverifikasi sebelumnya).
 
+## Update 2026-12-04 (Fix #150)
+- Tinggi hero DIUBAH dari `calc(100dvh-4.5rem)+min-h-[380px]` menjadi `h-[calc(100dvh-84px)] md:h-[calc(100dvh-72px)]` (mobile 84px utk header judul 2 baris, tablet/desktop 72px) dan `min-h-[380px]` DIHAPUS agar header + carousel tepat mengisi satu layar penuh tanpa melebihi layar. Placeholder skeleton ikut sinkron tinggi.
+- Panah scroll tetap tidak ada (keputusan user), dot tetap `bottom-5`.
+- Verifikasi: `npm run build` (exit 0) + `php artisan test` (207 passed, exit 0).
+
 ## Langkah berikutnya
 1. User memulihkan `public/images/1.jpg` s.d. `5.jpg`.
 2. Refresh browser, tangkap hero (foto tampil), scroll ke section keamanan.

@@ -556,4 +556,41 @@ class DokumenKhususPemerintahanTest extends TestCase
         $response2 = $this->actingAs($user)->get("/arsip/{$dokKhusus->kode_arsip}/print");
         $response2->assertOk();
     }
+
+    /**
+     * POST /arsip/{id}/pengecekan dengan status_pengecekan=perlu_perbaikan
+     * tanpa catatan -> ditolak oleh validasi required_if.
+     */
+    public function test_perlu_perbaikan_mewajibkan_catatan(): void
+    {
+        Storage::fake('public');
+        $seksi = $this->pemSeksi();
+        $rak   = $this->rakFor($seksi);
+        $boks  = $this->boksFor($rak);
+        $user  = User::factory()->create(['role' => 'staf', 'seksi_id' => $seksi->id]);
+
+        $arsip = DokumenArsip::create([
+            'kode_arsip'    => 'ARS-PEM-0006',
+            'nomor_surat'   => '600/F/2026',
+            'perihal'       => 'Surat Tanah F',
+            'jenis_surat'   => 'masuk',
+            'tanggal_surat' => '2026-11-08',
+            'seksi_id'      => $seksi->id,
+            'rak_id'        => $rak->id,
+            'boks_id'       => $boks->id,
+            'jenis_dokumen' => 'surat_tanah',
+            'nama_pemilik'  => 'Fiona',
+            'dicatat_oleh'  => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)->post("/arsip/{$arsip->kode_arsip}/pengecekan", [
+            'status_pengecekan' => 'perlu_perbaikan',
+        ]);
+
+        $response->assertSessionHasErrors('catatan');
+
+        $this->assertDatabaseMissing('riwayat_pengecekan_arsip', [
+            'dokumen_arsip_id' => $arsip->id,
+        ]);
+    }
 }

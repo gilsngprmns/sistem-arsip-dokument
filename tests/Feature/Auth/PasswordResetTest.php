@@ -119,18 +119,19 @@ class PasswordResetTest extends TestCase
             'created_at' => now(),
         ]);
 
+        $newPassword = 'N3w#SecurePass';
         $response = $this->postJson(route('password.otp.reset'), [
             'email' => $user->email,
             'otp' => '123456',
-            'password' => 'newpassword',
-            'password_confirmation' => 'newpassword',
+            'password' => $newPassword,
+            'password_confirmation' => $newPassword,
         ]);
 
         $response->assertOk();
         $response->assertJson(['status' => 'password-reset']);
 
-        // Verifikasi password baru sudah tersimpan
-        $this->assertTrue(Hash::check('newpassword', $user->fresh()->password));
+        // Verifikasi kata sandi baru sudah tersimpan
+        $this->assertTrue(Hash::check($newPassword, $user->fresh()->password));
 
         // Token harus dihapus setelah sukses
         $this->assertNull(DB::table('password_reset_tokens')->where('email', $user->email)->first());
@@ -143,8 +144,8 @@ class PasswordResetTest extends TestCase
         $response = $this->postJson(route('password.otp.reset'), [
             'email' => $user->email,
             'otp' => '000000',
-            'password' => 'newpassword',
-            'password_confirmation' => 'newpassword',
+            'password' => 'N3w#SecurePass',
+            'password_confirmation' => 'N3w#SecurePass',
         ]);
 
         $response->assertStatus(422);

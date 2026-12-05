@@ -200,6 +200,31 @@ class ArsipNumberTest extends TestCase
         $this->assertSame('ARS-PEM-0001', $doc->kode_arsip, 'Kode tidak berubah saat seksi tetap');
     }
 
+    public function test_sequence_continues_past_9999_without_reset(): void
+    {
+        $seksi = Seksi::create(['kode_seksi' => 'PEM', 'nama_seksi' => 'Pemerintahan']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $rak = RakArsip::create(['seksi_id' => $seksi->id, 'kode_rak' => 'RAK-PEM-01', 'nama_rak' => 'Rak 1', 'is_active' => true]);
+        $boks = BoksArsip::create(['rak_id' => $rak->id, 'kode_boks' => 'BOK-PEM-01', 'kapasitas' => 99999, 'is_active' => true]);
+
+        // Simulasi: arsip terakhir di seksi ini sudah ARS-PEM-9999
+        DokumenArsip::create([
+            'seksi_id' => $seksi->id,
+            'rak_id' => $rak->id,
+            'boks_id' => $boks->id,
+            'kode_arsip' => 'ARS-PEM-9999',
+            'nomor_surat' => '9999/TEST/'.now()->year,
+            'perihal' => 'Dokumen 9999',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($admin)->post('/arsip', $this->payloadStore($seksi->id, $rak->id, $boks->id, 'Dokumen 10000'));
+
+        $this->assertDatabaseHas('dokumen_arsip', ['kode_arsip' => 'ARS-PEM-10000', 'perihal' => 'Dokumen 10000']);
+    }
+
     public function test_fallback_when_kode_seksi_is_null(): void
     {
         // Seksi tanpa kode_seksi (misal belum di-backfill)

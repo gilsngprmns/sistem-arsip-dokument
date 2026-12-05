@@ -223,7 +223,6 @@ class ArsipController extends Controller
             'seksi',
             'rak',
             'boks.rak',
-            'pencatat:id,name',
             'riwayatPengecekan' => fn ($query) => $query->with('user:id,name')->latest('created_at')->limit(5),
         ]);
 
@@ -443,7 +442,12 @@ class ArsipController extends Controller
 
         $validated = $request->validate([
             'status_pengecekan' => ['required', Rule::in(DokumenArsip::STATUS_PENGECEKAN)],
-            'catatan' => ['nullable', 'string', 'max:2000'],
+            'catatan' => [
+                'nullable',
+                'string',
+                'max:2000',
+                'required_if:status_pengecekan,perlu_perbaikan',
+            ],
         ]);
 
         $statusSebelum = $arsip->status_pengecekan ?? 'belum_dicek';

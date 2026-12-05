@@ -184,7 +184,7 @@ return [
         'catatan' => 'Catatan / Titik Rak',
         'lampiran' => 'Lampiran File',
         'email' => 'Email',
-        'password' => 'Password',
+        'password' => 'Kata Sandi',
         'name' => 'Nama Lengkap',
     ],
 

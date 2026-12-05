@@ -7,6 +7,7 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Modal from '@/Components/Modal.vue';
 import UserActionButtons from '@/Components/UserActionButtons.vue';
+import { usePasswordStrength } from '@/composables/usePasswordStrength';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 
@@ -75,19 +76,8 @@ const showResetPassword = ref(false);
 const showPasswordValue = ref(false);
 const showPasswordConfirm = ref(false);
 
-// Password strength indicators (real-time, both create + reset forms)
-const passwordStrength = (pwd) => {
-    if (!pwd) return { level: 0, label: '', color: 'bg-slate-200' };
-    const len = pwd.length;
-    const hasUpper = /[A-Z]/.test(pwd);
-    const hasLower = /[a-z]/.test(pwd);
-    const hasDigit = /\d/.test(pwd);
-    const hasSymbol = /[!@#$%^&*?_\-]/.test(pwd);
-    const score = (len >= 10 ? 1 : 0) + (hasUpper ? 1 : 0) + (hasLower ? 1 : 0) + (hasDigit ? 1 : 0) + (hasSymbol ? 1 : 0);
-    if (score <= 3 || len < 10) return { level: 1, label: 'Rendah', color: 'bg-rose-500' };
-    if (score <= 4) return { level: 2, label: 'Sedang', color: 'bg-amber-500' };
-    return { level: 3, label: 'Tinggi', color: 'bg-emerald-500' };
-};
+// Indikator kekuatan kata sandi (riil-time, form tambah + reset)
+const { passwordStrength } = usePasswordStrength();
 
 const createPasswordStrength = computed(() => passwordStrength(createForm.value.password));
 const resetPasswordStrength = computed(() => passwordStrength(resetForm.value.password));
@@ -435,7 +425,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                             <p v-if="createErrorFor('email')" class="mt-1.5 text-xs text-rose-600">{{ createErrorFor('email') }}</p>
                         </div>
                         <div>
-                            <label class="mb-1 block text-sm font-medium text-slate-700">Password</label>
+                            <label class="mb-1 block text-sm font-medium text-slate-700">Kata Sandi</label>
                             <div class="relative">
                                 <input
                                     v-model="createForm.password"
@@ -446,8 +436,8 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                                 <button
                                     type="button"
                                     :class="eyeBtnClass"
-                                    :title="showCreatePassword ? 'Sembunyikan password' : 'Tampilkan password'"
-                                    :aria-label="showCreatePassword ? 'Sembunyikan password' : 'Tampilkan password'"
+                                    :title="showCreatePassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                                    :aria-label="showCreatePassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                                     @click="showCreatePassword = !showCreatePassword"
                                 >
                                     <AppIcon v-if="!showCreatePassword" name="eye" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
@@ -885,7 +875,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                         class="text-sm font-semibold text-slate-600 hover:text-brand-blue"
                         @click="openResetFromEdit"
                     >
-                        Reset password…
+                        Reset kata sandi…
                     </button>
                     <div class="flex gap-2">
                         <button
@@ -912,7 +902,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
             <div class="px-6 py-5">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-semibold text-slate-900">Reset Password</h2>
+                        <h2 class="text-lg font-semibold text-slate-900">Reset Kata Sandi</h2>
                         <p class="mt-0.5 text-sm text-slate-500">{{ resetTarget?.name }} · {{ resetTarget?.email }}</p>
                     </div>
                     <button type="button" class="rounded-md p-1 text-slate-400 hover:bg-slate-100" aria-label="Tutup" @click="closeResetPassword">
@@ -931,7 +921,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700">Password baru</label>
+                        <label class="mb-1 block text-sm font-medium text-slate-700">Kata sandi baru</label>
                         <div class="relative">
                             <input
                                 v-model="resetForm.password"
@@ -942,8 +932,8 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                             <button
                                 type="button"
                                 :class="eyeBtnClass"
-                                :title="showPasswordValue ? 'Sembunyikan password' : 'Tampilkan password'"
-                                :aria-label="showPasswordValue ? 'Sembunyikan password' : 'Tampilkan password'"
+                                :title="showPasswordValue ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                                :aria-label="showPasswordValue ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                                 @click="showPasswordValue = !showPasswordValue"
                             >
                                 <AppIcon v-if="!showPasswordValue" name="eye" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
@@ -966,7 +956,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                         <p v-else class="mt-1 text-xs text-slate-500">Wajib minimal 10 karakter, huruf besar &amp; kecil, angka, serta karakter unik (!@#$...).</p>
                     </div>
                     <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700">Konfirmasi password</label>
+                        <label class="mb-1 block text-sm font-medium text-slate-700">Konfirmasi kata sandi</label>
                         <div class="relative">
                             <input
                                 v-model="resetForm.password_confirmation"
@@ -977,8 +967,8 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                             <button
                                 type="button"
                                 :class="eyeBtnClass"
-                                :title="showPasswordConfirm ? 'Sembunyikan password' : 'Tampilkan password'"
-                                :aria-label="showPasswordConfirm ? 'Sembunyikan password' : 'Tampilkan password'"
+                                :title="showPasswordConfirm ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                                :aria-label="showPasswordConfirm ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                                 @click="showPasswordConfirm = !showPasswordConfirm"
                             >
                                 <AppIcon v-if="!showPasswordConfirm" name="eye" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
@@ -1003,7 +993,7 @@ const eyeBtnClass = 'absolute inset-y-0 right-0 flex items-center px-3 text-slat
                         class="rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
                         @click="submitResetPassword"
                     >
-                        Simpan Password
+                        Simpan Kata Sandi
                     </button>
                 </div>
             </div>

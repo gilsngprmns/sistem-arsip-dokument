@@ -17,7 +17,10 @@ export const institution = {
         'Jl. Kubur Islam No.1 RT.010 RW.010 Kelurahan Grogol Selatan, Kecamatan Kebayoran Lama, 12220',
     officeHours: 'Senin–Jumat, 08.00–16.00 WIB',
     phone: '021 - 7210317',
-    email: 'kominfotikjs@jakarta.go.id',
+    /** Dua kanal resmi instansi: domain .go.id (utama) dan kanal cadangan. */
+    emails: ['kel_grogolselatan@jakarta.go.id', 'kelurahan_grosel@yahoo.co.id'],
+    /** Satu alamat untuk footer (utama); kartu Kontak admin menampilkan dua. */
+    emailFooter: 'kel_grogolselatan@jakarta.go.id',
     /** Link buka di Google Maps (Share) */
     mapsUrl: 'https://maps.app.goo.gl/xTom3WqUEhR7KhC37',
     /** URL iframe embed, lokasi Kantor Lurah Grogol Selatan */

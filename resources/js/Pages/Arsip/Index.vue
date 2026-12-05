@@ -2,6 +2,7 @@
 import ArsipDetailModal from '@/Components/ArsipDetailModal.vue';
 import ArsipFormModal from '@/Components/ArsipFormModal.vue';
 import AppSelect from '@/Components/AppSelect.vue';
+import ArsipFilterSelect from '@/Components/ArsipFilterSelect.vue';
 import ArsipTable from '@/Components/ArsipTable.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -213,7 +214,12 @@ const operationalFilterChips = computed(() => {
     return chips;
 });
 
-let searchTimer = null;
+const onSearchKeydown = (event) => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        applyFilters();
+    }
+};
 
 const applyFilters = () => {
     router.get(
@@ -248,11 +254,6 @@ const clearOperationalFilter = (key) => {
         localFilters.value.status = 'semua';
     }
     applyFilters();
-};
-
-const onSearchInput = () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(applyFilters, 350);
 };
 
 const openEdit = (row) => {
@@ -492,7 +493,6 @@ const onSlashFocus = (event) => {
 onMounted(() => window.addEventListener('keydown', onSlashFocus));
 onUnmounted(() => {
     window.removeEventListener('keydown', onSlashFocus);
-    clearTimeout(searchTimer);
 });
 </script>
 
@@ -564,7 +564,7 @@ onUnmounted(() => {
             <AppIcon name="alert-triangle" :size="18" :stroke-width="1.8" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-rose-500" decorative />
             <div class="flex-1 text-sm text-rose-800">
                 <strong>{{ retensiAlert }} dokumen</strong> memiliki masa aktif retensi yang sudah berakhir atau akan berakhir dalam 30 hari.
-                Gunakan filter "Status Retensi" untuk menyaring dokumen tersebut, atau buka detail arsip untuk mengambil tindakan.
+                Gunakan filter "Semua Retensi" untuk menyaring dokumen tersebut, atau buka detail arsip untuk mengambil tindakan.
             </div>
         </div>
 
@@ -589,10 +589,15 @@ onUnmounted(() => {
             {{ flashDanger }}
         </div>
 
-        <div v-reveal class="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <!-- BARIS 1: Pencarian + Urutan + Filter operasional -->
-            <div class="flex w-full flex-col gap-2.5 md:flex-row md:items-center">
-                <div class="relative w-full min-w-0 md:flex-1">
+        <div v-reveal class="mb-4 w-full min-w-0 max-w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <!-- BARIS 1: pencarian + urutan + Filter operasional.
+                 Mobile (flex-col): bertumpuk vertikal, tombol "Filter
+                 operasional" paling bawah & lebar penuh agar tetap dalam
+                 garis kartu. md+ (flex-row + order): pencarian di kiri
+                 (flex-1), grup kanan = urutan lalu filter, spasi md:gap-6
+                 antar grup, md:gap-2.5 dalam grup (sama seperti sebelumnya). -->
+            <div class="flex w-full min-w-0 flex-col gap-2.5 md:flex-row md:items-center md:justify-between md:gap-6">
+                <div class="relative w-full min-w-0 md:order-1 md:flex-1">
                     <AppIcon
                         name="search"
                         :size="16"
@@ -605,15 +610,22 @@ onUnmounted(() => {
                         v-model="localFilters.q"
                         type="search"
                         title="Tekan / untuk fokus ke pencarian"
-                        class="h-10 w-full rounded-lg border border-slate-300 pl-10 pr-3 text-[13px] shadow-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30"
+                        class="h-10 w-full rounded-lg border border-slate-300 pl-10 pr-20 text-[13px] shadow-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30"
                         placeholder="Cari nomor, perihal, atau rak..."
-                        @input="onSearchInput"
+                        @keydown="onSearchKeydown"
                     />
+                    <button
+                        type="button"
+                        class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-md bg-brand-blue px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40"
+                        @click="applyFilters"
+                    >
+                        Cari
+                    </button>
                 </div>
 
-                <div class="flex items-center gap-2.5">
+                <div class="flex w-full min-w-0 flex-col gap-2.5 md:order-2 md:w-auto md:flex-row md:items-center md:gap-2.5 lg:gap-6">
                     <div class="w-full shrink-0 md:w-44">
-                        <AppSelect
+                        <ArsipFilterSelect
                         v-model="localFilters.sort"
                         size="sm"
                         label="Urutkan arsip"
@@ -627,18 +639,18 @@ onUnmounted(() => {
                     />
                     </div>
 
-                    <div class="relative min-w-0 flex-1 md:shrink-0 md:flex-none">
+                    <div class="relative w-full min-w-0 shrink-0 md:w-auto md:flex-none">
                         <button
                             type="button"
-                            class="inline-flex h-10 w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue/30 md:w-auto md:justify-center"
+                            class="inline-flex h-10 w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue/30 md:w-auto md:justify-center"
                             :class="hasOperationalFilter ? 'border-brand-blue bg-brand-blue/5 text-brand-blue' : ''"
                             @click="opFilterOpen = !opFilterOpen"
                         >
-                            <AppIcon name="filter" :size="16" :stroke-width="1.8" class="h-4 w-4" decorative />
-                            Filter operasional
+                            <AppIcon name="filter" :size="16" :stroke-width="1.8" class="h-4 w-4 shrink-0" decorative />
+                            <span class="min-w-0 truncate">Filter operasional</span>
                             <span
                                 v-if="activeOperationalCount > 0"
-                                class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-blue/10 px-1.5 text-xs font-bold text-brand-blue"
+                                class="ml-1 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 px-1.5 text-xs font-bold text-brand-blue"
                             >
                                 {{ activeOperationalCount }}
                             </span>
@@ -688,11 +700,16 @@ onUnmounted(() => {
                     </div>
                 </div>
             </div>
-            <!-- BARIS 2: dropdown filter + date range -->
-            <div class="mt-3 grid w-full grid-cols-1 items-center gap-2.5 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-12">
+            <!-- BARIS 2: dropdown filter + date range.
+                 Mobile (<md): grid 1 kolom, semua lebar penuh.
+                 Tablet (md, tanpa sidebar permanen: content penuh): grid 2 kolom -
+                 dropdown 2 baris × 2 + date range penuh di baris bawah.
+                 Desktop (lg+, sidebar 260px: content ~772px): grid 12 kolom,
+                 satu baris penuh, setiap dropdown span-2 + date span-4. -->
+            <div class="mt-3 grid w-full grid-cols-1 items-center gap-2.5 border-t border-slate-100 pt-3 md:grid-cols-2 lg:grid-cols-12">
                 <!-- Filter Status -->
                 <div class="w-full min-w-0 lg:col-span-2">
-                    <AppSelect
+                    <ArsipFilterSelect
                         v-model="localFilters.status"
                         size="sm"
                         label="Filter status arsip"
@@ -708,7 +725,7 @@ onUnmounted(() => {
 
                 <!-- Filter Status Retensi -->
                 <div class="w-full min-w-0 lg:col-span-2">
-                    <AppSelect
+                    <ArsipFilterSelect
                         v-model="localFilters.status_retensi"
                         size="sm"
                         label="Filter status retensi"
@@ -724,7 +741,7 @@ onUnmounted(() => {
 
                 <!-- Filter Klasifikasi Dokumen -->
                 <div class="w-full min-w-0 lg:col-span-2">
-                    <AppSelect
+                    <ArsipFilterSelect
                         v-model="localFilters.jenis_dokumen"
                         size="sm"
                         label="Filter klasifikasi dokumen"
@@ -740,7 +757,7 @@ onUnmounted(() => {
 
                 <!-- Filter Status Pengecekan -->
                 <div class="w-full min-w-0 lg:col-span-2">
-                    <AppSelect
+                    <ArsipFilterSelect
                         v-model="localFilters.status_pengecekan"
                         size="sm"
                         label="Filter status pengecekan"
@@ -755,19 +772,20 @@ onUnmounted(() => {
                     />
                 </div>
 
-                <!-- Date range (span-4 di lg karena berisi 2 input + label; w-full di sm:col-span-2) -->
-                <div class="flex w-full min-w-0 items-center gap-1.5 sm:col-span-2 sm:gap-2 lg:col-span-4">
+                <!-- Date range: penuh lebar di md (span-2 dari grid 2 kolom),
+                     span-4 di lg sehingga sejajar dalam satu baris 12 kolom. -->
+                <div class="flex w-full min-w-0 items-center gap-1.5 md:col-span-2 md:gap-2 lg:col-span-4">
                     <input
                         v-model="localFilters.tanggal_dari"
                         type="date"
-                        class="h-10 w-full flex-1 min-w-0 rounded-lg border border-slate-300 px-2.5 text-xs shadow-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 sm:px-3 sm:text-sm"
+                        class="h-10 w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 text-xs shadow-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 sm:px-3 sm:text-sm"
                         @change="applyFilters"
                     />
                     <span class="shrink-0 text-xs text-slate-400">s/d</span>
                     <input
                         v-model="localFilters.tanggal_sampai"
                         type="date"
-                        class="h-10 w-full flex-1 min-w-0 rounded-lg border border-slate-300 px-2.5 text-xs shadow-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 sm:px-3 sm:text-sm"
+                        class="h-10 w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 text-xs shadow-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30 sm:px-3 sm:text-sm"
                         @change="applyFilters"
                     />
                 </div>

@@ -632,8 +632,8 @@ class AuthActivityLogTest extends TestCase
         $this->postJson(route('password.otp.reset'), [
             'email'                    => $user->email,
             'otp'                      => $otp,
-            'password'                 => 'newpassword',
-            'password_confirmation'    => 'newpassword',
+            'password'                 => 'N3w#SecurePass',
+            'password_confirmation'    => 'N3w#SecurePass',
         ])->assertOk();
 
         $this->assertDatabaseHas('activity_logs', [

@@ -175,7 +175,7 @@ const confirmDeleteSlide = () => {
                     ]"
                 >
                     <img
-                        :src="slide.path"
+                        :src="slide.url"
                         :alt="`Slide ${i + 1}`"
                         class="h-14 w-20 shrink-0 rounded-lg object-cover"
                     />

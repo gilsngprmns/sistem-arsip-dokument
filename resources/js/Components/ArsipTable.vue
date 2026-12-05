@@ -118,8 +118,8 @@ const fileUrl = (row) => {
             <span class="hidden text-xs sm:inline">Pintasan: Tekan ESC untuk menutup jendela apa pun</span>
         </div>
 
-        <!-- Mobile / tablet: card list (< lg) -->
-        <div class="lg:hidden">
+        <!-- Mobile: card list (< md) -->
+        <div class="md:hidden">
             <EmptyState
                 v-if="!rows.length"
                 title="Belum ada dokumen di daftar ini"
@@ -202,12 +202,15 @@ const fileUrl = (row) => {
             </ul>
         </div>
 
-        <!-- Desktop: table (≥ lg) -->
-        <div class="hidden overflow-x-auto w-full lg:block">
-            <table class="w-full text-left text-sm">
+        <!-- Tablet & desktop: table (≥ md) -->
+        <div class="hidden overflow-x-auto w-full md:block">
+            <!-- w-full + min-w-[880px]: di tablet/desktop dengan sidebar (content
+                 ~772px), min-width memicu scroll horizontal; kolom Tindakan sticky
+                 right-0 tetap menempel di sisi kanan saat digulir. -->
+            <table class="w-full min-w-[880px] text-left text-sm">
                 <thead class="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                     <tr>
-                        <th class="w-10 px-4 py-3">
+                        <th class="w-10 px-2.5 py-3 sm:px-4">
                             <input
                                 type="checkbox"
                                 :checked="isAllSelected"
@@ -216,22 +219,22 @@ const fileUrl = (row) => {
                                 @change="toggleAll"
                             />
                         </th>
-                        <th class="w-[140px] px-4 py-3 font-semibold">Kode Arsip</th>
-                        <th class="flex-1 px-4 py-3 font-semibold">Informasi Surat</th>
-                        <th class="w-[80px] px-4 py-3 font-semibold">Seksi</th>
-                        <th class="w-[70px] px-4 py-3 font-semibold">Jenis</th>
-                        <th class="w-[100px] px-4 py-3 font-semibold">File Digital</th>
-                        <th class="w-[100px] px-4 py-3 font-semibold">Status</th>
-                        <th class="w-[190px] whitespace-nowrap px-4 py-3 font-semibold">Tindakan</th>
+                        <th class="w-[120px] px-2.5 py-3 font-semibold sm:w-[140px] sm:px-4">Kode Arsip</th>
+                        <th class="px-2.5 py-3 font-semibold sm:px-4">Informasi Surat</th>
+                        <th class="w-[64px] px-2.5 py-3 font-semibold sm:w-[80px] sm:px-4">Seksi</th>
+                        <th class="w-[60px] px-2.5 py-3 font-semibold sm:w-[70px] sm:px-4">Jenis</th>
+                        <th class="w-[88px] px-2.5 py-3 font-semibold sm:w-[100px] sm:px-4">File Digital</th>
+                        <th class="w-[88px] px-2.5 py-3 font-semibold sm:w-[100px] sm:px-4">Status</th>
+                        <th class="sticky right-0 z-10 whitespace-nowrap border-l border-slate-100 bg-slate-50 px-2.5 py-3 font-semibold sm:px-4">Tindakan</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr
                         v-for="row in rows"
                         :key="row.id"
-                        class="border-t border-slate-100 even:bg-slate-50/60"
+                        class="border-t border-slate-100 even:bg-slate-50"
                     >
-                        <td class="w-10 px-4 py-3 align-top">
+                        <td class="w-10 px-2.5 py-3 align-top sm:px-4">
                             <input
                                 type="checkbox"
                                 :value="String(row.id)"
@@ -240,7 +243,7 @@ const fileUrl = (row) => {
                                 @change="toggleRow(String(row.id))"
                             />
                         </td>
-                        <td class="w-[140px] px-4 py-3 align-top">
+                        <td class="w-[120px] px-2.5 py-3 align-top sm:w-[140px] sm:px-4">
                             <button
                                 type="button"
                                 class="block break-words font-semibold text-brand-blue hover:underline"
@@ -249,14 +252,14 @@ const fileUrl = (row) => {
                                 {{ row.kode_arsip }}
                             </button>
                         </td>
-                        <td class="flex-1 px-4 py-3 align-top">
+                        <td class="min-w-[180px] px-2.5 py-3 align-top sm:px-4">
                             <div class="break-words font-semibold text-slate-800">{{ row.nomor_surat }}</div>
                             <div class="mt-0.5 text-xs text-slate-500">
                                 {{ formatDate(row.tanggal_surat) }} • <span class="truncate">{{ pihak(row) }}</span>
                             </div>
                             <div class="mt-1 min-w-0 truncate text-xs text-slate-600" :title="row.perihal">{{ row.perihal }}</div>
                         </td>
-                        <td class="w-[80px] px-4 py-3 align-top">
+                        <td class="w-[64px] px-2.5 py-3 align-top sm:w-[80px] sm:px-4">
                             <span
                                 class="inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold"
                                 :class="seksiBadge(row.seksi?.nama_seksi).class"
@@ -267,10 +270,10 @@ const fileUrl = (row) => {
                                 {{ row.seksi?.nama_seksi || '-' }}
                             </div>
                         </td>
-                        <td class="w-[70px] px-4 py-3 align-top capitalize text-slate-700">
+                        <td class="w-[60px] px-2.5 py-3 align-top capitalize text-slate-700 sm:w-[70px] sm:px-4">
                             {{ row.jenis_surat }}
                         </td>
-                        <td class="w-[100px] px-4 py-3 align-top">
+                        <td class="w-[88px] px-2.5 py-3 align-top sm:w-[100px] sm:px-4">
                             <a
                                 v-if="row.file_path"
                                 :href="fileUrl(row)"
@@ -281,7 +284,7 @@ const fileUrl = (row) => {
                             </a>
                             <span v-else class="text-xs text-slate-400">Tidak ada</span>
                         </td>
-                        <td class="w-[100px] px-4 py-3 align-top">
+                        <td class="w-[88px] px-2.5 py-3 align-top sm:w-[100px] sm:px-4">
                             <span
                                 class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ring-inset"
                                 :class="statusBadge(row.status_arsip).class"
@@ -290,7 +293,12 @@ const fileUrl = (row) => {
                                 {{ statusBadge(row.status_arsip).label }}
                             </span>
                         </td>
-                        <td class="w-[190px] whitespace-nowrap px-4 py-3 align-top">
+                        <!-- sticky right-0 + bg solid agar panel Tindakan selalu
+                             menempel di sisi kanan & mudah ditekan saat tabel digulir
+                             horizontal (tablet/desktop dengan sidebar). Latar sel
+                             mengikuti selang-seling baris (odd putih, even slate)
+                             agar sticky tetap menutupi kolom yang digulir di bawahnya. -->
+                        <td class="sticky right-0 whitespace-nowrap border-l border-slate-100 px-2.5 py-3 align-top odd:bg-white even:bg-slate-50 sm:px-4">
                             <ActionButtons
                                 :arsip="row"
                                 :show-view="false"

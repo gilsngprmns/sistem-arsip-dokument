@@ -14,34 +14,38 @@ class PasswordUpdateTest extends TestCase
     public function test_password_can_be_updated(): void
     {
         $user = User::factory()->create();
+        $currentHash = Hash::make('OldSecurePass!1');
+        $user->update(['password' => $currentHash]);
 
         $response = $this
             ->actingAs($user)
             ->from('/profile')
             ->put('/password', [
-                'current_password' => 'password',
-                'password' => 'new-password',
-                'password_confirmation' => 'new-password',
+                'current_password' => 'OldSecurePass!1',
+                'password' => 'NewSecurePass!1',
+                'password_confirmation' => 'NewSecurePass!1',
             ]);
 
         $response
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
-        $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
+        $this->assertTrue(Hash::check('NewSecurePass!1', $user->refresh()->password));
     }
 
     public function test_correct_password_must_be_provided_to_update_password(): void
     {
         $user = User::factory()->create();
+        $currentHash = Hash::make('OldSecurePass!1');
+        $user->update(['password' => $currentHash]);
 
         $response = $this
             ->actingAs($user)
             ->from('/profile')
             ->put('/password', [
-                'current_password' => 'wrong-password',
-                'password' => 'new-password',
-                'password_confirmation' => 'new-password',
+                'current_password' => 'WrongPassword',
+                'password' => 'NewSecurePass!1',
+                'password_confirmation' => 'NewSecurePass!1',
             ]);
 
         $response

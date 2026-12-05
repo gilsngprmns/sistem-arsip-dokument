@@ -56,12 +56,12 @@ onBeforeUnmount(() => {
 
     <PublicLayout :can-login="canLogin">
         <template #skeleton>
-            <!-- Placeholder setinggi hero (calc(100dvh-4.5rem), min 380px) agar
-                 tinggi halaman sama saat loading dan setelah konten tampil,
-                 tanpa lompat vertikal (prinsip Fix #67). 4.5rem = tinggi
-                 header sticky PublicLayout. -->
+            <!-- Placeholder setinggi hero, sinkron dengan tinggi hero di bawah
+                 (prinsip Fix #67: tanpa lompat vertikal saat muat selesai).
+                 Tinggi hero = 100dvh - tinggi header sticky per breakpoint,
+                 sehingga header + carousel tepat mengisi satu layar penuh. -->
             <section class="bg-white">
-                <div class="h-[calc(100dvh-4.5rem)] min-h-[380px] w-full bg-slate-200" />
+                <div class="h-[calc(100dvh-84px)] w-full bg-slate-200 md:h-[calc(100dvh-72px)]" />
             </section>
             <!-- Skeleton section keamanan: geometri diselaraskan dengan konten
                  (Fix #67) agar halaman tidak melompat saat muat selesai. -->
@@ -99,22 +99,24 @@ onBeforeUnmount(() => {
             </section>
         </template>
 
-        <!-- Hero full-bleed setinggi viewport (calc(100dvh - tinggi header
-             sticky 4.5rem), min 380px): section di bawahnya baru terlihat
-             saat di-scroll; teks hero boleh terpotong di viewport pendek
-             (keputusan user). Foto carousel menyedilkan tepi layar, judul +
+        <!-- Hero full-viewport: tinggi = 100dvh - tinggi header sticky per
+             breakpoint (mobile 84px, tablet & desktop 72px), sehingga
+             gabungan header + carousel tepat setara satu layar penuh pada
+             ponsel, tablet, dan desktop. Section di bawah carousel tertutup
+             sepenuhnya saat halaman pertama dibuka; baru terlihat saat
+             pengguna menggulir. Foto carousel menyedilkan tepi layar, judul +
              deskripsi ditumpangkan di bawah lewat gradasi navy.
              Crossfade lewat utility opacity, semua slide tumpang tindih. -->
         <section class="relative bg-white">
             <div
-                class="relative h-[calc(100dvh-4.5rem)] min-h-[380px] w-full overflow-hidden"
+                class="relative h-[calc(100dvh-84px)] w-full overflow-hidden md:h-[calc(100dvh-72px)]"
                 aria-label="Foto kantor kelurahan"
                 aria-roledescription="carousel"
             >
                 <img
                     v-for="(slide, index) in berandaSlides"
                     :key="slide.id"
-                    :src="slide.path"
+                    :src="slide.url"
                     alt=""
                     :loading="index === 0 ? 'eager' : 'lazy'"
                     draggable="false"
@@ -147,9 +149,10 @@ onBeforeUnmount(() => {
                 </button>
 
                 <!-- Blok judul: satu-satunya fokus per layar (lever antislop);
-                     pb-16 memberi jarak ke dot di bawahnya. -->
+                     jarak ke dot di bawahnya dipertahankan (pb lega di semua
+                     ukuran, mobile sedikit lebih rapat agar tak menabrak dot). -->
                 <div class="absolute inset-x-0 bottom-0">
-                    <div class="mx-auto max-w-3xl px-6 pb-16 text-center">
+                    <div class="mx-auto max-w-3xl px-5 pb-12 text-center sm:px-6 sm:pb-16">
                         <h1
                             class="font-display text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-4xl md:text-5xl"
                         >

@@ -37,7 +37,15 @@ Route::get('/', function () {
 
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
-        'berandaSlides' => BerandaSlide::query()->orderBy('sort')->get(['id', 'path', 'sort']),
+        'berandaSlides' => BerandaSlide::query()->orderBy('sort')->get(['id', 'path', 'sort'])
+            ->map(
+                fn (BerandaSlide $slide): array => [
+                    'id' => $slide->id,
+                    'path' => $slide->path,
+                    'url' => $slide->url,
+                    'sort' => $slide->sort,
+                ]
+            ),
     ]);
 })->name('home');
 

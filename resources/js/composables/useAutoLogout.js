@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 
 // ===== Auto-logout / Session Timeout karena inaktivitas (idle) =====
 // Catatan desain:
@@ -19,6 +19,8 @@ import { router } from '@inertiajs/vue3';
 //   URL langsung untuk pemanggilan axios dari non-component code.
 // - Flash message: setelah logout sukses, Inertia akan me-render halaman
 //   login dengan flash message yang dikirim oleh controller.
+// - Timer hanya berjalan saat user terautentikasi; di halaman publik /
+//   kondisi tamu, timer tidak aktif dan tidak memicu 401 di console.
 
 const LOGOUT_URL = '/logout';
 
@@ -31,8 +33,13 @@ let idleTimeout = null;
 let checkInterval = null;
 let lastActivityTime = Date.now();
 let warnedOnce = false;
+let running = false;
 const logoutTriggered = ref(false);
 const isWarning = ref(false);
+
+function isAuthenticated() {
+    return Boolean(usePage().props.auth?.user);
+}
 
 /** Reset timer idle, dipanggil tiap user beraktivitas. */
 function resetIdleTimer() {
@@ -45,6 +52,11 @@ function resetIdleTimer() {
 /** Pengecekan berbasis timestamp (sleep mode fix + peringatan idle). */
 function checkTimestamp() {
     if (document.hidden) return;
+    // Bila sesi sudah tidak valid (mis. user logout di tab lain), hentikan
+    if (!isAuthenticated()) {
+        stop();
+        return;
+    }
     const elapsed = Date.now() - lastActivityTime;
     if (elapsed > IDLE_THRESHOLD_MS && !logoutTriggered.value) {
         forceLogout('timestamp');
@@ -67,15 +79,17 @@ function forceLogout(reason) {
     // invalidate session dan catat ActivityLog.auth.logout
     router.post(LOGOUT_URL, {}, {
         onSuccess: () => {
-            // Setelah berhasil, arahkan ke halaman login
+            // Hentikan semua timer dan arahkan ke halaman login
+            stop();
             window.location.href = '/login';
         },
         onError: (err) => {
-            // Jangan redirect paksa bila post gagal — sesi mungkin sudah
+            // Jangan redirect paksa bila post gagal: sesi mungkin sudah
             // hangus oleh server, atau network terputus. Redirect akan
             // terjadi alami saat request berikutnya lewat middleware auth
             // Laravel.
-            console.warn('[auto-logout] router.post logout gagal, biarkan sesi berjalan', reason, err);
+            stop();
+            console.warn('[auto-logout] router.post logout gagal, sesi mungkin sudah kedaluwarsa', reason, err);
         },
         onFinish: () => {
             logoutTriggered.value = false;
@@ -85,6 +99,7 @@ function forceLogout(reason) {
 
 /** Update lastActivityTime dan reset timer. */
 function onActivity() {
+    if (!running) return;
     lastActivityTime = Date.now();
     isWarning.value = false;
     try {
@@ -97,11 +112,15 @@ function onActivity() {
 
 /** Daftar event yang menandakan aktivitas user. */
 const ACTIVITY_EVENTS = ['mousemove', 'keydown', 'scroll', 'click', 'touchstart', 'pointerdown'];
+let visibilityHandler = null;
 
 function start() {
+    // Hanya aktifkan timer bila user terautentikasi
+    if (!isAuthenticated()) return;
+
     // Ambil lastActivityTime dari localStorage HANYA bila belum basi
     // (kurang dari IDLE_THRESHOLD_MS). Jika basi (session lama / laptop
-    // sleep / reload setelah lama), jangan pakai — langsung reset ke
+    // sleep / reload setelah lama), jangan pakai: langsung reset ke
     // sekarang agar user baru login tidak langsung kena forceLogout
     // begitu AppLayout mount.
     try {
@@ -116,17 +135,20 @@ function start() {
         // ignore
     }
 
+    running = true;
+
     // Daftarkan event listener
     ACTIVITY_EVENTS.forEach((evt) => {
         window.addEventListener(evt, onActivity, { passive: true });
     });
 
     // visibilitychange: reset timer saat tab kembali aktif
-    document.addEventListener('visibilitychange', () => {
+    visibilityHandler = () => {
         if (document.visibilityState === 'visible') {
             onActivity();
         }
-    });
+    };
+    document.addEventListener('visibilitychange', visibilityHandler);
 
     // Interval pengecekan timestamp (sleep mode fix + peringatan idle)
     checkInterval = setInterval(checkTimestamp, CHECK_INTERVAL_MS);
@@ -141,14 +163,22 @@ function start() {
 }
 
 function stop() {
-    if (idleTimeout) clearTimeout(idleTimeout);
-    if (checkInterval) clearInterval(checkInterval);
+    running = false;
+    if (idleTimeout) {
+        clearTimeout(idleTimeout);
+        idleTimeout = null;
+    }
+    if (checkInterval) {
+        clearInterval(checkInterval);
+        checkInterval = null;
+    }
     ACTIVITY_EVENTS.forEach((evt) => {
         window.removeEventListener(evt, onActivity);
     });
-    document.removeEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') onActivity();
-    });
+    if (visibilityHandler) {
+        document.removeEventListener('visibilitychange', visibilityHandler);
+        visibilityHandler = null;
+    }
     logoutTriggered.value = false;
     isWarning.value = false;
 }

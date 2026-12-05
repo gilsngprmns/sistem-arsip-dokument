@@ -58,7 +58,7 @@ const iconBtn =
                         @click="emit('reset-password', user)"
                     >
                         <AppIcon name="key" :size="16" :stroke-width="1.8" class="h-4 w-4 text-slate-500" decorative />
-                        Reset Password
+                        Reset Kata Sandi
                     </button>
                     <button
                         v-if="!isSelf && canDeactivate"
