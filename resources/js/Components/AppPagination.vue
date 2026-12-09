@@ -1,7 +1,9 @@
 <script setup>
 import AppIcon from '@/Components/AppIcon.vue';
 import { router } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { translate } from '@/i18n/catalogs';
 
 // AppPagination: satu pola navigasi halaman untuk semua daftar admin/staf.
 // Pola: ← [87] → lalu "Halaman [ 87 ] dari 120".
@@ -31,6 +33,8 @@ const props = defineProps({
 });
 
 const p = computed(() => props.paginator?.meta ?? props.paginator ?? {});
+const page = usePage();
+const t = (key, replacements) => translate(page.props.locale ?? 'id', key, replacements);
 
 const currentPage = computed(() => Number(p.value.current_page ?? 1) || 1);
 const lastPage = computed(() => Number(p.value.last_page ?? 1) || 1);
@@ -39,8 +43,10 @@ const from = computed(() => Number(p.value.from ?? 0) || 0);
 const to = computed(() => Number(p.value.to ?? 0) || 0);
 
 const summary = computed(() => {
-    if (total.value === 0) return `0 ${props.noun}`;
-    return `Menampilkan ${from.value}-${to.value} dari ${total.value} ${props.noun}`;
+    const noun = t(`pagination.nouns.${props.noun}`);
+    return t(total.value === 0 ? 'pagination.empty' : 'pagination.summary', {
+        from: from.value, to: to.value, total: total.value, noun: noun.startsWith('pagination.') ? props.noun : noun,
+    });
 });
 
 const jumpInput = ref(String(currentPage.value));
@@ -83,7 +89,7 @@ const confirmJump = () => jump(jumpInput.value);
 </script>
 
 <template>
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100">
+    <nav :aria-label="t('pagination.pageLabel')" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100">
         <p class="text-xs text-slate-500">{{ summary }}</p>
 
         <div v-if="total > 0" class="flex flex-wrap items-center justify-center gap-2">
@@ -91,7 +97,7 @@ const confirmJump = () => jump(jumpInput.value);
                 type="button"
                 class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 disabled:cursor-not-allowed disabled:opacity-40"
                 :disabled="currentPage <= 1"
-                aria-label="Halaman sebelumnya"
+                :aria-label="t('pagination.previous')"
                 @click="goPrev"
             >
                 <AppIcon name="arrow-left" :size="18" :stroke-width="2" decorative />
@@ -99,23 +105,24 @@ const confirmJump = () => jump(jumpInput.value);
 
             <span
                 class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-lg bg-brand-blue px-2 text-sm font-semibold text-white"
-                aria-live="polite"
+                aria-current="page"
             >
                 {{ currentPage }}
             </span>
+            <span class="sr-only" aria-live="polite" aria-atomic="true">{{ t('pagination.page') }} {{ currentPage }} {{ t('pagination.of') }} {{ lastPage }}</span>
 
             <button
                 type="button"
                 class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 disabled:cursor-not-allowed disabled:opacity-40"
                 :disabled="currentPage >= lastPage"
-                aria-label="Halaman berikutnya"
+                :aria-label="t('pagination.next')"
                 @click="goNext"
             >
                 <AppIcon name="arrow-right" :size="18" :stroke-width="2" decorative />
             </button>
 
             <label class="flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-500">
-                Halaman
+                {{ t('pagination.page') }}
                 <input
                     v-model="jumpInput"
                     type="number"
@@ -123,12 +130,12 @@ const confirmJump = () => jump(jumpInput.value);
                     :max="lastPage"
                     inputmode="numeric"
                     class="h-9 w-16 rounded-lg border-slate-300 text-center text-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30"
-                    aria-label="Nomor halaman untuk dilompati"
+                    :aria-label="t('pagination.jump')"
                     @keyup.enter="confirmJump"
                     @blur="confirmJump"
                 >
-                <span>dari {{ lastPage }}</span>
+                <span>{{ t('pagination.of') }} {{ lastPage }}</span>
             </label>
         </div>
-    </div>
+    </nav>
 </template>

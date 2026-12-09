@@ -174,6 +174,7 @@ const ariaLabel = computed(
         :tabindex="disabled ? -1 : undefined"
         :aria-disabled="disabled ? true : undefined"
         :aria-label="ariaLabel"
+        :aria-current="active ? 'page' : undefined"
         :class="[
             baseClasses,
             stateClasses,

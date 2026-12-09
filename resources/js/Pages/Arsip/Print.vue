@@ -1,9 +1,10 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import AppIcon from '@/Components/AppIcon.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { institution } from '@/config/institution';
 import { computed, ref } from 'vue';
+import { formatDate as formatLocaleDate } from '@/i18n/format';
 
 const props = defineProps({
     arsip: {
@@ -13,6 +14,7 @@ const props = defineProps({
 });
 
 const arsip = computed(() => props.arsip);
+const page = usePage();
 
 // QR baru membuka URL detail arsip; pemindai tetap mendukung QR lama berisi kode.
 const qrImage = computed(() => arsip.value.qr_code_url || null);
@@ -41,24 +43,13 @@ const statusPengecekanLabel = computed(() => {
 // (riwayat dimuat dengan orderByDesc di controller, jadi index 0 = terbaru).
 const verifikasiTerakhir = computed(() => arsip.value.riwayat_pengecekan?.[0] ?? null);
 
-const tanggalSekarang = computed(() => {
-    const d = new Date();
-    const bulan = [
-        'Januari','Februari','Maret','April','Mei','Juni',
-        'Juli','Agustus','September','Oktober','November','Desember',
-    ];
-    return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
-});
+const tanggalSekarang = computed(() => formatLocaleDate(new Date(), page.props.locale, {
+    dateStyle: 'long',
+    timeZone: 'Asia/Jakarta',
+}));
 
 const formatTanggal = (value) => {
-    if (!value) return '-';
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return value;
-    const bulan = [
-        'Jan','Feb','Mar','Apr','Mei','Jun',
-        'Jul','Agu','Sep','Okt','Nov','Des',
-    ];
-    return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
+    return formatLocaleDate(value, page.props.locale);
 };
 
 const lokasiPenyimpanan = computed(() => {

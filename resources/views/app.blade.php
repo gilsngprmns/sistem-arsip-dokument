@@ -21,6 +21,7 @@
         @inertiaHead
     </head>
     <body class="font-sans antialiased text-slate-900">
+        <a class="skip-link" href="#main-content">{{ app()->getLocale() === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' }}</a>
         @inertia
     </body>
 </html>

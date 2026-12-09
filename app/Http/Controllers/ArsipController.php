@@ -162,14 +162,14 @@ class ArsipController extends Controller
         });
 
         if (request()->header('X-Inertia')) {
-            session()->flash('success', 'Dokumen arsip berhasil ditambahkan.');
+            session()->flash('success', __('messages.archive.created'));
 
             return Inertia::location(route('arsip.index'));
         }
 
         return redirect()
             ->route('arsip.index')
-            ->with('success', 'Dokumen arsip berhasil ditambahkan.');
+            ->with('success', __('messages.archive.created'));
     }
 
     /**
@@ -337,7 +337,7 @@ class ArsipController extends Controller
 
         return redirect()
             ->back()
-            ->with('success', 'Dokumen arsip berhasil diperbarui.');
+            ->with('success', __('messages.archive.updated'));
     }
 
     /**
@@ -383,11 +383,9 @@ class ArsipController extends Controller
             $affected = $query->delete();
         }
 
-        $label = $isAdmin ? 'dihapus permanen dari database' : 'berhasil dihapus';
-
         return redirect()
             ->route('arsip.index')
-            ->with('danger', "{$affected} dokumen arsip {$label}.");
+            ->with('danger', __($isAdmin ? 'messages.archive.bulk_deleted_permanently' : 'messages.archive.bulk_deleted', ['count' => $affected]));
     }
 
     /**
@@ -410,7 +408,7 @@ class ArsipController extends Controller
             DokumenArsip::RETENSI_STATUS_AKAN_KEDALUWARSA,
             DokumenArsip::RETENSI_STATUS_KEDALUWARSA,
         ], true)) {
-            return back()->with('danger', 'Dokumen belum memerlukan tindakan retensi.');
+            return back()->with('danger', __('messages.archive.retention_not_due'));
         }
 
         DB::transaction(function () use ($arsip, $request, $validated) {
@@ -427,12 +425,11 @@ class ArsipController extends Controller
         $seksi = $arsip->seksi?->nama_seksi ?? 'tanpa seksi';
         $pelaksana = $request->user()->name;
 
-        return back()->with('success', sprintf(
-            'Masa aktif dokumen %s di Seksi %s berhasil dipertahankan oleh %s.',
-            $arsip->kode_arsip,
-            $seksi,
-            $pelaksana
-        ));
+        return back()->with('success', __('messages.archive.retention_kept', [
+            'code' => $arsip->kode_arsip,
+            'section' => $seksi,
+            'user' => $pelaksana,
+        ]));
     }
 
     /**
@@ -468,7 +465,7 @@ class ArsipController extends Controller
             ]);
         });
 
-        return back()->with('success', 'Pengecekan berhasil dicatat.');
+        return back()->with('success', __('messages.archive.check_saved'));
     }
 
     /**
@@ -484,14 +481,14 @@ class ArsipController extends Controller
 
             return redirect()
                 ->route('arsip.index')
-                ->with('danger', 'Dokumen arsip telah dihapus permanen dari database.');
+                ->with('danger', __('messages.archive.permanently_deleted_admin'));
         }
 
         $arsip->delete();
 
         return redirect()
             ->route('arsip.index')
-            ->with('danger', 'Dokumen arsip berhasil dihapus.');
+            ->with('danger', __('messages.archive.deleted'));
     }
 
     /**
@@ -506,7 +503,7 @@ class ArsipController extends Controller
 
         return redirect()
             ->route('arsip.index')
-            ->with('danger', 'Dokumen arsip berhasil dihapus permanen dari database.');
+            ->with('danger', __('messages.archive.permanently_deleted'));
     }
 
     /**
@@ -523,7 +520,7 @@ class ArsipController extends Controller
 
         if ($arsip->status_arsip !== 'tersedia') {
             return back()->withErrors([
-                'sirkulasi' => 'Dokumen tidak tersedia untuk dipinjam.',
+                'sirkulasi' => __('messages.archive.unavailable_to_borrow'),
             ]);
         }
 
@@ -542,7 +539,7 @@ class ArsipController extends Controller
             );
         });
 
-        return back()->with('warning', 'Peminjaman berhasil dicatat.');
+        return back()->with('warning', __('messages.archive.borrowed'));
     }
 
     /**
@@ -558,7 +555,7 @@ class ArsipController extends Controller
 
         if ($arsip->status_arsip !== 'dipinjam') {
             return back()->withErrors([
-                'sirkulasi' => 'Dokumen tidak sedang dipinjam.',
+                'sirkulasi' => __('messages.archive.not_borrowed'),
             ]);
         }
 
@@ -573,11 +570,11 @@ class ArsipController extends Controller
                 $request->user()->id,
                 'dikembalikan',
                 null,
-                $validated['keterangan'] ?? 'Dokumen dikembalikan ke rak.',
+                $validated['keterangan'] ?? __('messages.archive.returned_to_shelf'),
             );
         });
 
-        return back()->with('success', 'Pengembalian berhasil dicatat.');
+        return back()->with('success', __('messages.archive.returned'));
     }
 
     /**
@@ -593,7 +590,7 @@ class ArsipController extends Controller
 
         if ($arsip->status_arsip !== 'hilang') {
             return back()->withErrors([
-                'sirkulasi' => 'Dokumen tidak berstatus hilang.',
+                'sirkulasi' => __('messages.archive.not_missing'),
             ]);
         }
 
@@ -608,11 +605,11 @@ class ArsipController extends Controller
                 $request->user()->id,
                 'ditemukan',
                 null,
-                $validated['keterangan'] ?? 'Dokumen ditemukan dan ditandai tersedia kembali.',
+                $validated['keterangan'] ?? __('messages.archive.found_available'),
             );
         });
 
-        return back()->with('success', 'Dokumen berhasil ditandai tersedia.');
+        return back()->with('success', __('messages.archive.available'));
     }
 
     /**
@@ -628,7 +625,7 @@ class ArsipController extends Controller
 
         if ($arsip->status_arsip === 'hilang') {
             return back()->withErrors([
-                'sirkulasi' => 'Dokumen sudah berstatus hilang.',
+                'sirkulasi' => __('messages.archive.already_missing'),
             ]);
         }
 
@@ -643,11 +640,11 @@ class ArsipController extends Controller
                 $request->user()->id,
                 'dihilangkan',
                 null,
-                $validated['keterangan'] ?? 'Dokumen ditandai hilang.',
+                $validated['keterangan'] ?? __('messages.archive.marked_missing'),
             );
         });
 
-        return back()->with('danger', 'Dokumen berhasil ditandai hilang.');
+        return back()->with('danger', __('messages.archive.missing'));
     }
 
     /**

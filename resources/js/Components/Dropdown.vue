@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue';
 
 const props = defineProps({
     align: {
@@ -25,13 +25,44 @@ const dropUp = ref(false);
 const triggerRef = ref(null);
 const menuRef = ref(null);
 const menuStyle = ref({ top: 0, left: 0 });
+const dropdownId = `dropdown-${useId().replace(/:/g, '')}`;
+
+const syncTriggerState = () => {
+    const trigger = triggerRef.value?.querySelector('button, [role="button"], a');
+    if (!trigger) return;
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', String(open.value));
+    trigger.setAttribute('aria-controls', dropdownId);
+};
+
+const menuItems = () => Array.from(menuRef.value?.querySelectorAll('[role="menuitem"]') ?? [])
+    .filter((item) => !item.hasAttribute('disabled') && item.getAttribute('aria-disabled') !== 'true');
+
+const onMenuKeydown = (event) => {
+    const items = menuItems();
+    const index = items.indexOf(document.activeElement);
+    if (!items.length) return;
+
+    let nextIndex;
+    if (event.key === 'ArrowDown') nextIndex = (index + 1 + items.length) % items.length;
+    else if (event.key === 'ArrowUp') nextIndex = (index - 1 + items.length) % items.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = items.length - 1;
+    else return;
+
+    event.preventDefault();
+    items[nextIndex].focus();
+};
 
 const GAP = 8;
 const EDGE_MARGIN = 8;
 
 let resizeObserver = null;
 
-const close = () => { open.value = false; };
+const close = (restoreFocus = false) => {
+    open.value = false;
+    if (restoreFocus) nextTick(() => triggerRef.value?.querySelector('button, [role="button"], a')?.focus());
+};
 
 const positionMenu = () => {
     if (!triggerRef.value || !menuRef.value) return;
@@ -72,10 +103,15 @@ const toggle = async () => {
     open.value = true;
     await nextTick();
     positionMenu();
+    if (menuItems()[0]) menuItems()[0].focus();
+    else menuRef.value?.focus();
 };
 
 const closeOnKey = (event) => {
-    if (event.key === 'Escape') close();
+    if (event.key === 'Escape' && open.value) {
+        event.preventDefault();
+        close(true);
+    }
 };
 
 const closeOnBlur = (event) => {
@@ -107,6 +143,7 @@ const checkTriggerVisibility = () => {
 };
 
 onMounted(() => {
+    syncTriggerState();
     document.addEventListener('keydown', closeOnKey, true);
     document.addEventListener('blur', closeOnBlur, true);
     window.addEventListener('resize', checkTriggerVisibility);
@@ -116,6 +153,11 @@ onMounted(() => {
     resizeObserver = new ResizeObserver(() => {
         if (open.value) positionMenu();
     });
+});
+
+watch(open, async () => {
+    await nextTick();
+    syncTriggerState();
 });
 
 onUnmounted(() => {
@@ -179,6 +221,9 @@ const alignmentClasses = computed(() => {
         >
             <div
                 v-show="open"
+                :id="dropdownId"
+                tabindex="-1"
+                role="menu"
                 ref="menuRef"
                 class="fixed z-[70] rounded-md shadow-lg"
                 :class="[widthClass, alignmentClasses]"
@@ -187,6 +232,7 @@ const alignmentClasses = computed(() => {
                     left: `${menuStyle.left}px`,
                 }"
                 @click="close"
+                @keydown="onMenuKeydown"
             >
                 <div
                     class="rounded-md ring-1 ring-black ring-opacity-5"

@@ -8,6 +8,7 @@ import SirkulasiModal from '@/Components/SirkulasiModal.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { formatDate as formatLocaleDate, formatDateTime as formatLocaleDateTime, formatRelativeTime } from '@/i18n/format';
 
 const props = defineProps({
     arsip: {
@@ -254,8 +255,6 @@ const confirmReset = () => {
 };
 
 const RIWAYAT_PREVIEW = 5;
-const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-
 const parseDate = (value) => {
     if (!value) return null;
     const date = new Date(value);
@@ -265,45 +264,17 @@ const parseDate = (value) => {
 const formatDate = (value) => {
     const date = parseDate(value);
     if (!date) return null;
-    return `${date.getDate()} ${MONTHS_ID[date.getMonth()]} ${date.getFullYear()}`;
+    return formatLocaleDate(value, page.props.locale);
 };
 
-const formatDateTime = (value) => {
-    const date = parseDate(value);
-    if (!date) return '-';
-    const dd = String(date.getDate()).padStart(2, '0');
-    const mm = String(date.getMonth() + 1).padStart(2, '0');
-    const yyyy = date.getFullYear();
-    const hh = String(date.getHours()).padStart(2, '0');
-    const min = String(date.getMinutes()).padStart(2, '0');
-    return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
-};
+const formatDateTime = (value) => formatLocaleDateTime(value, page.props.locale);
 
 const formatRelative = (value) => {
     const date = parseDate(value);
     if (!date) return '-';
 
     const diffMs = Date.now() - date.getTime();
-    const diffSec = Math.round(diffMs / 1000);
-    const absSec = Math.abs(diffSec);
-
-    if (absSec < 60) return 'baru saja';
-    if (absSec < 3600) {
-        const m = Math.floor(absSec / 60);
-        return `${m} menit lalu`;
-    }
-    if (absSec < 86400) {
-        const h = Math.floor(absSec / 3600);
-        return `${h} jam lalu`;
-    }
-    if (absSec < 86400 * 7) {
-        const d = Math.floor(absSec / 86400);
-        return `${d} hari lalu`;
-    }
-    if (absSec < 86400 * 30) {
-        const w = Math.floor(absSec / (86400 * 7));
-        return `${w} minggu lalu`;
-    }
+    if (diffMs < 7 * 24 * 60 * 60 * 1000) return formatRelativeTime(value, page.props.locale);
 
     return formatDate(value);
 };

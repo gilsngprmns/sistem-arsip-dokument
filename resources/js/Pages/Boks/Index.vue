@@ -435,22 +435,24 @@ const openQrModal = (boks) => {
                 <!-- Desktop: table (≥ lg) -->
                 <div class="hidden overflow-x-auto lg:block">
                     <table class="min-w-full text-left text-sm">
+                        <caption class="sr-only">Daftar boks arsip</caption>
                         <thead>
                             <tr class="border-b border-slate-200 text-slate-600">
-                                <th class="py-2 w-10 text-center">
+                                <th scope="col" class="py-2 w-10 text-center">
                                     <input type="checkbox" :checked="isAllSelected"
+                                        aria-label="Pilih semua boks pada halaman ini"
                                         class="h-4 w-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue/30"
                                         @change="onHeaderCheckboxChange" />
                                 </th>
-                                <th class="px-4 py-3 font-semibold text-center">Kode Boks</th>
-                                <th class="px-4 py-3 font-semibold text-center">Rak</th>
-                                <th class="px-4 py-3 font-semibold text-center">No. Baris</th>
-                                <th class="px-4 py-3 font-semibold text-center">No. Boks</th>
-                                <th class="px-4 py-3 font-semibold text-center">Keterangan</th>
-                                <th class="px-4 py-3 font-semibold text-center">Kapasitas</th>
-                                <th class="px-4 py-3 font-semibold text-center">Arsip</th>
-                                <th class="px-4 py-3 font-semibold text-center">Status</th>
-                                <th class="px-4 py-3 font-semibold text-center">Aksi</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Kode Boks</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Rak</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">No. Baris</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">No. Boks</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Keterangan</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Kapasitas</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Arsip</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Status</th>
+                                <th scope="col" class="px-4 py-3 font-semibold text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -464,6 +466,7 @@ const openQrModal = (boks) => {
                                 <td class="py-2.5 text-center" @click.stop>
                                     <input type="checkbox"
                                         :checked="selectedIds.includes(item.id)"
+                                        :aria-label="`Pilih boks ${item.kode_boks}`"
                                         class="h-4 w-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue/30"
                                         @change="(e) => onRowCheckboxChange(e, item.id)" />
                                 </td>
@@ -497,6 +500,7 @@ const openQrModal = (boks) => {
                                             type="button"
                                             class="rounded p-1 text-slate-400 hover:bg-brand-blue/10 hover:text-brand-blue"
                                             title="Lihat QR Code boks"
+                                            :aria-label="`Lihat QR Code boks ${item.kode_boks}`"
                                             @click="openQrModal(item)"
                                         >
                                             <AppIcon name="qr" :size="14" :stroke-width="2" class="h-3.5 w-3.5" decorative />
@@ -505,6 +509,7 @@ const openQrModal = (boks) => {
                                             type="button"
                                             class="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
                                             title="Edit boks"
+                                            :aria-label="`Edit boks ${item.kode_boks}`"
                                             @click="openEdit(item)"
                                         >
                                             <AppIcon name="edit" :size="14" :stroke-width="2" class="h-3.5 w-3.5" decorative />
@@ -513,6 +518,7 @@ const openQrModal = (boks) => {
                                             type="button"
                                             class="rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600"
                                             title="Hapus boks"
+                                            :aria-label="`Hapus boks ${item.kode_boks}`"
                                             @click="promptDelete(item)"
                                         >
                                             <AppIcon name="trash" :size="14" :stroke-width="2" class="h-3.5 w-3.5" decorative />

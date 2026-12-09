@@ -33,12 +33,12 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Atur ulang kata sandi" />
+        <Head :title="$t('auth.resetTitle')" />
 
         <div class="mb-8">
-            <p class="text-sm font-medium text-brand-blue">Pemulihan akun</p>
+            <p class="text-sm font-medium text-brand-blue">{{ $t('auth.recovery') }}</p>
             <h1 class="mt-3 font-display text-3xl font-bold tracking-tight text-brand-navy">
-                Atur ulang kata sandi
+                {{ $t('auth.resetTitle') }}
             </h1>
             <p class="mt-3 text-sm leading-7 text-slate-500">
                 Buat kata sandi baru untuk akun Anda. Gunakan kombinasi yang mudah diingat oleh Anda,
@@ -64,7 +64,7 @@ const submit = () => {
             </div>
 
             <div>
-                <InputLabel for="password" value="Kata sandi baru" />
+                <InputLabel for="password" :value="$t('auth.newPassword')" />
 
                 <TextInput
                     id="password"
@@ -79,7 +79,7 @@ const submit = () => {
             </div>
 
             <div>
-                <InputLabel for="password_confirmation" value="Konfirmasi kata sandi" />
+                <InputLabel for="password_confirmation" :value="$t('auth.confirmPassword')" />
 
                 <TextInput
                     id="password_confirmation"
@@ -95,7 +95,7 @@ const submit = () => {
 
             <div class="pt-2">
                 <PrimaryButton class="w-full" :disabled="form.processing">
-                    Simpan kata sandi baru
+                    {{ $t('auth.saveNewPassword') }}
                 </PrimaryButton>
             </div>
         </form>

@@ -1,5 +1,6 @@
 <script setup>
 import { institution } from '@/config/institution';
+import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -37,6 +38,7 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="min-h-screen bg-[#F4F7FB] text-slate-900">
+        <div class="fixed right-4 top-4 z-40"><LanguageSwitcher /></div>
         <div class="grid min-h-screen lg:grid-cols-[minmax(360px,0.85fr)_minmax(480px,1.15fr)]">
             <!-- Sidebar kiri (skeleton) -->
             <aside
@@ -161,7 +163,7 @@ onBeforeUnmount(() => {
             </aside>
 
             <!-- Panel kanan (skeleton) -->
-            <main v-if="isLoading" class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-16 xl:px-24">
+            <main v-if="isLoading" id="main-content" tabindex="-1" class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-16 xl:px-24">
                 <div class="flex justify-end">
                     <div class="h-6 w-16 rounded bg-slate-200" />
                 </div>
@@ -184,7 +186,7 @@ onBeforeUnmount(() => {
             </main>
 
             <!-- Panel kanan (asli) -->
-            <main v-else class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-16 xl:px-24">
+            <main v-else id="main-content" tabindex="-1" class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-16 xl:px-24">
                 <div class="flex justify-end">
                     <Link
                         href="/"

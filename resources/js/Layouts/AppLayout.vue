@@ -1,11 +1,12 @@
 <script setup>
 import AppIcon from '@/Components/AppIcon.vue';
 import Sidebar from '@/Components/Sidebar.vue';
+import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
 import { useStafOnline } from '@/composables/useStafOnline';
 import { useAutoLogout } from '@/composables/useAutoLogout';
 import { institution } from '@/config/institution';
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 
 defineProps({
     activeSeksiId: {
@@ -85,6 +86,7 @@ function dismissWelcome() {
 const SIDEBAR_STORAGE_KEY = 'siparsip.sidebar.collapsed';
 
 const mobileOpen = ref(false);
+const mobileMenuButton = ref(null);
 const desktopCollapsed = ref(false);
 
 const readCollapsedPreference = () => {
@@ -99,13 +101,20 @@ const toggleDesktopSidebar = () => {
     desktopCollapsed.value = !desktopCollapsed.value;
 };
 
-const closeMobile = () => {
+const closeMobile = (restoreFocus = true) => {
     mobileOpen.value = false;
+    if (restoreFocus) nextTick(() => mobileMenuButton.value?.focus());
+};
+
+const openMobile = async () => {
+    mobileOpen.value = true;
+    await nextTick();
+    document.querySelector('#mobile-sidebar-panel button[aria-label="Tutup menu"]')?.focus();
 };
 
 const onKeydown = (event) => {
     if (event.key === 'Escape' && mobileOpen.value) {
-        mobileOpen.value = false;
+        closeMobile();
     }
 };
 
@@ -187,13 +196,15 @@ onUnmounted(() => {
                 <div class="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:px-6 lg:px-8">
                     <!-- Mobile: baris terpisah agar search tidak menabrak Menu; sm+: ikut flex row -->
                     <div class="flex items-center gap-3 sm:contents">
+                        <LanguageSwitcher class="lg:hidden" />
                         <button
                             type="button"
                             class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-sm font-semibold text-slate-700 transition duration-200 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 sm:px-3 lg:hidden"
-                            aria-label="Buka menu"
+                            ref="mobileMenuButton"
+                            aria-label="Buka menu utama"
                             :aria-expanded="mobileOpen"
                             aria-controls="mobile-sidebar"
-                            @click="mobileOpen = true"
+                            @click="openMobile"
                         >
                             <AppIcon name="menu" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
                             <span class="hidden sm:inline">Menu</span>
@@ -233,6 +244,7 @@ onUnmounted(() => {
                         {{ stafOnlineCount > 0 ? `${stafOnlineCount} Staf Online` : 'Tidak Ada Staf' }}
                     </span>
                     <div class="hidden min-w-0 flex-1 sm:block" aria-hidden="true" />
+                    <LanguageSwitcher class="hidden lg:inline-flex" />
                     <!-- Ruang bekas search bar: lebar & tinggi (34px) disamakan dengan input sebelumnya agar header tidak mengecil -->
                     <div class="relative min-w-0 w-full flex-1 sm:max-w-xl">
                         <div class="h-[34px] w-full" aria-hidden="true" />
@@ -284,8 +296,7 @@ onUnmounted(() => {
             <!-- Skeleton header -->
             <div
                 v-if="isLoading && $slots['skeleton-header']"
-                role="status"
-                aria-live="polite"
+                aria-hidden="true"
                 class="motion-safe:animate-pulse border-b border-slate-200 px-4 py-5 sm:px-6 lg:px-8"
             >
                 <slot name="skeleton-header" />
@@ -298,11 +309,11 @@ onUnmounted(() => {
                 <slot name="header" />
             </header>
 
-            <main class="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 print:min-w-0 print:flex-1 print:px-0 print:py-0">
+            <main id="main-content" tabindex="-1" :aria-busy="isLoading" class="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 print:min-w-0 print:flex-1 print:px-0 print:py-0">
+                <p v-if="isLoading" class="sr-only" role="status">Memuat konten utama</p>
                 <div
                     v-if="isLoading && $slots.skeleton"
-                    role="status"
-                    aria-live="polite"
+                    aria-hidden="true"
                     class="motion-safe:animate-pulse"
                 >
                     <slot name="skeleton" />

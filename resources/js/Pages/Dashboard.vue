@@ -4,6 +4,7 @@ import AppSelect from '@/Components/AppSelect.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { useStafOnline } from '@/composables/useStafOnline';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { formatDate as formatLocaleDate } from '@/i18n/format';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
@@ -311,10 +312,7 @@ const adminShortcuts = computed(() => [
 ]);
 
 /* ============ Helpers ============ */
-const formatDate = (value) =>
-    value
-        ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(value))
-        : '-';
+const formatDate = (value) => formatLocaleDate(value, page.props.locale);
 
 const loanDeadlineLabel = (loan) => {
     if (loan.sisa_hari === null || loan.sisa_hari === undefined) {

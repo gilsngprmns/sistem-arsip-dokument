@@ -3,6 +3,8 @@ import ActionButtons from '@/Components/ActionButtons.vue';
 import AppPagination from '@/Components/AppPagination.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { formatDate as formatLocaleDate } from '@/i18n/format';
 
 const props = defineProps({
     rows: {
@@ -18,6 +20,7 @@ const props = defineProps({
         default: () => [],
     },
 });
+const page = usePage();
 
 const emit = defineEmits([
     'edit', 'view', 'label', 'pinjam', 'kembalikan',
@@ -91,10 +94,7 @@ const statusBadge = (status) => {
     return map[status] || map.tersedia;
 };
 
-const formatDate = (value) => {
-    if (!value) return '-';
-    return String(value).substring(0, 10);
-};
+const formatDate = (value) => formatLocaleDate(value, page.props.locale);
 
 const pihak = (row) => {
     if (row.jenis_surat === 'masuk') {
@@ -136,6 +136,7 @@ const fileUrl = (row) => {
                         type="checkbox"
                         :value="String(row.id)"
                         :checked="selectedIds.includes(String(row.id))"
+                        :aria-label="`Pilih arsip ${row.kode_arsip}`"
                         class="mt-2 h-4 w-4 shrink-0 rounded border-slate-300 text-brand-blue focus:ring-brand-blue/30 cursor-pointer"
                         @change="toggleRow(String(row.id))"
                     />
@@ -208,24 +209,26 @@ const fileUrl = (row) => {
                  ~772px), min-width memicu scroll horizontal; kolom Tindakan sticky
                  right-0 tetap menempel di sisi kanan saat digulir. -->
             <table class="w-full min-w-[880px] text-left text-sm">
+                <caption class="sr-only">Daftar dokumen arsip</caption>
                 <thead class="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                     <tr>
-                        <th class="w-10 px-2.5 py-3 sm:px-4">
+                        <th scope="col" class="w-10 px-2.5 py-3 sm:px-4">
                             <input
                                 type="checkbox"
                                 :checked="isAllSelected"
                                 :indeterminate="isIndeterminate"
+                                aria-label="Pilih semua dokumen pada halaman ini"
                                 class="h-4 w-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue/30 cursor-pointer"
                                 @change="toggleAll"
                             />
                         </th>
-                        <th class="w-[120px] px-2.5 py-3 font-semibold sm:w-[140px] sm:px-4">Kode Arsip</th>
-                        <th class="px-2.5 py-3 font-semibold sm:px-4">Informasi Surat</th>
-                        <th class="w-[64px] px-2.5 py-3 font-semibold sm:w-[80px] sm:px-4">Seksi</th>
-                        <th class="w-[60px] px-2.5 py-3 font-semibold sm:w-[70px] sm:px-4">Jenis</th>
-                        <th class="w-[88px] px-2.5 py-3 font-semibold sm:w-[100px] sm:px-4">File Digital</th>
-                        <th class="w-[88px] px-2.5 py-3 font-semibold sm:w-[100px] sm:px-4">Status</th>
-                        <th class="sticky right-0 z-10 whitespace-nowrap border-l border-slate-100 bg-slate-50 px-2.5 py-3 font-semibold sm:px-4">Tindakan</th>
+                        <th scope="col" class="w-[120px] px-2.5 py-3 font-semibold sm:w-[140px] sm:px-4">Kode Arsip</th>
+                        <th scope="col" class="px-2.5 py-3 font-semibold sm:px-4">Informasi Surat</th>
+                        <th scope="col" class="w-[64px] px-2.5 py-3 font-semibold sm:w-[80px] sm:px-4">Seksi</th>
+                        <th scope="col" class="w-[60px] px-2.5 py-3 font-semibold sm:w-[70px] sm:px-4">Jenis</th>
+                        <th scope="col" class="w-[88px] px-2.5 py-3 font-semibold sm:w-[100px] sm:px-4">File Digital</th>
+                        <th scope="col" class="w-[88px] px-2.5 py-3 font-semibold sm:w-[100px] sm:px-4">Status</th>
+                        <th scope="col" class="sticky right-0 z-10 whitespace-nowrap border-l border-slate-100 bg-slate-50 px-2.5 py-3 font-semibold sm:px-4">Tindakan</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -239,19 +242,21 @@ const fileUrl = (row) => {
                                 type="checkbox"
                                 :value="String(row.id)"
                                 :checked="selectedIds.includes(String(row.id))"
+                                :aria-label="`Pilih arsip ${row.kode_arsip}`"
                                 class="h-4 w-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue/30 cursor-pointer"
                                 @change="toggleRow(String(row.id))"
                             />
                         </td>
-                        <td class="w-[120px] px-2.5 py-3 align-top sm:w-[140px] sm:px-4">
+                        <th scope="row" class="w-[120px] px-2.5 py-3 align-top text-left font-normal sm:w-[140px] sm:px-4">
                             <button
                                 type="button"
+                                :aria-label="`Lihat rincian arsip ${row.kode_arsip}`"
                                 class="block break-words font-semibold text-brand-blue hover:underline"
                                 @click="emit('view', row)"
                             >
                                 {{ row.kode_arsip }}
                             </button>
-                        </td>
+                        </th>
                         <td class="min-w-[180px] px-2.5 py-3 align-top sm:px-4">
                             <div class="break-words font-semibold text-slate-800">{{ row.nomor_surat }}</div>
                             <div class="mt-0.5 text-xs text-slate-500">

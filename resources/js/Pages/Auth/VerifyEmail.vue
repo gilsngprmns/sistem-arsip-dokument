@@ -23,16 +23,15 @@ const verificationLinkSent = computed(
 
 <template>
     <GuestLayout>
-        <Head title="Verifikasi email" />
+        <Head :title="$t('auth.verifyEmail')" />
 
         <div class="mb-8">
-            <p class="text-sm font-medium text-brand-blue">Aktivasi akun</p>
+            <p class="text-sm font-medium text-brand-blue">{{ $t('auth.verifyTitle') }}</p>
             <h1 class="mt-3 font-display text-3xl font-bold tracking-tight text-brand-navy">
-                Verifikasi alamat email
+                {{ $t('auth.verifyEmail') }}
             </h1>
             <p class="mt-3 text-sm leading-7 text-slate-500">
-                Sebelum mulai, silakan verifikasi alamat email Anda melalui tautan yang kami kirim.
-                Jika belum menerima email, Anda dapat meminta pengiriman ulang.
+                {{ $t('auth.verifyIntro') }}
             </p>
         </div>
 
@@ -40,12 +39,12 @@ const verificationLinkSent = computed(
             v-if="verificationLinkSent"
             class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
         >
-            Tautan verifikasi baru telah dikirim ke alamat email Anda.
+            {{ $t('auth.verifySent') }}
         </div>
 
         <form class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" @submit.prevent="submit">
             <PrimaryButton :disabled="form.processing">
-                Kirim ulang email verifikasi
+                {{ $t('auth.resend') }}
             </PrimaryButton>
 
             <Link
@@ -54,7 +53,7 @@ const verificationLinkSent = computed(
                 as="button"
                 class="inline-flex min-h-11 items-center justify-center rounded-lg px-2 text-sm font-semibold text-slate-500 transition duration-200 hover:text-brand-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40"
             >
-                Keluar
+                {{ $t('auth.logout') }}
             </Link>
         </form>
     </GuestLayout>

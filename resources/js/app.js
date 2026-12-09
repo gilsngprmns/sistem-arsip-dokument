@@ -7,6 +7,7 @@ import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { reveal } from './directives/reveal';
 import AppIcon from './Components/AppIcon.vue';
+import { translate } from './i18n/catalogs';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Arsip Dokumen Grogol Selatan';
 
@@ -18,7 +19,12 @@ createInertiaApp({
             import.meta.glob('./Pages/**/*.vue'),
         ),
     setup({ el, App, props, plugin }) {
-        return createApp({ render: () => h(App, props) })
+        const app = createApp({ render: () => h(App, props) });
+        app.config.globalProperties.$t = function (key, replacements) {
+            return translate(this.$page?.props?.locale ?? 'id', key, replacements);
+        };
+
+        return app
             .use(plugin)
             .use(ZiggyVue)
             .directive('reveal', reveal)

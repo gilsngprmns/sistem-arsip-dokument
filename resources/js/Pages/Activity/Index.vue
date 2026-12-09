@@ -5,6 +5,7 @@ import AppSelect from '@/Components/AppSelect.vue';
 import { useActivityLogLive } from '@/composables/useActivityLogLive';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
+import { formatDateTime as formatLocaleDateTime } from '@/i18n/format';
 
 const props = defineProps({
     activities: {
@@ -28,7 +29,7 @@ const props = defineProps({
 // --- Format waktu: "21 Okt 2026, 18.52.10" (zona Asia/Jakarta) ---
 const formatDateTime = (value) =>
     value
-        ? new Intl.DateTimeFormat('id-ID', {
+        ? formatLocaleDateTime(value, page.props.locale, {
               day: '2-digit',
               month: 'short',
               year: 'numeric',
@@ -37,7 +38,7 @@ const formatDateTime = (value) =>
               second: '2-digit',
               hour12: false,
               timeZone: 'Asia/Jakarta',
-          }).format(new Date(value))
+          })
         : '-';
 
 const actionMap = {
@@ -315,12 +316,13 @@ watch(hasActiveFilters, () => {
 
 const lastPolledLabel = computed(() => {
     if (!lastPolled.value) return '';
-    return new Intl.DateTimeFormat('id-ID', {
+    return formatLocaleDateTime(lastPolled.value, page.props.locale, {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
         hour12: false,
-    }).format(lastPolled.value);
+        timeZone: 'Asia/Jakarta',
+    });
 });
 
 // ── Data gabungan untuk tabel: live + Inertia ──────────────────────────

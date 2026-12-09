@@ -81,7 +81,7 @@ const isLockedOut = computed(() =>
                 {{ institution.accessNotice }}
             </p>
             <h1 class="text-lg font-semibold tracking-tight text-brand-navy">
-                Masuk ke sistem
+                {{ $t('auth.title') }}
             </h1>
         </div>
 
@@ -96,20 +96,23 @@ const isLockedOut = computed(() =>
             v-if="isLockedOut"
             class="mb-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
             role="alert"
+            id="login-lock-error"
         >
             <AppIcon name="lock" :size="18" :stroke-width="1.8" class="mt-0.5 shrink-0" decorative />
             <span>
-                <strong class="font-semibold">Akun terkunci permanen.</strong>
+                <strong class="font-semibold">{{ $t('auth.locked') }}</strong>
                 {{ form.errors.email }}
             </span>
         </div>
 
         <form v-reveal :style="{ transitionDelay: '150ms' }" class="space-y-5" @submit.prevent="submit">
             <div>
-                <InputLabel for="email" value="Alamat email" class="text-slate-700" />
+                <InputLabel for="email" :value="$t('auth.email')" class="text-slate-700" />
 
                 <TextInput
                     id="email"
+                    :aria-describedby="isLockedOut ? 'login-lock-error' : 'login-email-error'"
+                    :aria-invalid="form.errors.email ? 'true' : undefined"
                     type="email"
                     class="mt-2 block w-full rounded-lg border-slate-300 px-4 py-3 shadow-sm focus:border-brand-blue focus:ring-brand-blue"
                     v-model="form.email"
@@ -119,24 +122,26 @@ const isLockedOut = computed(() =>
                 />
 
                 <!-- Pesan akun dinonaktifkan sudah tampil di alert merah di atas form -->
-                <InputError v-if="!isLockedOut" class="mt-2" :message="form.errors.email" />
+                <InputError id="login-email-error" v-if="!isLockedOut" class="mt-2" :message="form.errors.email" />
             </div>
 
             <div>
                 <div class="flex items-center justify-between gap-3">
-                    <InputLabel for="password" value="Kata sandi" class="text-slate-700" />
+                    <InputLabel for="password" :value="$t('auth.password')" class="text-slate-700" />
                     <Link
                         v-if="canResetPassword"
                         :href="route('password.request')"
                         class="text-xs font-semibold text-brand-blue transition duration-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40"
                     >
-                        Lupa kata sandi?
+                        {{ $t('auth.forgot') }}
                     </Link>
                 </div>
 
                 <div class="relative mt-2">
                     <TextInput
                         id="password"
+                        aria-describedby="login-password-error"
+                        :aria-invalid="form.errors.password ? 'true' : undefined"
                         :type="showPassword ? 'text' : 'password'"
                         class="block w-full rounded-lg border-slate-300 px-4 py-3 pr-12 shadow-sm focus:border-brand-blue focus:ring-brand-blue"
                         v-model="form.password"
@@ -146,8 +151,8 @@ const isLockedOut = computed(() =>
                     <button
                         type="button"
                         class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 transition duration-200 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40"
-                        :title="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                        :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                        :title="$t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')"
+                        :aria-label="$t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')"
                         @click="showPassword = !showPassword"
                     >
                         <AppIcon v-if="!showPassword" name="eye" :size="20" :stroke-width="1.8" class="h-5 w-5" decorative />
@@ -155,13 +160,13 @@ const isLockedOut = computed(() =>
                     </button>
                 </div>
 
-                <InputError class="mt-2" :message="form.errors.password" />
+                <InputError id="login-password-error" class="mt-2" :message="form.errors.password" />
             </div>
 
             <div>
                 <label class="flex min-h-11 items-center">
                     <Checkbox name="remember" v-model:checked="form.remember" />
-                    <span class="ms-2 text-sm text-slate-500">Ingat perangkat ini</span>
+                    <span class="ms-2 text-sm text-slate-500">{{ $t('auth.rememberDevice') }}</span>
                 </label>
             </div>
 
@@ -173,19 +178,19 @@ const isLockedOut = computed(() =>
                 >
                     <span class="flex items-center justify-center gap-2">
                         <AppIcon v-if="form.processing" name="loader" :size="16" :stroke-width="4" class="h-4 w-4 animate-spin" decorative />
-                        {{ form.processing ? 'Memproses' : 'Masuk' }}
+                        {{ form.processing ? $t('auth.processing') : $t('auth.signIn') }}
                     </span>
                 </PrimaryButton>
             </div>
         </form>
 
         <p v-reveal :style="{ transitionDelay: '300ms' }" class="mt-8 text-sm leading-7 text-slate-500">
-            Butuh akun atau reset sandi?
+            {{ $t('auth.accountHelp') }}
             <Link
                 :href="route('bantuan')"
                 class="font-semibold text-brand-blue transition duration-200 hover:text-blue-800 hover:underline"
             >
-                Lihat bantuan
+                {{ $t('auth.viewHelp') }}
             </Link>
         </p>
     </GuestLayout>

@@ -4,6 +4,8 @@ import Modal from '@/Components/Modal.vue';
 import { Link } from '@inertiajs/vue3';
 import { posisiLokasi } from '@/utils/posisiLokasi';
 import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { formatDate as formatLocaleDate } from '@/i18n/format';
 
 const props = defineProps({
     show: {
@@ -17,8 +19,9 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'edit', 'label', 'pinjam', 'kembalikan', 'settersedia', 'tandahilang']);
+const page = usePage();
 
-const formatDate = (value) => (value ? String(value).substring(0, 10) : '-');
+const formatDate = (value) => formatLocaleDate(value, page.props.locale);
 
 const titikRakLabel = computed(() => posisiLokasi(props.arsip) || 'Belum diisi');
 

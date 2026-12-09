@@ -160,7 +160,7 @@ class OtpPasswordController extends Controller
             $retryAfter = RateLimiter::availableIn($verifyKey);
             return response()->json([
                 'error' => 'rate-limited',
-                'message' => 'Terlalu banyak percobaan salah. Silahkan tunggu '.ceil($retryAfter / 60).' menit sebelum mencoba lagi.',
+                'message' => __('messages.otp.rate_limited', ['minutes' => ceil($retryAfter / 60)]),
                 'retryAfter' => $retryAfter,
             ], 429);
         }
@@ -181,7 +181,7 @@ class OtpPasswordController extends Controller
 
             return response()->json([
                 'error' => 'otp',
-                'message' => 'Kode OTP salah atau kadaluarsa.',
+                'message' => __('messages.otp.invalid_or_expired'),
             ], 422);
         }
 
@@ -200,7 +200,7 @@ class OtpPasswordController extends Controller
 
             return response()->json([
                 'error' => 'otp',
-                'message' => 'Kode OTP telah kadaluarsa. Silahkan minta kode baru.',
+                'message' => __('messages.otp.expired_request_new'),
             ], 422);
         }
 
@@ -214,7 +214,7 @@ class OtpPasswordController extends Controller
 
             return response()->json([
                 'error' => 'otp',
-                'message' => 'Kode OTP salah. Silahkan periksa kembali.',
+                'message' => __('messages.otp.invalid'),
             ], 422);
         }
 
@@ -246,10 +246,10 @@ class OtpPasswordController extends Controller
                 'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*?_-]).{10,}$/',
             ],
         ], [
-            'password.required' => 'Kata sandi wajib diisi.',
-            'password.min' => 'Kata sandi minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
-            'password.regex' => 'Kata sandi minimal 10 karakter dan wajib mengandung huruf besar, huruf kecil, angka, serta karakter unik (simbol).',
-            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'password.required' => __('messages.user.password_required'),
+            'password.min' => __('messages.user.password_requirements'),
+            'password.regex' => __('messages.user.password_requirements'),
+            'password.confirmed' => __('messages.otp.password_confirmation_mismatch'),
         ]);
 
         $email = $request->email;
@@ -267,7 +267,7 @@ class OtpPasswordController extends Controller
             ]);
 
             throw ValidationException::withMessages([
-                'otp' => ['Kode OTP salah atau kadaluarsa.'],
+                'otp' => [__('messages.otp.invalid_or_expired')],
             ]);
         }
 
@@ -280,7 +280,7 @@ class OtpPasswordController extends Controller
             ]);
 
             throw ValidationException::withMessages([
-                'email' => ['Pengguna tidak ditemukan.'],
+                'email' => [__('messages.otp.user_not_found')],
             ]);
         }
 

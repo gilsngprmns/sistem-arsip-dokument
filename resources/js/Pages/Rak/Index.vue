@@ -401,19 +401,21 @@ const inlineRakErrors = computed(() => {
             <!-- Desktop: table (≥ lg) -->
             <div class="hidden overflow-x-auto lg:block">
                 <table class="min-w-full text-left text-sm">
+                    <caption class="sr-only">Daftar rak arsip</caption>
                     <thead>
                         <tr class="border-b border-slate-200 text-slate-600">
-                            <th class="py-2 w-10 text-center">
+                            <th scope="col" class="py-2 w-10 text-center">
                                 <input type="checkbox" :checked="isAllSelected"
+                                    aria-label="Pilih semua rak pada halaman ini"
                                     class="h-4 w-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue/30"
                                     @change="onHeaderCheckboxChange" />
                             </th>
-                            <th class="px-3 py-3 font-semibold text-center">Kode Rak</th>
-                            <th class="px-3 py-3 font-semibold text-center">Nama Rak</th>
-                            <th class="px-3 py-3 font-semibold text-center">No.</th>
-                            <th class="px-3 py-3 font-semibold text-center">Seksi</th>
-                            <th class="px-3 py-3 font-semibold text-center">Status</th>
-                            <th class="px-3 py-3 font-semibold text-center">Aksi</th>
+                            <th scope="col" class="px-3 py-3 font-semibold text-center">Kode Rak</th>
+                            <th scope="col" class="px-3 py-3 font-semibold text-center">Nama Rak</th>
+                            <th scope="col" class="px-3 py-3 font-semibold text-center">No.</th>
+                            <th scope="col" class="px-3 py-3 font-semibold text-center">Seksi</th>
+                            <th scope="col" class="px-3 py-3 font-semibold text-center">Status</th>
+                            <th scope="col" class="px-3 py-3 font-semibold text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -424,6 +426,7 @@ const inlineRakErrors = computed(() => {
                             <td class="py-2.5 text-center" @click.stop>
                                 <input type="checkbox"
                                     :checked="selectedIds.includes(item.id)"
+                                    :aria-label="`Pilih rak ${item.kode_rak}`"
                                     class="h-4 w-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue/30"
                                     @change="(e) => onRowCheckboxChange(e, item.id)" />
                             </td>
@@ -441,6 +444,7 @@ const inlineRakErrors = computed(() => {
                                         type="button"
                                         class="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-blue"
                                         title="Edit rak"
+                                        :aria-label="`Edit rak ${item.kode_rak}`"
                                         @click="openEditRak(item)"
                                     >
                                         <AppIcon name="edit" :size="16" :stroke-width="2" class="h-4 w-4" decorative />
@@ -449,6 +453,7 @@ const inlineRakErrors = computed(() => {
                                         type="button"
                                         class="rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600"
                                         title="Hapus rak"
+                                        :aria-label="`Hapus rak ${item.kode_rak}`"
                                         @click="promptDeleteRak(item.id)"
                                     >
                                         <AppIcon name="trash" :size="16" :stroke-width="2" class="h-4 w-4" decorative />

@@ -39,7 +39,7 @@ class RakArsipController extends Controller
 
         RakArsip::create($validated);
 
-        return redirect()->route('rak.index')->with('success', 'Rak arsip berhasil ditambahkan.');
+        return redirect()->route('rak.index')->with('success', __('messages.rack.created'));
     }
 
     public function update(Request $request, RakArsip $rak): RedirectResponse
@@ -55,19 +55,19 @@ class RakArsipController extends Controller
 
         $rak->update($validated);
 
-        return redirect()->route('rak.index')->with('success', 'Rak arsip berhasil diperbarui.');
+        return redirect()->route('rak.index')->with('success', __('messages.rack.updated'));
     }
 
     public function destroy(RakArsip $rak): RedirectResponse
     {
         if ($rak->dokumenArsip()->count() > 0) {
             return redirect()->route('rak.index')
-                ->with('error', "Rak {$rak->kode_rak} masih berisi arsip. Pindahkan arsip terlebih dahulu.");
+                ->with('error', __('messages.rack.not_empty', ['code' => $rak->kode_rak]));
         }
 
         $rak->delete();
 
-        return redirect()->route('rak.index')->with('danger', 'Rak arsip berhasil dihapus.');
+        return redirect()->route('rak.index')->with('danger', __('messages.rack.deleted'));
     }
 
     public function destroyBulk(Request $request): RedirectResponse
@@ -89,6 +89,6 @@ class RakArsipController extends Controller
         ]);
 
         return redirect()->route('rak.index')
-            ->with('danger', "$deleted rak arsip berhasil dihapus.");
+            ->with('danger', __('messages.rack.bulk_deleted', ['count' => $deleted]));
     }
 }

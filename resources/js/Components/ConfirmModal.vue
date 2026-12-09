@@ -49,7 +49,7 @@ const confirm = () => emit('confirm');
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100">
                     <AppIcon name="warning" :size="20" :stroke-width="2" class="h-5 w-5 text-rose-600" decorative />
                 </div>
-                <p class="text-sm text-slate-600">{{ message }}</p>
+                <p class="text-sm text-slate-600" data-modal-description>{{ message }}</p>
             </div>
         </div>
 

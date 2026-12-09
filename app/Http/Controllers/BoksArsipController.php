@@ -32,7 +32,7 @@ class BoksArsipController extends Controller
 
         DB::transaction(fn () => BoksArsip::create($validated));
 
-        return $this->redirectWithBoks('Boks arsip berhasil ditambahkan.');
+        return $this->redirectWithBoks(__('messages.box.created'));
     }
 
     public function update(Request $request, BoksArsip $boks): RedirectResponse
@@ -49,19 +49,19 @@ class BoksArsipController extends Controller
 
         DB::transaction(fn () => $boks->update($validated));
 
-        return $this->redirectWithBoks('Boks arsip berhasil diperbarui.');
+        return $this->redirectWithBoks(__('messages.box.updated'));
     }
 
     public function destroy(BoksArsip $boks): RedirectResponse
     {
         if ($boks->dokumenArsip()->count() > 0) {
             return redirect()->route('boks.index')
-                ->with('error', "Boks {$boks->kode_boks} masih berisi arsip. Pindahkan arsip terlebih dahulu.");
+                ->with('error', __('messages.box.not_empty', ['code' => $boks->kode_boks]));
         }
 
         $boks->delete();
 
-        return $this->redirectWithBoks('Boks arsip berhasil dihapus.');
+        return $this->redirectWithBoks(__('messages.box.deleted'));
     }
 
     public function destroyBulk(Request $request): RedirectResponse
@@ -86,7 +86,7 @@ class BoksArsipController extends Controller
 
         return redirect()
             ->route('boks.index')
-            ->with('success', "$deleted boks arsip berhasil dihapus.")
+            ->with('success', __('messages.box.bulk_deleted', ['count' => $deleted]))
             ->with('inertia.shared.boks', $data['boks'])
             ->with('inertia.shared.rakList', $data['rakList']);
     }

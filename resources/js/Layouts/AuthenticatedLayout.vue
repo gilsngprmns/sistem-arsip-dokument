@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
@@ -8,12 +8,34 @@ import { Link } from '@inertiajs/vue3';
 import { institution } from '@/config/institution';
 
 const showingNavigationDropdown = ref(false);
+const mobileNavigationButton = ref(null);
+
+const toggleMobileNavigation = async () => {
+    showingNavigationDropdown.value = !showingNavigationDropdown.value;
+    await nextTick();
+    if (showingNavigationDropdown.value) {
+        document.querySelector('#responsive-navigation nav a')?.focus();
+    } else {
+        mobileNavigationButton.value?.focus();
+    }
+};
+
+const closeMobileNavigationOnEscape = (event) => {
+    if (event.key === 'Escape' && showingNavigationDropdown.value) {
+        showingNavigationDropdown.value = false;
+        nextTick(() => mobileNavigationButton.value?.focus());
+    }
+};
+
+onMounted(() => window.addEventListener('keydown', closeMobileNavigationOnEscape));
+onUnmounted(() => window.removeEventListener('keydown', closeMobileNavigationOnEscape));
 </script>
 
 <template>
     <div>
         <div class="min-h-screen bg-gray-100">
             <nav
+                aria-label="Navigasi utama"
                 class="border-b border-gray-100 bg-white"
             >
                 <!-- Primary Navigation Menu -->
@@ -88,10 +110,12 @@ const showingNavigationDropdown = ref(false);
                         <!-- Hamburger -->
                         <div class="-me-2 flex items-center sm:hidden">
                             <button
-                                @click="
-                                    showingNavigationDropdown =
-                                        !showingNavigationDropdown
-                                "
+                                type="button"
+                                ref="mobileNavigationButton"
+                                :aria-label="showingNavigationDropdown ? 'Tutup menu navigasi' : 'Buka menu navigasi'"
+                                aria-controls="responsive-navigation"
+                                :aria-expanded="showingNavigationDropdown"
+                                @click="toggleMobileNavigation"
                                 class="inline-flex items-center justify-center rounded-md p-2 text-gray-400 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-500 focus:bg-gray-100 focus:text-gray-500 focus:outline-none"
                             >
                                 <AppIcon
@@ -117,20 +141,21 @@ const showingNavigationDropdown = ref(false);
 
                 <!-- Responsive Navigation Menu -->
                 <div
+                    id="responsive-navigation"
                     :class="{
                         block: showingNavigationDropdown,
                         hidden: !showingNavigationDropdown,
                     }"
                     class="sm:hidden"
                 >
-                    <div class="space-y-1 pb-3 pt-2">
+                    <nav aria-label="Navigasi seluler" class="space-y-1 pb-3 pt-2">
                         <ResponsiveNavLink
                             :href="route('dashboard')"
                             :active="route().current('dashboard')"
                         >
                             Dashboard
                         </ResponsiveNavLink>
-                    </div>
+                    </nav>
 
                     <!-- Responsive Settings Options -->
                     <div
@@ -174,7 +199,7 @@ const showingNavigationDropdown = ref(false);
             </header>
 
             <!-- Page Content -->
-            <main>
+            <main id="main-content" tabindex="-1">
                 <slot />
             </main>
         </div>

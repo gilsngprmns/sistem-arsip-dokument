@@ -50,7 +50,7 @@ const iconBtn =
                 </button>
             </template>
             <template #content>
-                <div class="py-1" role="menu">
+                <div class="py-1">
                     <button
                         type="button"
                         class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"

@@ -62,10 +62,14 @@ class AuthenticatedSessionController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $locale = in_array($request->session()->get('locale'), ['id', 'en'], true)
+            ? $request->session()->get('locale')
+            : 'id';
 
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
+        $request->session()->put('locale', $locale);
 
         $request->session()->regenerateToken();
 

@@ -19,6 +19,14 @@ const props = defineProps({
         type: String,
         default: '',
     },
+    errorId: {
+        type: String,
+        default: undefined,
+    },
+    invalid: {
+        type: Boolean,
+        default: false,
+    },
     id: {
         type: String,
         default: '',
@@ -191,6 +199,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside));
             aria-haspopup="listbox"
             :aria-expanded="open"
             :aria-label="label || undefined"
+            :aria-invalid="invalid ? 'true' : undefined"
+            :aria-describedby="errorId"
             @click="measure(); open = !open"
             @keydown="onTriggerKeydown"
         >

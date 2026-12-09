@@ -105,7 +105,7 @@ class PasswordResetTest extends TestCase
         ]);
 
         $response->assertStatus(422);
-        $response->assertJson(['error' => 'otp', 'message' => 'Kode OTP salah. Silahkan periksa kembali.']);
+        $response->assertJson(['error' => 'otp', 'message' => 'Kode OTP salah. Silakan periksa kembali.']);
     }
 
     public function test_password_can_be_reset_with_valid_otp(): void
@@ -170,7 +170,22 @@ class PasswordResetTest extends TestCase
 
         // Setelah melewati 3 menit, token dianggap kadaluarsa
         $response->assertStatus(422);
-        $response->assertJson(['error' => 'otp', 'message' => 'Kode OTP telah kadaluarsa. Silahkan minta kode baru.']);
+        $response->assertJson(['error' => 'otp', 'message' => 'Kode OTP telah kedaluwarsa. Silakan minta kode baru.']);
+    }
+
+    public function test_otp_verification_error_uses_the_selected_english_locale(): void
+    {
+        $user = User::factory()->create(['email' => 'test@example.com']);
+        DB::table('password_reset_tokens')->insert([
+            'email' => $user->email,
+            'token' => hash('sha256', '123456'),
+            'created_at' => now(),
+        ]);
+
+        $this->withSession(['locale' => 'en'])
+            ->postJson(route('password.otp.verify'), ['email' => $user->email, 'otp' => '000000'])
+            ->assertStatus(422)
+            ->assertJson(['error' => 'otp', 'message' => 'The OTP is incorrect. Check it and try again.']);
     }
 
     public function test_otp_still_valid_within_3_minutes(): void

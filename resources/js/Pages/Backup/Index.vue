@@ -6,6 +6,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { formatDateTime as formatLocaleDateTime } from '@/i18n/format';
 
 const props = defineProps({
     totalArsip: {
@@ -63,8 +64,7 @@ const formatUkur = (bytes) => {
 
 const formatWaktu = (iso) => {
     if (!iso) return '';
-    const d = new Date(iso);
-    return d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+    return formatLocaleDateTime(iso, page.props.locale);
 };
 
 const showConfirm = ref(false);

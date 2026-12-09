@@ -143,7 +143,7 @@ class BackupController extends Controller
 
         return redirect()
             ->route('backup.index')
-            ->with('success', 'Cadangan lengkap telah dibuat dan disimpan.');
+            ->with('success', __('messages.backup.created'));
     }
 
     /**

@@ -195,6 +195,28 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'kode_arsip' => 'Archive code',
+        'nomor_surat' => 'Letter number',
+        'perihal' => 'Document subject',
+        'jenis_surat' => 'Letter type',
+        'sifat_surat' => 'Letter classification',
+        'tanggal_surat' => 'Letter date',
+        'tanggal_diterima' => 'Received date',
+        'asal_instansi' => 'Applicant / originating institution',
+        'tujuan_instansi' => 'Destination institution',
+        'seksi_id' => 'Section',
+        'rak_id' => 'Archive rack',
+        'boks_id' => 'Storage box',
+        'kode_boks' => 'Box code',
+        'nomor_baris' => 'Row number',
+        'nomor_boks' => 'Box number',
+        'keterangan_posisi' => 'Location details',
+        'catatan' => 'Notes / rack location',
+        'lampiran' => 'Attachment',
+        'email' => 'Email address',
+        'password' => 'Password',
+        'name' => 'Full name',
+    ],
 
 ];

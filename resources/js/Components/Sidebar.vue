@@ -280,9 +280,10 @@ const closeLightbox = () => {
 
         <!-- Konten menu: satu-satunya area yang bisa scroll. Header (atas)
              dan pin profil/Keluar (bawah) tetap mengunci di tempat. -->
-        <div
+        <nav
             class="sidebar-menu-scroll min-h-0 flex-1 overscroll-contain overflow-y-auto py-3"
             :class="collapsed ? 'px-2' : 'px-3'"
+            :aria-label="$t('navigation.main')"
         >
             <!-- GRUP MAIN -->
             <div class="flex flex-col gap-1">
@@ -290,13 +291,13 @@ const closeLightbox = () => {
                     v-show="!collapsed"
                     class="mb-1.5 px-3 text-xs font-bold uppercase tracking-wider text-slate-400"
                 >
-                    Main
+                    {{ $t('navigation.sectionMain') }}
                 </p>
 
                 <!-- Dashboard -->
                 <SidebarNavItem
                     icon="dashboard"
-                    label="Dashboard"
+                    :label="$t('navigation.dashboard')"
                     :href="route('dashboard')"
                     :rail="collapsed"
                     :active="route().current('dashboard')"
@@ -307,7 +308,7 @@ const closeLightbox = () => {
                 <div class="flex items-center gap-0.5">
                     <SidebarNavItem
                         icon="archive"
-                        label="Semua Dokumen"
+                        :label="$t('navigation.allDocuments')"
                         :href="route('arsip.index')"
                         :rail="collapsed"
                         :active="isAllDocumentsActive"
@@ -318,7 +319,7 @@ const closeLightbox = () => {
                         v-show="!collapsed"
                         type="button"
                         class="inline-flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-all duration-200 ease-out hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 active:scale-[0.98]"
-                        :aria-label="setExpanded ? 'Tutup daftar seksi' : 'Buka daftar seksi'"
+                        :aria-label="$t(setExpanded ? 'navigation.closeSections' : 'navigation.openSections')"
                         :aria-expanded="setExpanded"
                         @click.stop="setExpanded = !setExpanded"
                     >
@@ -364,13 +365,13 @@ const closeLightbox = () => {
                     v-show="!collapsed"
                     class="mb-1.5 px-3 text-xs font-bold uppercase tracking-wider text-slate-400"
                 >
-                    Operasional
+                    {{ $t('navigation.sectionOperations') }}
                 </p>
                 <div v-if="collapsed" class="mx-2 my-2 border-t border-white/10" />
 
                 <SidebarNavItem
                     icon="file-plus"
-                    label="Tambah Dokumen"
+                    :label="$t('navigation.addDocument')"
                     :href="route('arsip.create')"
                     :rail="collapsed"
                     :active="route().current('arsip.create')"
@@ -379,7 +380,7 @@ const closeLightbox = () => {
 
                 <SidebarNavItem
                     icon="scan"
-                    label="Pindai QR Berkas"
+                    :label="$t('navigation.scanDocument')"
                     :href="route('scan.index')"
                     :rail="collapsed"
                     :active="route().current('scan.*')"
@@ -399,7 +400,7 @@ const closeLightbox = () => {
 
                 <SidebarNavItem
                     icon="rak"
-                    label="Rak"
+                    :label="$t('navigation.racks')"
                     :href="route('rak.index')"
                     :rail="collapsed"
                     :active="route().current('rak.*')"
@@ -408,7 +409,7 @@ const closeLightbox = () => {
 
                 <SidebarNavItem
                     icon="box"
-                    label="Boks"
+                    :label="$t('navigation.boxes')"
                     :href="route('boks.index')"
                     :rail="collapsed"
                     :active="route().current('boks.*')"
@@ -428,7 +429,7 @@ const closeLightbox = () => {
 
                 <SidebarNavItem
                     icon="users"
-                    label="Manajemen Pengguna"
+                    :label="$t('navigation.users')"
                     :href="route('users.index')"
                     :rail="collapsed"
                     :active="route().current('users.*')"
@@ -437,7 +438,7 @@ const closeLightbox = () => {
 
                 <SidebarNavItem
                     icon="activity"
-                    label="Log Aktivitas"
+                    :label="$t('navigation.activity')"
                     :href="route('activity.index')"
                     :rail="collapsed"
                     :active="route().current('activity.*')"
@@ -446,7 +447,7 @@ const closeLightbox = () => {
 
                 <SidebarNavItem
                     icon="backup"
-                    label="Cadangkan & Pulihkan"
+                    :label="$t('navigation.backup')"
                     :href="route('backup.index')"
                     :rail="collapsed"
                     :active="route().current('backup.*')"
@@ -458,7 +459,7 @@ const closeLightbox = () => {
                 <!-- Halaman Publik: toggle + sub-list -->
                 <SidebarNavItem
                     icon="layout"
-                    label="Halaman Publik"
+                    :label="$t('navigation.publicPages')"
                     mode="button"
                     :rail="collapsed"
                     chevron="down"
@@ -478,7 +479,7 @@ const closeLightbox = () => {
                     >
                         <SidebarNavItem
                             icon="carousel"
-                            label="Foto Carousel"
+                            :label="$t('navigation.slides')"
                             :href="route('halaman-publik.beranda')"
                             :active="route().current('halaman-publik.beranda')"
                             @navigate="onNavClick"
@@ -486,7 +487,7 @@ const closeLightbox = () => {
 
                         <SidebarNavItem
                             icon="manfaat"
-                            label="Kartu Manfaat"
+                            :label="$t('navigation.benefits')"
                             :href="route('halaman-publik.manfaat')"
                             :active="route().current('halaman-publik.manfaat')"
                             @navigate="onNavClick"
@@ -494,7 +495,7 @@ const closeLightbox = () => {
 
                         <SidebarNavItem
                             icon="alur"
-                            label="Langkah Prosedur"
+                            :label="$t('navigation.procedureSteps')"
                             :href="route('halaman-publik.alur-kerja')"
                             :active="route().current('halaman-publik.alur-kerja')"
                             @navigate="onNavClick"
@@ -502,7 +503,7 @@ const closeLightbox = () => {
 
                         <SidebarNavItem
                             icon="faq"
-                            label="FAQ Bantuan"
+                            :label="$t('navigation.faq')"
                             :href="route('halaman-publik.faq')"
                             :active="route().current('halaman-publik.faq')"
                             @navigate="onNavClick"
@@ -511,7 +512,7 @@ const closeLightbox = () => {
                     <div v-else-if="!collapsed" />
                 </transition>
             </div>
-        </div>
+        </nav>
 
         <!-- PIN BAWAH: mengunci di dasar sidebar (di luar area scroll),
              jadi profil + Keluar selalu terlihat tanpa ikut ter-scroll. -->

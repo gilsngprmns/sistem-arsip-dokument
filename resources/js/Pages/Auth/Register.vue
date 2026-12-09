@@ -6,12 +6,12 @@ import { Head, Link } from '@inertiajs/vue3';
 
 <template>
     <GuestLayout>
-        <Head title="Pendaftaran tidak tersedia" />
+        <Head :title="$t('auth.registrationUnavailable')" />
 
         <div class="mb-8">
             <p class="text-sm font-medium text-brand-blue">{{ institution.accessNotice }}</p>
             <h1 class="mt-3 font-display text-3xl font-bold tracking-tight text-brand-navy">
-                Pendaftaran mandiri tidak tersedia
+                {{ $t('auth.registrationIntro') }}
             </h1>
             <p class="mt-3 text-sm leading-7 text-slate-500">
                 {{ institution.eligibility }}
@@ -26,13 +26,13 @@ import { Head, Link } from '@inertiajs/vue3';
                 :href="route('bantuan')"
                 class="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white transition duration-200 hover:bg-blue-700"
             >
-                Buka halaman bantuan
+                {{ $t('auth.openHelp') }}
             </Link>
             <Link
                 :href="route('login')"
                 class="inline-flex min-h-11 items-center justify-center rounded-lg px-2 text-sm font-semibold text-slate-500 transition duration-200 hover:text-brand-navy"
             >
-                Sudah punya akun? Masuk
+                {{ $t('auth.alreadyHaveAccount') }}
             </Link>
         </div>
     </GuestLayout>

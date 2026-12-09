@@ -8,7 +8,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 
 const props = defineProps({
     show: {
@@ -85,6 +85,7 @@ const emptyForm = () => ({
 });
 
 const form = useForm(emptyForm());
+const formElement = ref(null);
 
 const filteredBoksList = computed(() => {
     if (!form.rak_id) return [];
@@ -248,6 +249,36 @@ const submit = () => {
     const successOptions = {
         forceFormData: true,
         preserveScroll: true,
+        onError: async (errors) => {
+            await nextTick();
+            let firstInvalidControl = null;
+
+            for (const field of Object.keys(errors)) {
+                const control = Array.from(formElement.value?.querySelectorAll('input, select, textarea, button') ?? [])
+                    .find((element) => element.id === field || element.name === field);
+                if (!control) continue;
+
+                control.setAttribute('aria-invalid', 'true');
+                let ancestor = control.parentElement;
+                while (ancestor && ancestor !== formElement.value) {
+                    const errorContainer = Array.from(ancestor.children)
+                        .find((element) => element.hasAttribute('data-input-error'));
+                    if (errorContainer) {
+                        const errorId = `arsip-${field.replace(/[^A-Za-z0-9_-]/g, '-')}-error`;
+                        errorContainer.id = errorId;
+                        const describedBy = new Set((control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean));
+                        describedBy.add(errorId);
+                        control.setAttribute('aria-describedby', Array.from(describedBy).join(' '));
+                        break;
+                    }
+                    ancestor = ancestor.parentElement;
+                }
+
+                if (!firstInvalidControl) firstInvalidControl = control;
+            }
+
+            firstInvalidControl?.focus();
+        },
         onSuccess: () => {
             close();
             props.onFinish?.();
@@ -283,7 +314,7 @@ const submit = () => {
             </div>
         </div>
 
-        <form class="space-y-4 px-6 py-5" @submit.prevent="submit">
+        <form ref="formElement" class="space-y-4 px-6 py-5" @submit.prevent="submit">
             <div>
                 <InputLabel for="seksi_id" value="Seksi Penanggung Jawab *" />
                 <AppSelect

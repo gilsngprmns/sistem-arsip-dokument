@@ -5,8 +5,25 @@
 @layer base {
     /* Fokus keyboard terlihat; mouse klik tidak menambah cincin berlebih */
     :focus-visible {
-        outline: 2px solid #2E6BE6;
-        outline-offset: 2px;
+        outline: 2px solid #2E6BE6 !important;
+        outline-offset: 2px !important;
+    }
+
+    .skip-link {
+        position: fixed;
+        z-index: 1000;
+        top: 0.75rem;
+        left: 0.75rem;
+        transform: translateY(calc(-100% - 1rem));
+        border-radius: 0.5rem;
+        background: #fff;
+        color: #0f172a;
+        padding: 0.75rem 1rem;
+        box-shadow: 0 0 0 2px #2e6be6;
+    }
+
+    .skip-link:focus {
+        transform: translateY(0);
     }
 
     /* Kontras teks dasar di atas latar terang */
@@ -24,6 +41,30 @@
 @layer utilities {
     .touch-target {
         @apply inline-flex min-h-11 min-w-11 items-center justify-center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+@media (forced-colors: active) {
+    :focus-visible {
+        outline-color: CanvasText !important;
+    }
+
+    .skip-link {
+        color: CanvasText;
+        background: Canvas;
+        border: 2px solid LinkText;
+        box-shadow: none;
     }
 }
 

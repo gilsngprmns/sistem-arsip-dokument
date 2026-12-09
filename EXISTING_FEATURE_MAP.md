@@ -1,0 +1,23 @@
+# Existing Feature Map
+
+Status describes code and test evidence, not a live production verification. “Partial / unverified” means implementation exists but production behavior was not exercised.
+
+| Module | Frontend | Backend | Data / dependencies | Status and risks |
+|---|---|---|---|---|
+| Login, verification, password / OTP reset | `Pages/Auth/*` | `Auth/*Controller`, `OtpPasswordController`, `LoginRequest`, `routes/auth.php` | `users`, password reset tokens; mail config | Implemented with feature tests for core flows; SMTP delivery and production abuse controls unknown. |
+| User management / roles | `Pages/Users/Index.vue` | `UserManagementController`, admin/active middleware | `users`, `seksi`; activity log | CRUD, activation, password reset, bulk and hard delete routes exist; `AdminModulesTest`, `SeksiAccessTest`; verify authorization edge cases. |
+| Dashboard | `Pages/Dashboard.vue` | inline `/dashboard` closure in `routes/web.php` | documents, users, boxes, racks, circulation, logs | Rich aggregated metrics/alerts; `DashboardOperationsTest`. High route-query coupling and metric regression risk. |
+| Document archive | `Pages/Arsip/*`, shared archive components | `ArsipController`, `Store/UpdateArsipRequest`, number generator, observer | `dokumen_arsip`, section/location, file and history tables | CRUD, filters, bulk actions and exports; multiple feature tests. Controller centralization creates broad regression surface. |
+| Location: section/rack/box | `Pages/Rak/Index.vue`, `Pages/Boks/Index.vue`, archive forms | `RakArsipController`, `BoksArsipController` | `seksi` -> `rak_arsip` -> `boks_arsip` -> documents | Admin management and location hierarchy implemented; `AdminModulesTest`, archive position tests. Building/room are constants in `RakArsip`, not CRUD tables. |
+| QR generation / scan | `Pages/Scan/*`, `QrScanner.vue`, `Boks/QrCode.vue` | `UnifiedQrCodeService`, `ArsipController::qrSvg`, `BoksArsipController`, `BoksScanController` | `kode_arsip`, `kode_boks`, legacy `qr_code_path`, `qr_path` | Both scan workflows and QR tests exist; public box scan is explicitly unauthenticated. Current QR generation uses absolute `APP_URL`; public/private paths need deploy validation. |
+| Inspection history | `Arsip/Show.vue` | `ArsipController::pengecekan` | `riwayat_pengecekan_arsip` | Implemented; test coverage in archive/feature tests not exhaustively mapped. |
+| Circulation / loans | archive pages/dashboard | `ArsipController::pinjam`, `kembalikan`, `settersedia`, `tandahilang` | `riwayat_sirkulasi`, documents, users | Implemented; loan deadlines and lost/found extensions; tests include `TandaiHilangTest`, dashboard operations. |
+| Retention | archive forms/detail/index/dashboard | `DokumenArsip` retention methods, controller actions | retention columns on `dokumen_arsip`, acting user FK | Calculated/status/filter/action code and `RetensiArsipTest`; no scheduled notification delivery found, only dashboard/index counts. |
+| Activity audit / online staff | `Pages/Activity/Index.vue`, composables | `ActivityLogController`, `StafOnlineController`, `RecordActivity` | `activity_logs`, session/cache | Polling endpoints throttle 120/min; tests exist. Polling and cache/session behavior production-dependent. |
+| Reports / printing | `Arsip/Print.vue`, module screens | `ReportController`, `ArsipController::print/exportExcel`, `app/Exports/*` | DB records and spreadsheet package | Excel exports tested; print is HTML/CSS via browser, not generated accessible PDF. |
+| PDF encryption / file management | archive forms/detail | `PdfEncryptionService`, upload/download actions | private local disk, encryption metadata/hash | Encrypted private storage, controlled downloads, tests `PdfEncryptionSecurityTest`; unencrypted uploads also local private. Key rotation/restore compatibility operationally unknown. |
+| Backup / restore | `Pages/Backup/Index.vue` | `BackupController`, `BackupService`, `BundleBackupService`, command | DB tables + file disks / `storage` | Admin routes, bundle import/export and `BackupTest`; restore is sensitive, cross-disk and transaction boundary risks. |
+| Public site content | public/admin content pages | `HalamanPublikController`, inline public route closures | `beranda_slides`, `manfaat`, `alur_kerja`, `faq` | Dynamic content CRUD/tests; stored text is single-language and is shown directly. |
+| Profile / avatar | `Pages/Profile/*` | `ProfileController`, storage controller | `users.avatar_path`, public disk | Authenticated avatar access through guarded storage endpoint; profile tests exist. |
+
+OCR, TTS, STT, multilingual switching and dedicated API token client architecture: not found in inspected dependencies/routes/source.

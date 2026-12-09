@@ -560,6 +560,7 @@ onUnmounted(() => {
         <div
             v-if="retensiAlert > 0"
             class="mb-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3"
+            role="status"
         >
             <AppIcon name="alert-triangle" :size="18" :stroke-width="1.8" class="mt-0.5 h-[18px] w-[18px] shrink-0 text-rose-500" decorative />
             <div class="flex-1 text-sm text-rose-800">
@@ -571,6 +572,7 @@ onUnmounted(() => {
         <div
             v-if="flashSuccess && flashVisible"
             class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+            role="status"
         >
             {{ flashSuccess }}
         </div>
@@ -578,6 +580,7 @@ onUnmounted(() => {
         <div
             v-if="flashWarning && flashWarningVisible"
             class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800"
+            role="status"
         >
             {{ flashWarning }}
         </div>
@@ -585,6 +588,7 @@ onUnmounted(() => {
         <div
             v-if="flashDanger && flashDangerVisible"
             class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+            role="alert"
         >
             {{ flashDanger }}
         </div>
@@ -609,6 +613,7 @@ onUnmounted(() => {
                         ref="searchInput"
                         v-model="localFilters.q"
                         type="search"
+                        aria-label="Cari arsip berdasarkan nomor, perihal, atau rak"
                         title="Tekan / untuk fokus ke pencarian"
                         class="h-10 w-full rounded-lg border border-slate-300 pl-10 pr-20 text-[13px] shadow-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30"
                         placeholder="Cari nomor, perihal, atau rak..."

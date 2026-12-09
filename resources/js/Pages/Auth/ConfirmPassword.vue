@@ -19,21 +19,21 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Konfirmasi kata sandi" />
+        <Head :title="$t('auth.confirmTitle')" />
 
         <div class="mb-8">
-            <p class="text-sm font-medium text-brand-blue">Keamanan</p>
+            <p class="text-sm font-medium text-brand-blue">{{ $t('auth.security') }}</p>
             <h1 class="mt-3 font-display text-3xl font-bold tracking-tight text-brand-navy">
-                Konfirmasi kata sandi
+                {{ $t('auth.confirmTitle') }}
             </h1>
             <p class="mt-3 text-sm leading-7 text-slate-500">
-                Area ini memerlukan konfirmasi. Masukkan kata sandi Anda untuk melanjutkan.
+                {{ $t('auth.confirmIntro') }}
             </p>
         </div>
 
         <form class="space-y-5" @submit.prevent="submit">
             <div>
-                <InputLabel for="password" value="Kata sandi" />
+                <InputLabel for="password" :value="$t('auth.password')" />
                 <TextInput
                     id="password"
                     type="password"
@@ -48,7 +48,7 @@ const submit = () => {
 
             <div class="pt-2">
                 <PrimaryButton class="w-full" :disabled="form.processing">
-                    Konfirmasi
+                    {{ $t('auth.confirm') }}
                 </PrimaryButton>
             </div>
         </form>

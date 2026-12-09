@@ -1,8 +1,9 @@
 <script setup>
 import ImageLightbox from '@/Components/ImageLightbox.vue';
+import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
 import { institution } from '@/config/institution';
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 defineProps({
     canLogin: {
@@ -15,6 +16,18 @@ const year = new Date().getFullYear();
 
 /* ============ Panel menu mobile/tablet di bawah header sticky ============ */
 const mobileNavOpen = ref(false);
+const mobileNavButton = ref(null);
+
+const closeMobileNav = (restoreFocus = true) => {
+    mobileNavOpen.value = false;
+    if (restoreFocus) nextTick(() => mobileNavButton.value?.focus());
+};
+
+const openMobileNav = async () => {
+    mobileNavOpen.value = true;
+    await nextTick();
+    document.querySelector('#public-mobile-navigation a')?.focus();
+};
 
 const NAV_TRANSITION_MS = 260;
 const NAV_SHIFT_PX = 8;
@@ -48,7 +61,7 @@ const onNavLeave = (element, done) => {
 };
 
 const onWindowKeydown = (event) => {
-    if (event.key === 'Escape') mobileNavOpen.value = false;
+    if (event.key === 'Escape' && mobileNavOpen.value) closeMobileNav();
 };
 
 onMounted(() => {
@@ -86,10 +99,10 @@ onBeforeUnmount(() => {
 });
 
 const navItems = [
-    { label: 'Beranda', routeName: 'home' },
-    { label: 'Manfaat', routeName: 'fitur' },
-    { label: 'Prosedur', routeName: 'alur-kerja' },
-    { label: 'Bantuan', routeName: 'bantuan' },
+    { key: 'navigation.home', routeName: 'home' },
+    { key: 'navigation.features', routeName: 'fitur' },
+    { key: 'navigation.procedure', routeName: 'alur-kerja' },
+    { key: 'navigation.help', routeName: 'bantuan' },
 ];
 
 const hasPhone = computed(() => Boolean(institution.phone?.trim()));
@@ -125,8 +138,7 @@ const closeLogoLightbox = () => {
         <header
             v-if="isLoading"
             class="relative z-50 motion-safe:animate-pulse border-b border-gray-100 bg-white shadow-sm"
-            role="status"
-            aria-live="polite"
+            aria-hidden="true"
         >
             <span class="sr-only">Memuat navigasi…</span>
             <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
@@ -192,17 +204,19 @@ const closeLogoLightbox = () => {
                 </div>
 
                 <div class="flex shrink-0 items-center gap-2 md:gap-4">
+                    <LanguageSwitcher />
                     <!-- Deretan menu horizontal hanya di desktop (lg+); di
                          mobile & tablet header ringkas (identitas + Masuk +
                          hamburger) agar tak mendorong keluar batas kanan. -->
-                    <nav class="hidden flex-none items-center gap-5 text-sm lg:flex">
+                    <nav aria-label="Navigasi utama" class="hidden flex-none items-center gap-5 text-sm lg:flex">
                         <Link
                             v-for="item in navItems"
                             :key="item.routeName"
                             :href="route(item.routeName)"
                             :class="linkClass(item.routeName)"
+                            :aria-current="route().current(item.routeName) ? 'page' : undefined"
                         >
-                            {{ item.label }}
+                            {{ $t(item.key) }}
                         </Link>
                     </nav>
 
@@ -211,22 +225,24 @@ const closeLogoLightbox = () => {
                         :href="route('dashboard')"
                         class="inline-flex h-9 shrink-0 items-center rounded-lg bg-brand-blue px-3 text-sm font-semibold text-white transition duration-200 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 focus-visible:ring-offset-2 md:h-11 md:px-4"
                     >
-                        Buka Dashboard
+                        {{ $t('navigation.dashboard') }}
                     </Link>
                     <Link
                         v-else-if="canLogin"
                         :href="route('login')"
                         class="inline-flex h-9 shrink-0 items-center rounded-lg bg-brand-blue px-3 text-sm font-semibold text-white transition duration-200 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 focus-visible:ring-offset-2 md:h-11 md:px-4"
                     >
-                        Masuk
+                        {{ $t('navigation.login') }}
                     </Link>
 
                     <button
                         type="button"
                         class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition duration-200 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40 md:h-11 md:w-11 lg:hidden"
+                        ref="mobileNavButton"
                         :aria-expanded="mobileNavOpen"
-                        aria-label="Buka menu navigasi"
-                        @click="mobileNavOpen = !mobileNavOpen"
+                        aria-controls="public-mobile-navigation"
+                        :aria-label="mobileNavOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'"
+                        @click="mobileNavOpen ? closeMobileNav(false) : openMobileNav()"
                     >
                         <AppIcon
                             v-if="!mobileNavOpen"
@@ -263,10 +279,10 @@ const closeLogoLightbox = () => {
                 @leave="onNavLeave"
             >
                 <nav
-                    v-if="mobileNavOpen"
+                    v-show="mobileNavOpen"
+                    id="public-mobile-navigation"
                     class="absolute left-0 right-0 top-full border-t border-slate-100 bg-white px-4 pb-3 pt-1 shadow-lg lg:hidden"
-                    role="navigation"
-                    aria-label="Menu navigasi"
+                    aria-label="Navigasi seluler"
                 >
                     <div class="flex flex-col gap-1">
                         <Link
@@ -274,9 +290,10 @@ const closeLogoLightbox = () => {
                             :key="item.routeName"
                             :href="route(item.routeName)"
                             :class="mobileLinkClass(item.routeName)"
-                            @click="mobileNavOpen = false"
+                            :aria-current="route().current(item.routeName) ? 'page' : undefined"
+                            @click="closeMobileNav()"
                         >
-                            {{ item.label }}
+                            {{ $t(item.key) }}
                         </Link>
                     </div>
                 </nav>
@@ -286,11 +303,11 @@ const closeLogoLightbox = () => {
         <!-- Geometri skeleton dimiliki layout (pendekatan Fix #67): main mengisi
              sisa viewport, section skeleton (flex-1) menekan footer ke bawah lipatan
              tanpa menebak tinggi header. -->
-        <main class="flex min-h-0 flex-1 flex-col">
+        <main id="main-content" tabindex="-1" :aria-busy="isLoading" class="flex min-h-0 flex-1 flex-col">
+            <p v-if="isLoading" class="sr-only" role="status">Memuat halaman</p>
             <div
                 v-if="isLoading"
-                role="status"
-                aria-live="polite"
+                aria-hidden="true"
                 class="flex flex-1 flex-col motion-safe:animate-pulse"
             >
                 <slot name="skeleton" />
@@ -306,8 +323,7 @@ const closeLogoLightbox = () => {
         <footer
             v-if="isLoading"
             class="border-t border-slate-800 bg-brand-navy"
-            role="status"
-            aria-live="polite"
+            aria-hidden="true"
         >
             <span class="sr-only">Memuat footer…</span>
             <div class="mx-auto w-full max-w-6xl px-6 py-6">

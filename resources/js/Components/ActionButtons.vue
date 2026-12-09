@@ -114,7 +114,7 @@ const menuItem =
                 </button>
             </template>
             <template #content>
-                <div class="py-1" role="menu">
+                <div class="py-1">
                     <button
                         v-if="showLabelInMenu"
                         type="button"

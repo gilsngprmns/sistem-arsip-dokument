@@ -73,18 +73,22 @@ class UpdateArsipRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     $boks = \App\Models\BoksArsip::find($value);
                     if (! $boks) {
-                        $fail('Boks tidak ditemukan.');
+                        $fail(__('messages.archive.box_not_found'));
                         return;
                     }
                     $rakId = $this->input('rak_id');
                     if ($rakId && (int) $boks->rak_id !== (int) $rakId) {
-                        $fail('Boks harus sesuai dengan rak yang dipilih.');
+                        $fail(__('messages.archive.box_rack_mismatch'));
                         return;
                     }
                     $arsipId = (int) $this->route('arsip')->id;
                     $count = $boks->dokumenArsip()->where('dokumen_arsip.id', '!=', $arsipId)->count();
                     if ($boks->kapasitas !== null && $count + 1 > $boks->kapasitas) {
-                        $fail("Boks {$boks->kode_boks} sudah penuh ({$count}/{$boks->kapasitas}). Pilih boks lain.");
+                        $fail(__('messages.archive.box_full', [
+                            'code' => $boks->kode_boks,
+                            'count' => $count,
+                            'capacity' => $boks->kapasitas,
+                        ]));
                     }
                 },
             ],
@@ -140,7 +144,7 @@ class UpdateArsipRequest extends FormRequest
             if (in_array($jenis, DokumenArsip::JENIS_DOKUMEN_KHUSUS, true) && $seksi && ! $seksi->isPemerintahan()) {
                 $validator->errors()->add(
                     'jenis_dokumen',
-                    'Klasifikasi Surat Tanah / Ahli Waris hanya tersedia untuk Seksi Pemerintahan.'
+                    __('messages.archive.special_document_section')
                 );
             }
 
@@ -148,7 +152,7 @@ class UpdateArsipRequest extends FormRequest
             if ($this->input('retensi_kategori') === 'kustom' && $this->input('retensi_tahun') === null) {
                 $validator->errors()->add(
                     'retensi_tahun',
-                    'Durasi retensi (tahun) wajib diisi untuk kategori Kustom.'
+                    __('messages.archive.custom_retention_years_required')
                 );
             }
         });

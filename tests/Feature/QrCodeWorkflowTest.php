@@ -102,8 +102,17 @@ class QrCodeWorkflowTest extends TestCase
 
     public function test_document_qr_endpoint_supports_legacy_and_new_records_without_storage(): void
     {
-        $legacy = $this->createDocument('DOC-LEGACY', 'qrcodes/DOC-LEGACY-old.svg');
-        $withoutPath = $this->createDocument('DOC-NEW');
+        // The index is newest-first; pin dates so this assertion does not depend
+        // on the factory's randomized tanggal_surat value.
+        $legacy = $this->createDocument(
+            'DOC-LEGACY',
+            'qrcodes/DOC-LEGACY-old.svg',
+            attributes: ['tanggal_surat' => '2025-01-02'],
+        );
+        $withoutPath = $this->createDocument(
+            'DOC-NEW',
+            attributes: ['tanggal_surat' => '2025-01-01'],
+        );
         $admin = $this->admin;
 
         $this->actingAs($admin)->get(route('arsip.index'))
