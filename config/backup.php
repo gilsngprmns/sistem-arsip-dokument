@@ -16,9 +16,9 @@ return [
     |--------------------------------------------------------------------
     | Retensi cadangan
     |--------------------------------------------------------------------
-    | Jumlah hari cadangan yang dipertahankan; cadangan lebih tua dari
-    | itu dihapus otomatis setiap kali command arsip:cadangkan berjalan.
-    | Ubah lewat variable BACKUP_RETENTION_DAYS di .env bila perlu.
+    | Jumlah file cadangan terbaru yang dipertahankan; file yang lebih
+    | lama dihapus otomatis setiap kali cadangan baru dibuat.
+    | Ubah lewat variable BACKUP_RETENTION_COUNT di .env bila perlu.
     */
-    'retention_days' => env('BACKUP_RETENTION_DAYS', 14),
+    'retention_count' => (int) env('BACKUP_RETENTION_COUNT', 8),
 ];

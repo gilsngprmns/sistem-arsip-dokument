@@ -20,9 +20,9 @@ use App\Models\Manfaat;
 use App\Models\ActivityLog;
 use App\Models\RakArsip;
 use App\Models\BoksArsip;
-use App\Models\RiwayatSirkulasi;
 use App\Models\Seksi;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -31,7 +31,7 @@ Route::get('/storage/{path}', [PublicStorageAssetController::class, 'show'])
     ->name('storage.public-asset');
 
 Route::get('/', function () {
-    if (auth()->check()) {
+    if (Auth::check()) {
         return redirect()->route('dashboard');
     }
 
@@ -39,7 +39,7 @@ Route::get('/', function () {
         'canLogin' => Route::has('login'),
         'berandaSlides' => BerandaSlide::query()->orderBy('sort')->get(['id', 'path', 'sort'])
             ->map(
-                fn (BerandaSlide $slide): array => [
+                fn ($slide) => [
                     'id' => $slide->id,
                     'path' => $slide->path,
                     'url' => $slide->url,
@@ -82,7 +82,6 @@ Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
     $stats = [
         'total_dokumen' => (clone $documentQuery)->count(),
         'dokumen_tersedia' => (clone $documentQuery)->where('status_arsip', 'tersedia')->count(),
-        'dokumen_dipinjam' => (clone $documentQuery)->where('status_arsip', 'dipinjam')->count(),
         'dokumen_hilang' => (clone $documentQuery)->where('status_arsip', 'hilang')->count(),
         'total_user' => $isAdmin ? User::count() : User::where('seksi_id', $user->seksi_id)->count(),
         'total_boks' => BoksArsip::count(),
@@ -116,27 +115,23 @@ Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
         'year' => now()->subYears($trendPeriod - 1)->startOfYear(),
         default => now()->subMonths($trendPeriod - 1)->startOfMonth(),
     };
-    $trendRows = RiwayatSirkulasi::query()
-        ->whereIn('jenis_aksi', ['dipinjam', 'dikembalikan'])
-        ->where('waktu_aksi', '>=', $trendStart)
-        ->when(
-            ! $isAdmin,
-            fn ($query) => $query->whereHas(
-                'dokumenArsip',
-                fn ($document) => $document->where('seksi_id', $user->seksi_id),
-            ),
-        )
-        ->get(['waktu_aksi', 'jenis_aksi']);
+    // Tren Sirkulasi: agregasi status dokumen aktual (dokumen_arsip), bukan log sirkulasi.
+    // Setiap bucket = dokumen yang dicatat (created_at) pada periode itu, dihitung menurut status_arsip terkini.
+    $trendDocuments = (clone $documentQuery)
+        ->where('created_at', '>=', $trendStart)
+        ->get(['created_at', 'status_arsip']);
 
     $trendKeyFormat = ['day' => 'Y-m-d', 'month' => 'Y-m', 'year' => 'Y'][$trendGranularity];
-    $trends = collect(range($trendPeriod - 1, 0, -1))->map(function (int $offset) use ($trendRows, $trendGranularity, $trendKeyFormat, $trendPeriod) {
+    $trends = collect(range($trendPeriod - 1, 0, -1))->map(function (int $offset) use ($trendDocuments, $trendGranularity, $trendKeyFormat) {
         $unit = match ($trendGranularity) {
             'day'  => now()->subDays($offset),
             'year' => now()->subYears($offset),
             default => now()->subMonths($offset),
         };
         $key = $unit->format($trendKeyFormat);
-        $rows = $trendRows->filter(fn ($row) => optional($row->waktu_aksi)->format($trendKeyFormat) === $key);
+        $rows = $trendDocuments->filter(
+            fn ($document) => optional($document->created_at)->format($trendKeyFormat) === $key
+        );
         $label = match ($trendGranularity) {
             'day'  => $unit->format('d M'),
             'year' => $unit->format('Y'),
@@ -145,14 +140,13 @@ Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
 
         return [
             'label' => $label,
-            'pinjam' => $rows->where('jenis_aksi', 'dipinjam')->count(),
-            'kembali' => $rows->where('jenis_aksi', 'dikembalikan')->count(),
+            'tersedia' => $rows->where('status_arsip', 'tersedia')->count(),
+            'hilang' => $rows->where('status_arsip', 'hilang')->count(),
         ];
     })->values();
 
     $notifications = [
         'tanpa_lokasi' => (clone $documentQuery)->whereNull('rak_id')->count(),
-        'terlambat' => (clone $documentQuery)->where('status_arsip', 'dipinjam')->whereNotNull('batas_pengembalian')->where('batas_pengembalian', '<', now())->count(),
     ];
 
     $retensiHariIni = now()->startOfDay();
@@ -219,44 +213,6 @@ Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
         ->limit(6)
         ->get(['id', 'user_id', 'action', 'description', 'created_at']);
 
-    $activeLoans = (clone $documentQuery)
-        ->where('status_arsip', 'dipinjam')
-        ->with([
-            'seksi:id,nama_seksi',
-            'riwayatSirkulasi' => fn ($query) => $query
-                ->where('jenis_aksi', 'dipinjam')
-                ->latest('waktu_aksi')
-                ->limit(1),
-        ])
-        ->orderByRaw('CASE WHEN batas_pengembalian IS NULL THEN 1 ELSE 0 END')
-        ->orderBy('batas_pengembalian')
-        ->limit(8)
-        ->get(['id', 'kode_arsip', 'perihal', 'status_arsip', 'seksi_id', 'batas_pengembalian'])
-        ->map(function (DokumenArsip $document) {
-            $deadline = $document->batas_pengembalian;
-            $isOverdue = $deadline !== null && $deadline->isPast();
-            $daysRemaining = null;
-
-            if ($deadline !== null) {
-                $today = now()->startOfDay();
-                $due = $deadline->copy()->startOfDay();
-                $daysRemaining = (int) $today->diffInDays($due, false);
-            }
-
-            return [
-                'id' => $document->id,
-                'kode_arsip' => $document->kode_arsip,
-                'perihal' => $document->perihal,
-                'status_arsip' => $document->status_arsip,
-                'seksi' => $document->seksi,
-                'batas_pengembalian' => $deadline?->toIso8601String(),
-                'peminjam' => $document->riwayatSirkulasi->first()?->pihak_terkait,
-                'terlambat' => $isOverdue,
-                'sisa_hari' => $daysRemaining,
-            ];
-        })
-        ->values();
-
     return Inertia::render('Dashboard', [
         'stats' => $stats,
         'recentDocuments' => $recentDocuments,
@@ -267,7 +223,6 @@ Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
         'notifications' => $notifications,
         'retensi' => $retensi,
         'adminOverview' => $adminOverview,
-        'activeLoans' => $activeLoans,
         'dataHealth' => [
             'tanpa_lokasi' => (clone $documentQuery)->whereNull('rak_id')->count(),
             'tanpa_file' => (clone $documentQuery)->where(function ($query): void {
@@ -300,8 +255,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('arsip/{arsip}/pengecekan', [ArsipController::class, 'pengecekan'])->name('arsip.pengecekan');
     // Tahap 6: tindakan retensi (pertahankan masa aktif)
     Route::post('arsip/{arsip}/retensi-tindakan', [ArsipController::class, 'retensiTindakan'])->name('arsip.retensi-tindakan');
-    Route::post('arsip/{arsip}/pinjam', [ArsipController::class, 'pinjam'])->name('arsip.pinjam');
-    Route::post('arsip/{arsip}/kembalikan', [ArsipController::class, 'kembalikan'])->name('arsip.kembalikan');
     Route::post('arsip/{arsip}/settersedia', [ArsipController::class, 'settersedia'])->name('arsip.settersedia');
     Route::post('arsip/{arsip}/tandahilang', [ArsipController::class, 'tandahilang'])->name('arsip.tandahilang');
     Route::get('arsip/bulk-select-all', [ArsipController::class, 'bulkSelectAll'])
@@ -332,7 +285,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/backup/import', [BackupController::class, 'import'])->name('backup.import');
         Route::post('/backup/run', [BackupController::class, 'run'])->name('backup.run');
         Route::get('/backup/files/{file}', [BackupController::class, 'files'])->where(
-            'file', 'backup-arsip-[0-9]{8}-[0-9]{6}\.(json|zip)'
+            'file', '(auto-)?backup-arsip-[0-9]{8}-[0-9]{6}\.(json|zip)'
         )->name('backup.files');
         Route::post('/backup/destroy-bulk', [BackupController::class, 'destroyBulk'])
             ->name('backup.destroy-bulk');

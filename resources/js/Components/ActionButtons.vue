@@ -23,7 +23,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['edit', 'view', 'label', 'pinjam', 'kembalikan', 'settersedia', 'tandahilang', 'delete']);
+const emit = defineEmits(['edit', 'view', 'label', 'settersedia', 'tandahilang', 'delete']);
 
 const iconBtn =
     'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue/25';
@@ -53,28 +53,6 @@ const menuItem =
             @click="emit('edit', arsip)"
         >
             <AppIcon name="edit" :size="16" :stroke-width="1.8" class="h-4 w-4" decorative />
-        </button>
-
-        <button
-            v-if="arsip.status_arsip === 'tersedia'"
-            type="button"
-            :class="iconBtn"
-            title="Pinjamkan"
-            aria-label="Pinjamkan dokumen"
-            @click="emit('pinjam', arsip)"
-        >
-            <!-- Ikon: dokumen dengan panah keluar (pinjam keluar) -->
-            <AppIcon name="file-down" :size="16" :stroke-width="1.8" class="h-4 w-4" decorative />
-        </button>
-        <button
-            v-if="arsip.status_arsip === 'dipinjam'"
-            type="button"
-            :class="iconBtn"
-            title="Kembalikan"
-            aria-label="Kembalikan dokumen"
-            @click="emit('kembalikan', arsip)"
-        >
-            <AppIcon name="kembalikan" :size="16" :stroke-width="1.8" class="h-4 w-4" decorative />
         </button>
 
         <button

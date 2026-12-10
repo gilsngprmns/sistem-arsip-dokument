@@ -309,9 +309,9 @@ class BackupTest extends TestCase
         RiwayatSirkulasi::create([
             'dokumen_arsip_id' => $dok->id,
             'user_id' => $this->admin->id,
-            'jenis_aksi' => 'dipinjam',
+            'jenis_aksi' => 'dipindai',
             'pihak_terkait' => 'Kecamatan',
-            'keterangan' => 'Peminjaman uji',
+            'keterangan' => 'Pemindaian uji',
             'waktu_aksi' => now()->subDays(2)->toDateTimeString(),
         ]);
 
@@ -362,7 +362,7 @@ class BackupTest extends TestCase
         $this->assertSame($rakBaru->id, $dokBaru->rak_id);
         $this->assertSame($adminBaru->id, $dokBaru->dicatat_oleh, 'pencatat remap ke user hidup di target');
         $this->assertSame(1, RiwayatSirkulasi::count());
-        $this->assertSame('dipinjam', RiwayatSirkulasi::first()->jenis_aksi);
+        $this->assertSame('dipindai', RiwayatSirkulasi::first()->jenis_aksi);
         $this->assertSame('KONTEN-UJI', (string) Storage::disk('public')->get('lampiran-arsip/bukti.png'));
 
         $this->assertSame($boksBaru->id, $dokBaru->boks_id, 'boks_id remap ke boks hidup di target');
@@ -374,6 +374,81 @@ class BackupTest extends TestCase
             Storage::disk('public')->files('qrcodes'),
             'file QR legacy harus tetap dipulihkan ke storage publik',
         );
+    }
+
+    public function test_import_bundel_menormalisasi_jenis_aksi_dipinjam(): void
+    {
+        $dok = DokumenArsip::factory()->create([
+            'seksi_id' => $this->seksi->id,
+            'dicatat_oleh' => $this->admin->id,
+            'kode_arsip' => 'NORM-001',
+        ]);
+        $waktu = now()->subDays(2)->toDateTimeString();
+
+        $payload = [
+            'seksi' => [[
+                'id' => $this->seksi->id,
+                'nama_seksi' => $this->seksi->nama_seksi,
+            ]],
+            'dokumen_arsip' => [[
+                'kode_arsip' => $dok->kode_arsip,
+                'seksi_id' => $this->seksi->id,
+                'nomor_surat' => $dok->nomor_surat,
+                'perihal' => $dok->perihal,
+                'jenis_surat' => $dok->jenis_surat,
+                'tanggal_surat' => $dok->tanggal_surat,
+                'status_arsip' => 'tersedia',
+                'dicatat_oleh' => $this->admin->id,
+                'riwayat_sirkulasi' => [[
+                    'user_id' => $this->admin->id,
+                    'jenis_aksi' => 'dipinjam',
+                    'pihak_terkait' => 'Kecamatan',
+                    'keterangan' => 'Peminjaman uji',
+                    'waktu_aksi' => $waktu,
+                ]],
+            ]],
+        ];
+
+        $metrik = app(BundleBackupService::class)->importBundle($payload);
+
+        $this->assertSame(1, $metrik['riwayat']['disalin']);
+        $this->assertSame(0, $metrik['riwayat']['dilewati']);
+        $this->assertSame('dikembalikan', RiwayatSirkulasi::first()->jenis_aksi);
+    }
+
+    /**
+     * Hapus satu bundel (ZIP + sidecar manifest-nya) dihitung SATU berkas
+     * di pesan sukses, bukan dua. Dua bundel = dua.
+     */
+    public function test_hapus_bundel_dihitung_satu_berkas_per_bundel(): void
+    {
+        $bundles = app(BundleBackupService::class);
+
+        $hasil1 = $bundles->exportBundle(generator: 'test-hapus', includeFiles: false, outDir: $this->tempDir);
+        sleep(1); // nama file berbasis Ymd-His; jeda agar dua export berbeda detik
+        $hasil2 = $bundles->exportBundle(generator: 'test-hapus', includeFiles: false, outDir: $this->tempDir);
+        $this->assertNotSame($hasil1['nama_file'], $hasil2['nama_file'], 'dua bundel harus punya nama berbeda');
+
+        $response = $this->actingAs($this->admin)->post('/backup/destroy-bulk', [
+            'files' => [$hasil1['nama_file'], $hasil2['nama_file']],
+        ]);
+
+        $response->assertRedirect('/backup');
+        $response->assertSessionHas('success', '2 berkas cadangan berhasil dihapus.');
+
+        $this->assertFileDoesNotExist($this->tempDir.'/'.$hasil1['nama_file']);
+        $this->assertFileDoesNotExist($this->tempDir.'/'.$hasil1['nama_file'].'.manifest.json');
+        $this->assertFileDoesNotExist($this->tempDir.'/'.$hasil2['nama_file']);
+        $this->assertFileDoesNotExist($this->tempDir.'/'.$hasil2['nama_file'].'.manifest.json');
+
+        sleep(1);
+        $hasil3 = $bundles->exportBundle(generator: 'test-hapus', includeFiles: false, outDir: $this->tempDir);
+
+        $response = $this->actingAs($this->admin)->post('/backup/destroy-bulk', [
+            'files' => [$hasil3['nama_file']],
+        ]);
+
+        $response->assertSessionHas('success', '1 berkas cadangan berhasil dihapus.');
     }
 
     /**

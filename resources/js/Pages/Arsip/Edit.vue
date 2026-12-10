@@ -511,7 +511,6 @@ const submit = () => {
                         label="Status dokumen arsip"
                         :options="[
                             { value: 'tersedia', label: 'Tersedia' },
-                            { value: 'dipinjam', label: 'Dipinjam' },
                             { value: 'hilang', label: 'Hilang' },
                         ]"
                     />

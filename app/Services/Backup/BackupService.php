@@ -165,6 +165,12 @@ class BackupService
 
             $payload = Arr::except($row, ['id', 'seksi', 'riwayat_sirkulasi', 'riwayatSirkulasi', 'pencatat']);
 
+            // Backup lama bisa membawa status 'dipinjam' yang sudah dihapus dari skema.
+            if (($payload['status_arsip'] ?? null) === 'dipinjam') {
+                $payload['status_arsip'] = 'tersedia';
+                $payload['batas_pengembalian'] = null;
+            }
+
             // seksi_id wajib (NOT NULL) & harus ada di sistem tujuan
             if (empty($payload['seksi_id'])) {
                 $this->catatSkip($skipped, $kode, 'tanpa referensi seksi (wajib)');

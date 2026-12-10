@@ -25,6 +25,9 @@ class DokumenArsip extends Model
     /** Jenis dokumen khusus hanya tersedia di Seksi Pemerintahan */
     public const JENIS_DOKUMEN_KHUSUS = ['surat_tanah', 'ahli_waris'];
 
+    /** Nilai kolom sifat_surat yang tersimpan di database */
+    public const SIFAT_SURAT = ['biasa', 'penting', 'segera', 'rahasia'];
+
     /**
      * Tahap 6: Klasifikasi masa aktif & retensi arsip.
      *

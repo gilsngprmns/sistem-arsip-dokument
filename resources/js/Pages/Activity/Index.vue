@@ -152,7 +152,7 @@ const actionBadge = (activity) => {
         return 'bg-rose-50 text-rose-800 ring-rose-300'; // tandai hilang
     }
     if (suffix === 'update' || key === 'arsip.pinjam' || key === 'arsip.scan' || key === 'users.password') {
-        return 'bg-amber-50 text-amber-900 ring-amber-300'; // ubah / peminjaman
+        return 'bg-amber-50 text-amber-900 ring-amber-300'; // ubah / scan
     }
     if (suffix === 'destroy' || suffix === 'force-delete') {
         return 'bg-rose-50 text-rose-800 ring-rose-300'; // hapus / nonaktif

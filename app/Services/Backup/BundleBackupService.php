@@ -176,6 +176,7 @@ class BundleBackupService
         ?string $dibuatOleh = null,
         bool $includeFiles = true,
         ?string $outDir = null,
+        ?string $fileName = null,
     ): array {
         $outDir = $outDir ?: config('backup.path');
         if (! is_dir($outDir) && ! @mkdir($outDir, 0755, true) && ! is_dir($outDir)) {
@@ -194,7 +195,7 @@ class BundleBackupService
             'checksum_sha256' => BackupService::canonicalHash($payload),
         ];
 
-        $namaFile = 'backup-arsip-'.now()->format('Ymd-His').'.zip';
+        $namaFile = $fileName ?: 'backup-arsip-'.now()->format('Ymd-His').'.zip';
         $rincian = [
             'seksi' => count($payload['seksi']),
             'boks_arsip' => count($payload['boks_arsip'] ?? []),
@@ -304,6 +305,21 @@ class BundleBackupService
             ];
         }
 
+        // Ikut sertakan auto-backup (naming: auto-backup-arsip-*.manifest.json)
+        foreach (glob($dir.'/auto-backup-arsip-*.manifest.json') ?: [] as $sidecar) {
+            $isi = json_decode((string) File::get($sidecar), true);
+            if (! is_array($isi) || empty($isi['nama_file']) || ! File::exists($dir.'/'.$isi['nama_file'])) {
+                continue;
+            }
+
+            $daftar[] = [
+                'nama_file' => $isi['nama_file'],
+                'diambil_pada' => $isi['diambil_pada'] ?? (string) date('c', filemtime($dir.'/'.$isi['nama_file'])),
+                'rincian' => $isi['rincian_konten'] ?? null,
+                'ukuran_bytes' => $isi['total_size_bytes'] ?? File::size($dir.'/'.$isi['nama_file']),
+            ];
+        }
+
         usort($daftar, fn (array $a, array $b) => strcmp($b['diambil_pada'], $a['diambil_pada']));
 
         return array_slice($daftar, 0, $limit);
@@ -312,10 +328,11 @@ class BundleBackupService
     /**
      * Hapus satu atau beberapa bundel backup berdasarkan nama filenya.
      *
-     * Menghapus berkas ZIP/JSON beserta sidecar manifest-nya.
+     * Menghapus berkas ZIP/JSON beserta sidecar manifest-nya. Satu bundel
+     * dihitung SATU berkas yang dihapus, berapapun komponen fisiknya.
      *
      * @param  array<string>  $namaFile  Nama file backup yang akan dihapus
-     * @return int Jumlah file yang berhasil dihapus
+     * @return int Jumlah bundel yang berhasil dihapus
      */
     public function deleteBundles(array $namaFile): int
     {
@@ -327,18 +344,17 @@ class BundleBackupService
         $dihapus = 0;
         foreach ($namaFile as $name) {
             $name = basename($name); // cegah path traversal
-            if (! preg_match('/^backup-arsip-[0-9]{8}-[0-9]{6}\.(json|zip)$/', $name)) {
+            if (! preg_match('/^(auto-)?backup-arsip-[0-9]{8}-[0-9]{6}\.(json|zip)$/', $name)) {
                 continue;
             }
-            $zipPath = $dir.'/'.$name;
-            if (File::exists($zipPath)) {
-                File::delete($zipPath);
-                $dihapus++;
-            }
-            // juga hapus sidecar manifest jika ada
-            $manifestPath = $zipPath.'.manifest.json';
-            if (File::exists($manifestPath)) {
-                File::delete($manifestPath);
+            $filePath = $dir.'/'.$name;
+            $manifestPath = $filePath.'.manifest.json';
+
+            $hapusFile = File::exists($filePath) ? File::delete($filePath) : false;
+            $hapusManifest = File::exists($manifestPath) ? File::delete($manifestPath) : false;
+
+            // Satu bundel = satu count, berapapun komponen fisiknya
+            if ($hapusFile || $hapusManifest) {
                 $dihapus++;
             }
         }
@@ -347,27 +363,77 @@ class BundleBackupService
     }
 
     /**
-     * Hapus bundel lebih tua dari N hari (berkas + sidecar-nya).
+     * Hapus bundel sehingga hanya N cadangan terbaru yang tertahan
+     * (berkas + sidecar-nya). File ke-(N+1) ke bawah dihapus.
+     * Mencakup file backup-arsip-* dan auto-backup-arsip-*.
      */
-    public function applyRetention(int $retainDays): int
+    public function applyRetention(int $retainCount): int
     {
         $dir = config('backup.path');
         if (! is_dir($dir)) {
             return 0;
         }
 
-        $batas = now()->subDays($retainDays)->getTimestamp();
-        $dihapus = 0;
+        $daftar = array_merge(
+            glob($dir.'/backup-arsip-*.zip') ?: [],
+            glob($dir.'/auto-backup-arsip-*.zip') ?: []
+        );
 
-        foreach (glob($dir.'/backup-arsip-*.zip') ?: [] as $zipPath) {
-            if (filemtime($zipPath) < $batas) {
-                @unlink($zipPath);
-                @unlink($zipPath.'.manifest.json');
-                $dihapus++;
+        // Urutkan dari terbaru ke terlama (berdasarkan mtime, lalu nama
+        // sebagai tiebreaker karena nama file berisi Ymd-His).
+        usort($daftar, function (string $a, string $b): int {
+            $diff = filemtime($b) - filemtime($a);
+            if ($diff !== 0) {
+                return $diff;
             }
+
+            return strcmp(basename($b), basename($a));
+        });
+
+        $dihapus = 0;
+        foreach (array_slice($daftar, $retainCount) as $zipPath) {
+            @unlink($zipPath);
+            @unlink($zipPath.'.manifest.json');
+            $dihapus++;
         }
 
         return $dihapus;
+    }
+
+    /**
+     * Cari file auto-backup (awalan 'auto-backup-arsip-') yang dibuat
+     * dalam N hari terakhir. Bila tidak ada, kembalikan null.
+     *
+     * @return array{nama_file: string, dibuat_pada: string, url: string}|null
+     */
+    public function findRecentAutoBackup(int $withinDays = 7): ?array
+    {
+        $dir = config('backup.path');
+        if (! is_dir($dir)) {
+            return null;
+        }
+
+        $batas = now()->subDays($withinDays)->getTimestamp();
+        $daftar = [];
+        foreach (glob($dir.'/auto-backup-arsip-*.zip') ?: [] as $zipPath) {
+            if (filemtime($zipPath) >= $batas) {
+                $daftar[] = $zipPath;
+            }
+        }
+
+        if ($daftar === []) {
+            return null;
+        }
+
+        usort($daftar, fn (string $a, string $b): int => filemtime($b) - filemtime($a));
+        $terbaru = $daftar[0];
+        $namaFile = basename($terbaru);
+
+        return [
+            'nama_file' => $namaFile,
+            'dibuat_pada' => (string) date('c', filemtime($terbaru)),
+            'url' => route('backup.files', $namaFile),
+        ];
     }
 
     /* ------------------------------------------------------------------
@@ -609,6 +675,12 @@ class BundleBackupService
 
                 $payloadBaris = Arr::except($row, ['id', 'seksi', 'riwayat_sirkulasi', 'riwayatSirkulasi', 'pencatat']);
 
+                // Backup lama bisa membawa status 'dipinjam' yang sudah dihapus dari skema.
+                if (($payloadBaris['status_arsip'] ?? null) === 'dipinjam') {
+                    $payloadBaris['status_arsip'] = 'tersedia';
+                    $payloadBaris['batas_pengembalian'] = null;
+                }
+
                 $seksiLama = $payloadBaris['seksi_id'] ?? null;
                 if ($seksiLama === null || ! array_key_exists($seksiLama, $petaSeksi)) {
                     $this->catatSkip($skipped, $kode, 'merujuk seksi yang tidak ada di sistem ini');
@@ -689,6 +761,11 @@ class BundleBackupService
                         $peringatan[] = $kode.': riwayat yang tidak punya petugas (user) di sistem ini - dilewati';
 
                         continue;
+                    }
+
+                    // Backup lama bisa membawa jenis_aksi 'dipinjam' yang sudah dihapus dari skema.
+                    if (($r['jenis_aksi'] ?? null) === 'dipinjam') {
+                        $r['jenis_aksi'] = 'dikembalikan';
                     }
 
                     $kunci = implode('|', [$docId, $user, $r['jenis_aksi'] ?? '', $r['waktu_aksi'] ?? '']);

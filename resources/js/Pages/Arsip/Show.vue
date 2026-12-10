@@ -4,8 +4,8 @@ import AppIcon from '@/Components/AppIcon.vue';
 import ArsipFormModal from '@/Components/ArsipFormModal.vue';
 import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
-import SirkulasiModal from '@/Components/SirkulasiModal.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { sifatSuratBadge } from '@/utils/sifatSurat';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
@@ -91,8 +91,6 @@ const onEditSaved = () => {
     router.reload({ only: ['arsip', 'flash'] });
 };
 
-const showSirkulasiModal = ref(false);
-const sirkulasiMode = ref('pinjam');
 const showAllRiwayat = ref(false);
 
 // ── Tahap 4: Pengecekan Dokumen Khusus ──────────────────────
@@ -308,17 +306,14 @@ const formatRelative = (value) => {
     return formatDate(value);
 };
 
+const sifatBadge = computed(() => sifatSuratBadge(props.arsip.sifat_surat));
+
 const statusBadge = computed(() => {
     const map = {
         tersedia: {
             label: 'Tersimpan',
             class: 'bg-emerald-50 text-emerald-800 ring-emerald-300',
             dot: 'bg-emerald-500',
-        },
-        dipinjam: {
-            label: 'Dipinjam',
-            class: 'bg-amber-50 text-amber-900 ring-amber-300',
-            dot: 'bg-amber-500',
         },
         hilang: {
             label: 'Hilang',
@@ -405,15 +400,6 @@ const aksiLabel = (aksi) => {
     return map[aksi] || aksi;
 };
 
-const openPinjam = () => {
-    sirkulasiMode.value = 'pinjam';
-    showSirkulasiModal.value = true;
-};
-
-const openKembalikan = () => {
-    sirkulasiMode.value = 'kembalikan';
-    showSirkulasiModal.value = true;
-};
 </script>
 
 <template>
@@ -491,6 +477,13 @@ const openKembalikan = () => {
                             <span class="h-2 w-2 rounded-full" :class="statusBadge.dot" />
                             {{ statusBadge.label }}
                         </span>
+                        <span
+                            v-if="arsip.sifat_surat"
+                            class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium sm:px-2.5 sm:py-1 sm:text-xs"
+                            :class="sifatBadge.class"
+                        >
+                            {{ sifatBadge.label }}
+                        </span>
                         <!-- Tahap 4: status pengecekan (dokumen khusus) -->
                         <span
                             v-if="isDokumenKhusus"
@@ -537,7 +530,7 @@ const openKembalikan = () => {
 
         <div class="mx-auto grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
             <div v-reveal class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <section v-if="identitasFields.length">
+                <section v-if="identitasFields.length || arsip.sifat_surat">
                     <h2 class="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
                         Identitas Surat
                     </h2>
@@ -549,6 +542,17 @@ const openKembalikan = () => {
                                 :class="field.capitalize ? 'capitalize' : ''"
                             >
                                 {{ field.value }}
+                            </dd>
+                        </div>
+                        <div v-if="arsip.sifat_surat">
+                            <dt class="text-slate-500">Sifat Surat</dt>
+                            <dd class="mt-0.5">
+                                <span
+                                    class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                                    :class="sifatBadge.class"
+                                >
+                                    {{ sifatBadge.label }}
+                                </span>
                             </dd>
                         </div>
                     </dl>
@@ -622,22 +626,6 @@ const openKembalikan = () => {
                         @click="openEdit"
                     >
                         Edit
-                    </button>
-                    <button
-                        v-if="arsip.status_arsip === 'tersedia'"
-                        type="button"
-                        class="inline-flex h-10 items-center rounded-xl border border-brand-blue/30 bg-white px-4 text-sm font-semibold text-brand-blue transition-colors hover:bg-blue-50"
-                        @click="openPinjam"
-                    >
-                        Catat Pinjam
-                    </button>
-                    <button
-                        v-if="arsip.status_arsip === 'dipinjam'"
-                        type="button"
-                        class="inline-flex h-10 items-center rounded-xl border border-brand-blue/30 bg-white px-4 text-sm font-semibold text-brand-blue transition-colors hover:bg-blue-50"
-                        @click="openKembalikan"
-                    >
-                        Kembalikan
                     </button>
                     <a
                         v-if="fileUrl"
@@ -909,7 +897,7 @@ const openKembalikan = () => {
                     </li>
                 </ul>
                 <p v-else class="mt-3 text-sm leading-7 text-slate-500">
-                    Belum ada riwayat peminjaman untuk dokumen ini.
+                    Belum ada riwayat untuk dokumen ini.
                 </p>
 
                 <button
@@ -924,13 +912,6 @@ const openKembalikan = () => {
             </div>
         </div>
     </AppLayout>
-
-    <SirkulasiModal
-        :show="showSirkulasiModal"
-        :arsip="arsip"
-        :mode="sirkulasiMode"
-        @close="showSirkulasiModal = false"
-    />
 
     <ArsipFormModal
         :show="showEditModal"

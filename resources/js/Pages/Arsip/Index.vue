@@ -9,8 +9,8 @@ import InputLabel from '@/Components/InputLabel.vue';
 import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import PrintLabelModal from '@/Components/PrintLabelModal.vue';
-import SirkulasiModal from '@/Components/SirkulasiModal.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { SIFAT_SURAT_FILTER_OPTIONS } from '@/utils/sifatSurat';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
@@ -29,12 +29,12 @@ const props = defineProps({
             seksi_id: null,
             status: 'semua',
             status_retensi: 'semua',
+            sifat_surat: 'semua',
             q: '',
             tanggal_dari: '',
             tanggal_sampai: '',
             sort: 'terbaru',
             tanpa_lokasi: false,
-            terlambat: false,
             tanpa_file: false,
             metadata_kosong: false,
         }),
@@ -114,12 +114,12 @@ const localFilters = ref({
     status_retensi: props.filters.status_retensi ?? 'semua',
     jenis_dokumen: props.filters.jenis_dokumen ?? 'semua',
     status_pengecekan: props.filters.status_pengecekan ?? 'semua',
+    sifat_surat: props.filters.sifat_surat ?? 'semua',
     q: props.filters.q ?? '',
     tanggal_dari: props.filters.tanggal_dari ?? '',
     tanggal_sampai: props.filters.tanggal_sampai ?? '',
     sort: props.filters.sort ?? 'terbaru',
     tanpa_lokasi: Boolean(props.filters.tanpa_lokasi),
-    terlambat: Boolean(props.filters.terlambat),
     tanpa_file: Boolean(props.filters.tanpa_file),
     metadata_kosong: Boolean(props.filters.metadata_kosong),
 });
@@ -133,12 +133,12 @@ watch(
             status_retensi: value.status_retensi ?? 'semua',
             jenis_dokumen: value.jenis_dokumen ?? 'semua',
             status_pengecekan: value.status_pengecekan ?? 'semua',
+            sifat_surat: value.sifat_surat ?? 'semua',
             q: value.q ?? '',
             tanggal_dari: value.tanggal_dari ?? '',
             tanggal_sampai: value.tanggal_sampai ?? '',
             sort: value.sort ?? 'terbaru',
             tanpa_lokasi: Boolean(value.tanpa_lokasi),
-            terlambat: Boolean(value.terlambat),
             tanpa_file: Boolean(value.tanpa_file),
             metadata_kosong: Boolean(value.metadata_kosong),
         };
@@ -154,10 +154,6 @@ const viewingArsip = ref(null);
 
 const showLabelModal = ref(false);
 const labelingArsip = ref(null);
-
-const showSirkulasiModal = ref(false);
-const sirkulasiMode = ref('pinjam');
-const sirkulasiArsip = ref(null);
 
 const showSettersediaModal = ref(false);
 const settersediaArsip = ref(null);
@@ -182,7 +178,6 @@ const sectionBadge = computed(() => activeSeksi.value?.nama_seksi ?? 'Semua Seks
 const hasOperationalFilter = computed(
     () =>
         localFilters.value.tanpa_lokasi
-        || localFilters.value.terlambat
         || localFilters.value.tanpa_file
         || localFilters.value.metadata_kosong,
 );
@@ -191,7 +186,6 @@ const activeOperationalCount = computed(
     () =>
         [
             localFilters.value.tanpa_lokasi,
-            localFilters.value.terlambat,
             localFilters.value.tanpa_file,
             localFilters.value.metadata_kosong,
         ].filter(Boolean).length,
@@ -201,9 +195,6 @@ const operationalFilterChips = computed(() => {
     const chips = [];
     if (localFilters.value.tanpa_lokasi) {
         chips.push({ key: 'tanpa_lokasi', label: 'Tanpa lokasi', tone: 'bg-amber-100 text-amber-800 hover:bg-amber-200' });
-    }
-    if (localFilters.value.terlambat) {
-        chips.push({ key: 'terlambat', label: 'Peminjaman terlambat', tone: 'bg-rose-100 text-rose-800 hover:bg-rose-200' });
     }
     if (localFilters.value.tanpa_file) {
         chips.push({ key: 'tanpa_file', label: 'Tanpa file digital', tone: 'bg-sky-100 text-sky-800 hover:bg-sky-200' });
@@ -230,12 +221,12 @@ const applyFilters = () => {
             status_retensi: localFilters.value.status_retensi !== 'semua' ? localFilters.value.status_retensi : undefined,
             jenis_dokumen: localFilters.value.jenis_dokumen !== 'semua' ? localFilters.value.jenis_dokumen : undefined,
             status_pengecekan: localFilters.value.status_pengecekan !== 'semua' ? localFilters.value.status_pengecekan : undefined,
+            sifat_surat: localFilters.value.sifat_surat !== 'semua' ? localFilters.value.sifat_surat : undefined,
             q: localFilters.value.q || undefined,
             tanggal_dari: localFilters.value.tanggal_dari || undefined,
             tanggal_sampai: localFilters.value.tanggal_sampai || undefined,
             sort: localFilters.value.sort !== 'terbaru' ? localFilters.value.sort : undefined,
             tanpa_lokasi: localFilters.value.tanpa_lokasi ? 1 : undefined,
-            terlambat: localFilters.value.terlambat ? 1 : undefined,
             tanpa_file: localFilters.value.tanpa_file ? 1 : undefined,
             metadata_kosong: localFilters.value.metadata_kosong ? 1 : undefined,
         },
@@ -250,9 +241,6 @@ const applyFilters = () => {
 
 const clearOperationalFilter = (key) => {
     localFilters.value[key] = false;
-    if (key === 'terlambat' && localFilters.value.status === 'dipinjam') {
-        localFilters.value.status = 'semua';
-    }
     applyFilters();
 };
 
@@ -271,20 +259,6 @@ const openLabel = (row) => {
     showDetailModal.value = false;
     labelingArsip.value = row;
     showLabelModal.value = true;
-};
-
-const openPinjam = (row) => {
-    sirkulasiMode.value = 'pinjam';
-    sirkulasiArsip.value = row;
-    showDetailModal.value = false;
-    showSirkulasiModal.value = true;
-};
-
-const openKembalikan = (row) => {
-    sirkulasiMode.value = 'kembalikan';
-    sirkulasiArsip.value = row;
-    showDetailModal.value = false;
-    showSirkulasiModal.value = true;
 };
 
 const openSettersedia = (row) => {
@@ -326,7 +300,6 @@ const hilangKeterangan = ref('');
 const opFilterOpen = ref(false);
 const opFilterLabels = [
     { key: 'tanpa_lokasi', label: 'Tanpa lokasi' },
-    { key: 'terlambat', label: 'Peminjaman terlambat' },
     { key: 'tanpa_file', label: 'Tanpa file digital' },
     { key: 'metadata_kosong', label: 'Metadata kosong' },
 ];
@@ -373,6 +346,15 @@ const exportExcel = () => {
     if (localFilters.value.status_retensi && localFilters.value.status_retensi !== 'semua') {
         params.set('status_retensi', localFilters.value.status_retensi);
     }
+    if (localFilters.value.sifat_surat && localFilters.value.sifat_surat !== 'semua') {
+        params.set('sifat_surat', localFilters.value.sifat_surat);
+    }
+    if (localFilters.value.jenis_dokumen && localFilters.value.jenis_dokumen !== 'semua') {
+        params.set('jenis_dokumen', localFilters.value.jenis_dokumen);
+    }
+    if (localFilters.value.status_pengecekan && localFilters.value.status_pengecekan !== 'semua') {
+        params.set('status_pengecekan', localFilters.value.status_pengecekan);
+    }
     if (localFilters.value.q) params.set('q', localFilters.value.q);
     if (localFilters.value.tanggal_dari) params.set('tanggal_dari', localFilters.value.tanggal_dari);
     if (localFilters.value.tanggal_sampai) params.set('tanggal_sampai', localFilters.value.tanggal_sampai);
@@ -380,7 +362,6 @@ const exportExcel = () => {
         params.set('sort', localFilters.value.sort);
     }
     if (localFilters.value.tanpa_lokasi) params.set('tanpa_lokasi', '1');
-    if (localFilters.value.terlambat) params.set('terlambat', '1');
     if (localFilters.value.tanpa_file) params.set('tanpa_file', '1');
     if (localFilters.value.metadata_kosong) params.set('metadata_kosong', '1');
 
@@ -438,6 +419,15 @@ const selectAll = async (ids) => {
             if (localFilters.value.status_retensi && localFilters.value.status_retensi !== 'semua') {
                 params.set('status_retensi', localFilters.value.status_retensi);
             }
+            if (localFilters.value.sifat_surat && localFilters.value.sifat_surat !== 'semua') {
+                params.set('sifat_surat', localFilters.value.sifat_surat);
+            }
+            if (localFilters.value.jenis_dokumen && localFilters.value.jenis_dokumen !== 'semua') {
+                params.set('jenis_dokumen', localFilters.value.jenis_dokumen);
+            }
+            if (localFilters.value.status_pengecekan && localFilters.value.status_pengecekan !== 'semua') {
+                params.set('status_pengecekan', localFilters.value.status_pengecekan);
+            }
             if (localFilters.value.q) params.set('q', localFilters.value.q);
             if (localFilters.value.tanggal_dari) params.set('tanggal_dari', localFilters.value.tanggal_dari);
             if (localFilters.value.tanggal_sampai) params.set('tanggal_sampai', localFilters.value.tanggal_sampai);
@@ -445,7 +435,6 @@ const selectAll = async (ids) => {
                 params.set('sort', localFilters.value.sort);
             }
             if (localFilters.value.tanpa_lokasi) params.set('tanpa_lokasi', '1');
-            if (localFilters.value.terlambat) params.set('terlambat', '1');
             if (localFilters.value.tanpa_file) params.set('tanpa_file', '1');
             if (localFilters.value.metadata_kosong) params.set('metadata_kosong', '1');
 
@@ -633,7 +622,7 @@ onUnmounted(() => {
                             { value: 'terbaru', label: 'Terbaru' },
                             { value: 'terlama', label: 'Terlama' },
                             { value: 'kode', label: 'Kode' },
-                            { value: 'batas', label: 'Batas kembali' },
+                            { value: 'batas', label: 'Batas waktu' },
                         ]"
                         @change="applyFilters"
                     />
@@ -700,15 +689,11 @@ onUnmounted(() => {
                     </div>
                 </div>
             </div>
-            <!-- BARIS 2: dropdown filter + date range.
-                 Mobile (<md): grid 1 kolom, semua lebar penuh.
-                 Tablet (md, tanpa sidebar permanen: content penuh): grid 2 kolom -
-                 dropdown 2 baris × 2 + date range penuh di baris bawah.
-                 Desktop (lg+, sidebar 260px: content ~772px): grid 12 kolom,
-                 satu baris penuh, setiap dropdown span-2 + date span-4. -->
-            <div class="mt-3 grid w-full grid-cols-1 items-center gap-2.5 border-t border-slate-100 pt-3 md:grid-cols-2 lg:grid-cols-12">
-                <!-- Filter Status -->
-                <div class="w-full min-w-0 lg:col-span-2">
+            <!-- BARIS 2: dropdown filter + rentang tanggal.
+                 flex-wrap agar dropdown baru tidak menjepit input tanggal
+                 di laptop, dan turun rapi tanpa overflow di layar 360px. -->
+            <div class="mt-3 flex w-full min-w-0 flex-wrap items-center gap-2 border-t border-slate-100 pt-3 sm:gap-3">
+                <div class="w-full min-w-0 sm:min-w-[10.5rem] sm:flex-1 sm:basis-[10.5rem]">
                     <ArsipFilterSelect
                         v-model="localFilters.status"
                         size="sm"
@@ -716,15 +701,13 @@ onUnmounted(() => {
                         :options="[
                             { value: 'semua', label: 'Semua Status' },
                             { value: 'tersedia', label: 'Tersedia' },
-                            { value: 'dipinjam', label: 'Dipinjam' },
                             { value: 'hilang', label: 'Hilang' },
                         ]"
                         @change="applyFilters"
                     />
                 </div>
 
-                <!-- Filter Status Retensi -->
-                <div class="w-full min-w-0 lg:col-span-2">
+                <div class="w-full min-w-0 sm:min-w-[10.5rem] sm:flex-1 sm:basis-[10.5rem]">
                     <ArsipFilterSelect
                         v-model="localFilters.status_retensi"
                         size="sm"
@@ -739,8 +722,7 @@ onUnmounted(() => {
                     />
                 </div>
 
-                <!-- Filter Klasifikasi Dokumen -->
-                <div class="w-full min-w-0 lg:col-span-2">
+                <div class="w-full min-w-0 sm:min-w-[10.5rem] sm:flex-1 sm:basis-[10.5rem]">
                     <ArsipFilterSelect
                         v-model="localFilters.jenis_dokumen"
                         size="sm"
@@ -755,8 +737,17 @@ onUnmounted(() => {
                     />
                 </div>
 
-                <!-- Filter Status Pengecekan -->
-                <div class="w-full min-w-0 lg:col-span-2">
+                <div class="w-full min-w-0 sm:min-w-[10.5rem] sm:flex-1 sm:basis-[10.5rem]">
+                    <ArsipFilterSelect
+                        v-model="localFilters.sifat_surat"
+                        size="sm"
+                        label="Filter sifat surat"
+                        :options="SIFAT_SURAT_FILTER_OPTIONS"
+                        @change="applyFilters"
+                    />
+                </div>
+
+                <div class="w-full min-w-0 sm:min-w-[10.5rem] sm:flex-1 sm:basis-[10.5rem]">
                     <ArsipFilterSelect
                         v-model="localFilters.status_pengecekan"
                         size="sm"
@@ -772,9 +763,7 @@ onUnmounted(() => {
                     />
                 </div>
 
-                <!-- Date range: penuh lebar di md (span-2 dari grid 2 kolom),
-                     span-4 di lg sehingga sejajar dalam satu baris 12 kolom. -->
-                <div class="flex w-full min-w-0 items-center gap-1.5 md:col-span-2 md:gap-2 lg:col-span-4">
+                <div class="flex w-full min-w-0 items-center gap-1.5 sm:min-w-[13.5rem] sm:flex-[1.4] sm:basis-[13.5rem] sm:gap-2">
                     <input
                         v-model="localFilters.tanggal_dari"
                         type="date"
@@ -811,7 +800,6 @@ onUnmounted(() => {
                     class="text-xs font-medium text-rose-600 hover:text-rose-700 hover:underline"
                     @click="
                         localFilters.tanpa_lokasi = false;
-                        localFilters.terlambat = false;
                         localFilters.tanpa_file = false;
                         localFilters.metadata_kosong = false;
                         applyFilters();
@@ -832,8 +820,6 @@ onUnmounted(() => {
                 @edit="openEdit"
                 @view="openView"
                 @label="openLabel"
-                @pinjam="openPinjam"
-                @kembalikan="openKembalikan"
                 @settersedia="openSettersedia"
                 @tandahilang="openTandahilang"
                 @delete="deleteFromDetail"
@@ -857,18 +843,10 @@ onUnmounted(() => {
         @close="showDetailModal = false"
         @edit="openEdit"
         @label="openLabel"
-        @pinjam="openPinjam"
-        @kembalikan="openKembalikan"
         @settersedia="openSettersedia"
         @tandahilang="openTandahilang"
     />
 
-    <SirkulasiModal
-        :show="showSirkulasiModal"
-        :arsip="sirkulasiArsip"
-        :mode="sirkulasiMode"
-        @close="showSirkulasiModal = false"
-    />
 
     <PrintLabelModal
         :show="showLabelModal"
@@ -947,8 +925,8 @@ onUnmounted(() => {
             <h2 class="text-lg font-bold text-slate-900">Tandai Dokumen Hilang</h2>
             <p class="mt-1 text-sm text-brand-blue">{{ hilangArsip.kode_arsip }}: {{ hilangArsip.perihal }}</p>
             <p class="mt-3 text-sm text-slate-600">
-                Dokumen ini akan ditandai sebagai <strong>Hilang</strong> dan batas pengembalian akan dihapus.
-                Gunakan bila dokumen tidak dapat ditemukan atau belum dikembalikan.
+                Dokumen ini akan ditandai sebagai <strong>Hilang</strong>.
+                Gunakan bila dokumen tidak dapat ditemukan di rak.
             </p>
 
             <div v-if="sirkulasiError" class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">

@@ -3,6 +3,7 @@ import AppIcon from '@/Components/AppIcon.vue';
 import Sidebar from '@/Components/Sidebar.vue';
 import { useStafOnline } from '@/composables/useStafOnline';
 import { useAutoLogout } from '@/composables/useAutoLogout';
+import { useAutoDownloadBackup } from '@/composables/useAutoDownloadBackup';
 import { institution } from '@/config/institution';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -22,6 +23,17 @@ const isAdmin = computed(() => page.props.auth?.user?.role === 'admin');
 // Banner idle (isWarning) muncul di sticky topbar; tombol "Tetap di sini"
 // memanggil onActivity() untuk reset timer.
 const { isWarning, onActivity } = useAutoLogout();
+
+/* ============ Auto-download file auto-backup mingguan ============ */
+// Hanya terpicu untuk role Admin (autoBackupInfo hanya dikirim ke Admin).
+const autoDownload = useAutoDownloadBackup();
+watch(
+    () => page.props.autoBackupInfo,
+    (info) => {
+        if (info?.nama_file) autoDownload.trigger();
+    },
+    { immediate: true },
+);
 
 /* ============ Notifikasi staf online (admin-only) ============ */
 const { count: stafOnlineCount } = useStafOnline();
@@ -279,6 +291,53 @@ onUnmounted(() => {
                         Tetap di sini
                     </button>
                 </div>
+
+                <!-- Toast auto-download auto-backup mingguan -->
+                <Transition
+                    enter-active-class="transition-opacity duration-200 ease-out"
+                    leave-active-class="transition-opacity duration-150 ease-in"
+                    enter-from-class="opacity-0"
+                    leave-to-class="opacity-0"
+                >
+                    <div
+                        v-if="autoDownload.toastVisible.value"
+                        role="status"
+                        aria-live="polite"
+                        class="fixed right-4 top-4 z-50 w-80 rounded-xl border border-slate-200 bg-white p-4 shadow-lg print:hidden"
+                    >
+                        <div class="flex items-start gap-3">
+                            <div class="mt-0.5 shrink-0">
+                                <AppIcon name="check-circle" :size="20" :stroke-width="1.8" class="text-emerald-500" decorative />
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold text-slate-800">
+                                    Cadangan otomatis mingguan (ZIP) telah dibuat dan diunduh ke folder Downloads.
+                                </p>
+                                <p v-if="autoDownload.toastFile.value" class="mt-1 truncate font-mono text-xs text-slate-400">
+                                    {{ autoDownload.toastFile.value.nama_file }}
+                                </p>
+                                <div class="mt-2 flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                                        @click="autoDownload.downloadAgain()"
+                                    >
+                                        <AppIcon name="download" :size="14" :stroke-width="1.8" decorative />
+                                        Unduh Ulang
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="rounded p-1 text-slate-400 hover:text-slate-600"
+                                        aria-label="Tutup"
+                                        @click="autoDownload.dismiss()"
+                                    >
+                                        <AppIcon name="close" :size="14" :stroke-width="1.8" decorative />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </Transition>
             </div>
 
             <!-- Skeleton header -->

@@ -154,7 +154,6 @@ const REGISTRY = {
     'file-check': FileCheck,
     'file-plus': FilePlus,
     'undo': Undo2,
-    'kembalikan': Undo2,
     'tersedia': CheckCircle,
     'check-circle': CheckCircle,
     'check-circle-2': CheckCircle2,
@@ -181,7 +180,6 @@ const REGISTRY = {
     'help-circle': HelpCircle,
     lock: Lock,
     arsip: Archive,
-    dipinjam: RefreshCw,
     excel: FileSpreadsheet,
 };
 

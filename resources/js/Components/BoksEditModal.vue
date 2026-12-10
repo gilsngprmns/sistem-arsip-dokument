@@ -137,7 +137,7 @@ const truncateOption = (text, maxChars = 30) => {
                     id="edit_kode_boks"
                     v-model="form.kode_boks"
                     class="mt-1 block w-full"
-                    placeholder="mis. BOK-RAK-PEM-01"
+                    placeholder="mis. BOKS-RAK-PEM-01"
                     required
                 />
                 <InputError class="mt-1" :message="errors.kode_boks" />
@@ -175,7 +175,7 @@ const truncateOption = (text, maxChars = 30) => {
                         id="edit_nomor_boks"
                         v-model="form.nomor_boks"
                         class="mt-1 block w-full"
-                        placeholder="mis. BOX-A01"
+                        placeholder="mis. A01"
                     />
                     <InputError class="mt-1" :message="errors.nomor_boks" />
                 </div>

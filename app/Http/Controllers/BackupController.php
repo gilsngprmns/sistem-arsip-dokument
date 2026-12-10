@@ -28,7 +28,8 @@ class BackupController extends Controller
      */
     public function index(Request $request): Response
     {
-        $limit = max(10, min(50, $request->integer('limit') ?: 10));
+        $retensi = (int) config('backup.retention_count', 8);
+        $limit = max($retensi, min(50, $request->integer('limit') ?: $retensi));
         $tersimpan = $this->bundles->listBundles($limit);
         $adaLebihLama = count($tersimpan) === $limit;
 
@@ -112,7 +113,7 @@ class BackupController extends Controller
         $jalur = realpath($dir.'/'.$file);
 
         // Nama harus berada di dalam folder cadangan & sesuai pola backup
-        if ($jalur === false || ! str_starts_with($jalur, realpath($dir)) || ! preg_match('/^backup-arsip-.+\.(json|zip)$/', $file)) {
+        if ($jalur === false || ! str_starts_with($jalur, realpath($dir)) || ! preg_match('/^(auto-)?backup-arsip-.+\.(json|zip)$/', $file)) {
             abort(404);
         }
 
@@ -125,7 +126,6 @@ class BackupController extends Controller
     public function run(): RedirectResponse
     {
         try {
-            // Default command sudah menyertakan file fisik; --no-files untuk membatasinya
             $status = Artisan::call('arsip:cadangkan');
             $output = Artisan::output();
             if ($status !== 0) {
@@ -138,7 +138,7 @@ class BackupController extends Controller
         session()->flash('activity_log_metadata', [
             'jenis' => 'ekspor',
             'status' => 'sukses',
-            'catatan' => 'cadangan terjadwal dibuat manual dari /backup',
+            'catatan' => 'cadangan dibuat manual dari /backup',
         ]);
 
         return redirect()
@@ -229,7 +229,7 @@ class BackupController extends Controller
     {
         $request->validate([
             'files' => 'required|array|min:1',
-            'files.*' => ['string', 'regex:/^backup-arsip-[0-9]{8}-[0-9]{6}\.(json|zip)$/'],
+            'files.*' => ['string', 'regex:/^(auto-)?backup-arsip-[0-9]{8}-[0-9]{6}\.(json|zip)$/'],
         ]);
 
         $files = $request->input('files');

@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
                         </h3>
                         <p class="mt-2 text-sm leading-7 text-slate-500">
                             Prosedur internal pencatatan, penyimpanan fisik
-                            rak, dan sirkulasi peminjaman dokumen.
+                            rak, dan pelacakan status dokumen.
                         </p>
                     </article>
                 </div>

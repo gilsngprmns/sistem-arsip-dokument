@@ -311,11 +311,10 @@ const submit = () => {
                     label="Status dokumen arsip"
                     :options="[
                         { value: 'tersedia', label: 'Tersedia' },
-                        { value: 'dipinjam', label: 'Dipinjam' },
                         { value: 'hilang', label: 'Hilang' },
                     ]"
                 />
-                <p class="mt-1 text-xs text-slate-500">Pilih "Hilang" bila dokumen belum ditemukan atau belum dikembalikan.</p>
+                <p class="mt-1 text-xs text-slate-500">Pilih "Hilang" bila dokumen belum ditemukan.</p>
                 <InputError class="mt-1" :message="form.errors.status_arsip" />
             </div>
 

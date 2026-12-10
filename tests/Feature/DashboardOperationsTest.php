@@ -15,7 +15,17 @@ class DashboardOperationsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_dashboard_exposes_active_loans_and_notifications(): void
+    private function tandaiDicatatPada(DokumenArsip $dokumen, $waktu): DokumenArsip
+    {
+        DokumenArsip::whereKey($dokumen->id)->update([
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+
+        return $dokumen->refresh();
+    }
+
+    public function test_dashboard_exposes_stats_notifications_and_recent_documents(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $seksi = Seksi::create(['kode_seksi' => 'PLY', 'nama_seksi' => 'Pelayanan']);
@@ -27,29 +37,27 @@ class DashboardOperationsTest extends TestCase
             'is_active' => true,
         ]);
 
-        $overdue = DokumenArsip::create([
-            'kode_arsip' => 'ARSIP-OVERDUE',
+        $tersedia = DokumenArsip::create([
+            'kode_arsip' => 'ARSIP-TERSEDIA-ADM',
             'nomor_surat' => '001/TEST/2026',
-            'perihal' => 'Dokumen terlambat',
+            'perihal' => 'Dokumen tersedia admin',
             'jenis_surat' => 'masuk',
             'sifat_surat' => 'biasa',
             'tanggal_surat' => now()->toDateString(),
             'seksi_id' => $seksi->id,
             'rak_id' => $rak->id,
-            'status_arsip' => 'dipinjam',
-            'batas_pengembalian' => now()->subDays(2),
+            'status_arsip' => 'tersedia',
             'dicatat_oleh' => $admin->id,
         ]);
 
         RiwayatSirkulasi::create([
-            'dokumen_arsip_id' => $overdue->id,
+            'dokumen_arsip_id' => $tersedia->id,
             'user_id' => $admin->id,
-            'jenis_aksi' => 'dipinjam',
-            'pihak_terkait' => 'Budi Santoso',
+            'jenis_aksi' => 'dibuat',
             'waktu_aksi' => now(),
         ]);
 
-        DokumenArsip::create([
+        $tanpaRak = DokumenArsip::create([
             'kode_arsip' => 'ARSIP-NO-RAK',
             'nomor_surat' => '002/TEST/2026',
             'perihal' => 'Dokumen tanpa rak',
@@ -62,23 +70,53 @@ class DashboardOperationsTest extends TestCase
             'dicatat_oleh' => $admin->id,
         ]);
 
+        RiwayatSirkulasi::create([
+            'dokumen_arsip_id' => $tanpaRak->id,
+            'user_id' => $admin->id,
+            'jenis_aksi' => 'dibuat',
+            'waktu_aksi' => now(),
+        ]);
+
+        $hilang = DokumenArsip::create([
+            'kode_arsip' => 'ARSIP-HILANG-ADM',
+            'nomor_surat' => '003/TEST/2026',
+            'perihal' => 'Dokumen hilang admin',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->toDateString(),
+            'seksi_id' => $seksi->id,
+            'rak_id' => $rak->id,
+            'status_arsip' => 'hilang',
+            'dicatat_oleh' => $admin->id,
+        ]);
+
+        RiwayatSirkulasi::create([
+            'dokumen_arsip_id' => $hilang->id,
+            'user_id' => $admin->id,
+            'jenis_aksi' => 'dihilangkan',
+            'waktu_aksi' => now(),
+        ]);
+
         $response = $this->actingAs($admin)->get('/dashboard');
 
         $response->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Dashboard')
-                ->where('stats.dokumen_hilang', 0)
+                ->where('stats.total_dokumen', 3)
+                ->where('stats.dokumen_tersedia', 2)
+                ->where('stats.dokumen_hilang', 1)
+                ->missing('stats.dokumen_dipinjam')
                 ->where('notifications.tanpa_lokasi', 1)
-                ->where('notifications.terlambat', 1)
-                ->has('activeLoans', 1)
-                ->where('activeLoans.0.kode_arsip', 'ARSIP-OVERDUE')
-                ->where('activeLoans.0.peminjam', 'Budi Santoso')
-                ->where('activeLoans.0.terlambat', true)
+                ->missing('notifications.terlambat')
+                ->missing('activeLoans')
+                ->has('recentDocuments', 3)
                 ->has('trends', 6)
-                ->where('trends.5.pinjam', 1)
-                ->where('trends.5.kembali', 0)
+                ->where('trends.5.tersedia', 2)
+                ->where('trends.5.hilang', 1)
+                ->missing('trends.5.pinjam')
+                ->missing('trends.5.kembali')
                 ->where('dataHealth.tanpa_lokasi', 1)
-                ->where('dataHealth.tanpa_file', 2)
+                ->where('dataHealth.tanpa_file', 3)
                 ->where('dataHealth.metadata_kosong', 0)
             );
     }
@@ -99,29 +137,27 @@ class DashboardOperationsTest extends TestCase
             'is_active' => true,
         ]);
 
-        $ownLoan = DokumenArsip::create([
+        $ownDoc = DokumenArsip::create([
             'kode_arsip' => 'ARSIP-OWN',
             'nomor_surat' => '010/TEST/2026',
-            'perihal' => 'Pinjaman seksi sendiri',
+            'perihal' => 'Dokumen seksi sendiri',
             'jenis_surat' => 'masuk',
             'sifat_surat' => 'biasa',
             'tanggal_surat' => now()->toDateString(),
             'seksi_id' => $seksiA->id,
             'rak_id' => $rak->id,
-            'status_arsip' => 'dipinjam',
-            'batas_pengembalian' => now()->addDays(2),
+            'status_arsip' => 'tersedia',
             'dicatat_oleh' => $staff->id,
         ]);
 
         RiwayatSirkulasi::create([
-            'dokumen_arsip_id' => $ownLoan->id,
+            'dokumen_arsip_id' => $ownDoc->id,
             'user_id' => $staff->id,
-            'jenis_aksi' => 'dipinjam',
-            'pihak_terkait' => 'Staf Pelayanan',
+            'jenis_aksi' => 'dibuat',
             'waktu_aksi' => now(),
         ]);
 
-        DokumenArsip::create([
+        $hilang = DokumenArsip::create([
             'kode_arsip' => 'ARSIP-HILANG',
             'nomor_surat' => '011/TEST/2026',
             'perihal' => 'Dokumen hilang',
@@ -132,6 +168,33 @@ class DashboardOperationsTest extends TestCase
             'rak_id' => $rak->id,
             'status_arsip' => 'hilang',
             'dicatat_oleh' => $staff->id,
+        ]);
+
+        RiwayatSirkulasi::create([
+            'dokumen_arsip_id' => $hilang->id,
+            'user_id' => $staff->id,
+            'jenis_aksi' => 'dihilangkan',
+            'waktu_aksi' => now(),
+        ]);
+
+        $tersedia = DokumenArsip::create([
+            'kode_arsip' => 'ARSIP-TERSEDIA',
+            'nomor_surat' => '013/TEST/2026',
+            'perihal' => 'Dokumen tersedia seksi sendiri',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->toDateString(),
+            'seksi_id' => $seksiA->id,
+            'rak_id' => $rak->id,
+            'status_arsip' => 'tersedia',
+            'dicatat_oleh' => $staff->id,
+        ]);
+
+        RiwayatSirkulasi::create([
+            'dokumen_arsip_id' => $tersedia->id,
+            'user_id' => $staff->id,
+            'jenis_aksi' => 'dibuat',
+            'waktu_aksi' => now(),
         ]);
 
         DokumenArsip::create([
@@ -152,18 +215,217 @@ class DashboardOperationsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Dashboard')
+                ->where('stats.total_dokumen', 3)
+                ->where('stats.dokumen_tersedia', 2)
                 ->where('stats.dokumen_hilang', 1)
-                ->where('stats.dokumen_dipinjam', 1)
+                ->missing('stats.dokumen_dipinjam')
                 ->where('notifications.tanpa_lokasi', 0)
                 ->missing('notifications.rak_hampir_penuh')
-                ->has('activeLoans', 1)
-                ->where('activeLoans.0.kode_arsip', 'ARSIP-OWN')
+                ->missing('notifications.terlambat')
+                ->missing('activeLoans')
+                ->has('recentDocuments', 3)
                 ->has('trends', 6)
-                ->where('trends.5.pinjam', 1)
+                ->where('trends.5.tersedia', 2)
+                ->where('trends.5.hilang', 1)
+                ->missing('trends.5.pinjam')
+                ->missing('trends.5.kembali')
             );
     }
 
-    public function test_arsip_index_supports_tanpa_lokasi_and_terlambat_filters(): void
+    public function test_dashboard_trend_series_exposes_tersedia_and_hilang_for_selected_period(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seksi = Seksi::create(['kode_seksi' => 'PLY', 'nama_seksi' => 'Pelayanan']);
+
+        $bulanLalu = DokumenArsip::create([
+            'kode_arsip' => 'ARSIP-TREND-LALU',
+            'nomor_surat' => '020/TEST/2026',
+            'perihal' => 'Dokumen tren bulan lalu',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->subMonth()->toDateString(),
+            'seksi_id' => $seksi->id,
+            'status_arsip' => 'tersedia',
+            'dicatat_oleh' => $admin->id,
+        ]);
+        $this->tandaiDicatatPada($bulanLalu, now()->subMonth()->setTime(10, 0));
+
+        $bulanIniHilang = DokumenArsip::create([
+            'kode_arsip' => 'ARSIP-TREND-HILANG',
+            'nomor_surat' => '021/TEST/2026',
+            'perihal' => 'Dokumen tren hilang bulan ini',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->toDateString(),
+            'seksi_id' => $seksi->id,
+            'status_arsip' => 'hilang',
+            'dicatat_oleh' => $admin->id,
+        ]);
+        $this->tandaiDicatatPada($bulanIniHilang, now()->setTime(10, 0));
+
+        // Log sirkulasi lama tidak boleh mempengaruhi grafik tren.
+        RiwayatSirkulasi::create([
+            'dokumen_arsip_id' => $bulanLalu->id,
+            'user_id' => $admin->id,
+            'jenis_aksi' => 'dihilangkan',
+            'waktu_aksi' => now(),
+        ]);
+        RiwayatSirkulasi::create([
+            'dokumen_arsip_id' => $bulanIniHilang->id,
+            'user_id' => $admin->id,
+            'jenis_aksi' => 'dibuat',
+            'waktu_aksi' => now()->subMonths(1),
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/dashboard?trend_granularity=month&trend_period=3')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->where('trendGranularity', 'month')
+                ->where('trendPeriod', 3)
+                ->has('trends', 3)
+                ->where('trends.1.tersedia', 1)
+                ->where('trends.1.hilang', 0)
+                ->where('trends.2.tersedia', 0)
+                ->where('trends.2.hilang', 1)
+            );
+    }
+
+    public function test_dashboard_trend_hilang_is_zero_across_buckets_when_no_hilang_documents(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seksi = Seksi::create(['kode_seksi' => 'PLY', 'nama_seksi' => 'Pelayanan']);
+
+        foreach ([6, 3, 1, 0] as $daysAgo) {
+            $dokumen = DokumenArsip::create([
+                'kode_arsip' => 'ARSIP-DAY-'.$daysAgo,
+                'nomor_surat' => sprintf('%03d/TEST/2026', $daysAgo + 1),
+                'perihal' => 'Dokumen tersedia hari-'.$daysAgo,
+                'jenis_surat' => 'masuk',
+                'sifat_surat' => 'biasa',
+                'tanggal_surat' => now()->subDays($daysAgo)->toDateString(),
+                'seksi_id' => $seksi->id,
+                'status_arsip' => 'tersedia',
+                'dicatat_oleh' => $admin->id,
+            ]);
+            $this->tandaiDicatatPada($dokumen, now()->subDays($daysAgo)->setTime(10, 0));
+        }
+
+        // Event dihilangkan historis tanpa dokumen berstatus hilang harus diabaikan.
+        RiwayatSirkulasi::create([
+            'dokumen_arsip_id' => DokumenArsip::first()->id,
+            'user_id' => $admin->id,
+            'jenis_aksi' => 'dihilangkan',
+            'waktu_aksi' => now()->subDay(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/dashboard?trend_granularity=day&trend_period=7')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->where('stats.dokumen_hilang', 0)
+                ->where('stats.dokumen_tersedia', 4)
+                ->where('stats.total_dokumen', 4)
+                ->has('trends', 7)
+                ->where('trends', function ($trends) {
+                    $collection = collect($trends);
+
+                    return $collection->every(fn ($point) => (int) ($point['hilang'] ?? -1) === 0)
+                        && $collection->sum('tersedia') === 4
+                        && $collection->sum('hilang') === 0;
+                })
+            );
+    }
+
+    public function test_dashboard_trend_buckets_match_document_status_for_day_month_and_year(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seksi = Seksi::create(['kode_seksi' => 'PLY', 'nama_seksi' => 'Pelayanan']);
+
+        $this->tandaiDicatatPada(DokumenArsip::create([
+            'kode_arsip' => 'ARSIP-HARI-INI-T',
+            'nomor_surat' => '101/TEST/2026',
+            'perihal' => 'Tersedia hari ini',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->toDateString(),
+            'seksi_id' => $seksi->id,
+            'status_arsip' => 'tersedia',
+            'dicatat_oleh' => $admin->id,
+        ]), now()->setTime(9, 0));
+        $this->tandaiDicatatPada(DokumenArsip::create([
+            'kode_arsip' => 'ARSIP-HARI-INI-H',
+            'nomor_surat' => '102/TEST/2026',
+            'perihal' => 'Hilang hari ini',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->toDateString(),
+            'seksi_id' => $seksi->id,
+            'status_arsip' => 'hilang',
+            'dicatat_oleh' => $admin->id,
+        ]), now()->setTime(10, 0));
+        $this->tandaiDicatatPada(DokumenArsip::create([
+            'kode_arsip' => 'ARSIP-KEMARIN-T',
+            'nomor_surat' => '103/TEST/2026',
+            'perihal' => 'Tersedia kemarin',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->subDay()->toDateString(),
+            'seksi_id' => $seksi->id,
+            'status_arsip' => 'tersedia',
+            'dicatat_oleh' => $admin->id,
+        ]), now()->subDay()->setTime(11, 0));
+        $this->tandaiDicatatPada(DokumenArsip::create([
+            'kode_arsip' => 'ARSIP-TAHUN-LALU-H',
+            'nomor_surat' => '104/TEST/2026',
+            'perihal' => 'Hilang tahun lalu',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->subYear()->toDateString(),
+            'seksi_id' => $seksi->id,
+            'status_arsip' => 'hilang',
+            'dicatat_oleh' => $admin->id,
+        ]), now()->subYear()->setTime(12, 0));
+
+        $this->actingAs($admin)
+            ->get('/dashboard?trend_granularity=day&trend_period=7')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->has('trends', 7)
+                ->where('trends.5.tersedia', 1)
+                ->where('trends.5.hilang', 0)
+                ->where('trends.6.tersedia', 1)
+                ->where('trends.6.hilang', 1)
+                ->where('trends', fn ($trends) => collect($trends)->sum('hilang') === 1)
+            );
+
+        $this->actingAs($admin)
+            ->get('/dashboard?trend_granularity=month&trend_period=6')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->has('trends', 6)
+                ->where('trends.5.tersedia', 2)
+                ->where('trends.5.hilang', 1)
+            );
+
+        $this->actingAs($admin)
+            ->get('/dashboard?trend_granularity=year&trend_period=3')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->has('trends', 3)
+                ->where('trends.1.tersedia', 0)
+                ->where('trends.1.hilang', 1)
+                ->where('trends.2.tersedia', 2)
+                ->where('trends.2.hilang', 1)
+            );
+    }
+
+    public function test_arsip_index_supports_tanpa_lokasi_and_status_filters(): void
     {
         $seksi = Seksi::create(['kode_seksi' => 'PLY', 'nama_seksi' => 'Pelayanan']);
         $user = User::factory()->create(['role' => 'staf', 'seksi_id' => $seksi->id]);
@@ -189,30 +451,28 @@ class DashboardOperationsTest extends TestCase
         ]);
 
         DokumenArsip::create([
-            'kode_arsip' => 'ARSIP-LATE',
+            'kode_arsip' => 'ARSIP-HILANG',
             'nomor_surat' => '002/TEST/2026',
-            'perihal' => 'Terlambat',
+            'perihal' => 'Dokumen hilang',
             'jenis_surat' => 'keluar',
             'sifat_surat' => 'biasa',
             'tanggal_surat' => now()->toDateString(),
             'seksi_id' => $seksi->id,
             'rak_id' => $rak->id,
-            'status_arsip' => 'dipinjam',
-            'batas_pengembalian' => now()->subDay(),
+            'status_arsip' => 'hilang',
             'dicatat_oleh' => $user->id,
         ]);
 
         DokumenArsip::create([
             'kode_arsip' => 'ARSIP-OK',
             'nomor_surat' => '003/TEST/2026',
-            'perihal' => 'Masih aman',
+            'perihal' => 'Dokumen tersedia',
             'jenis_surat' => 'masuk',
             'sifat_surat' => 'biasa',
             'tanggal_surat' => now()->toDateString(),
             'seksi_id' => $seksi->id,
             'rak_id' => $rak->id,
-            'status_arsip' => 'dipinjam',
-            'batas_pengembalian' => now()->addDays(3),
+            'status_arsip' => 'tersedia',
             'dicatat_oleh' => $user->id,
         ]);
 
@@ -224,16 +484,17 @@ class DashboardOperationsTest extends TestCase
                 ->has('arsip.data', 1)
                 ->where('arsip.data.0.kode_arsip', 'ARSIP-NO-RAK')
                 ->where('filters.tanpa_lokasi', true)
+                ->missing('filters.terlambat')
             );
 
         $this->actingAs($user)
-            ->get('/arsip?terlambat=1')
+            ->get('/arsip?status=hilang')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Arsip/Index')
                 ->has('arsip.data', 1)
-                ->where('arsip.data.0.kode_arsip', 'ARSIP-LATE')
-                ->where('filters.terlambat', true)
+                ->where('arsip.data.0.kode_arsip', 'ARSIP-HILANG')
+                ->where('filters.status', 'hilang')
             );
     }
 

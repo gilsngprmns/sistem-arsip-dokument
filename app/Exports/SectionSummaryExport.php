@@ -19,7 +19,7 @@ class SectionSummaryExport extends BaseExcelExport
             'SEKSI',
             'JUMLAH ARSIP',
             'TERSEDIA',
-            'DIPINJAM',
+            'HILANG',
             'JUMLAH USER',
         ];
     }
@@ -30,7 +30,7 @@ class SectionSummaryExport extends BaseExcelExport
             $row->nama_seksi,
             $row->dokumen_arsip_count,
             $row->tersedia_count,
-            $row->dipinjam_count,
+            $row->hilang_count,
             $row->users_count,
         ];
     }

@@ -82,7 +82,7 @@ class StoreArsipRequest extends FormRequest
             ],
             'keterangan_posisi' => ['nullable', 'string'],
             'catatan' => ['nullable', 'string'],
-            'status_arsip' => ['nullable', Rule::in(['tersedia', 'dipinjam', 'hilang'])],
+            'status_arsip' => ['nullable', Rule::in(['tersedia', 'hilang'])],
 
             // Tahap 4: Klasifikasi dokumen
             'jenis_dokumen' => ['nullable', Rule::in(['umum', 'surat_tanah', 'ahli_waris'])],

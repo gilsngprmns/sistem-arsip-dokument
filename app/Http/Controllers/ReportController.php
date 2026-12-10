@@ -62,7 +62,7 @@ class ReportController extends Controller
         $sections = Seksi::query()
             ->withCount(['dokumenArsip', 'users'])
             ->withCount(['dokumenArsip as tersedia_count' => fn ($query) => $query->where('status_arsip', 'tersedia')])
-            ->withCount(['dokumenArsip as dipinjam_count' => fn ($query) => $query->where('status_arsip', 'dipinjam')])
+            ->withCount(['dokumenArsip as hilang_count' => fn ($query) => $query->where('status_arsip', 'hilang')])
             ->orderByOrganisasi()
             ->get();
 

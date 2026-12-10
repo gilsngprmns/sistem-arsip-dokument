@@ -278,7 +278,7 @@ const openQrModal = (boks) => {
 
                     <div>
                         <label class="mb-1 block text-sm font-medium text-slate-700">Kode Boks *</label>
-                        <input v-model="form.kode_boks" type="text" placeholder="mis. BOK-RAK-01" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+                        <input v-model="form.kode_boks" type="text" placeholder="mis. BOKS-RAK-01" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
                         <p v-if="inlineErrors.kode_boks" class="mt-1 text-xs text-red-600">{{ inlineErrors.kode_boks }}</p>
                     </div>
 
@@ -296,7 +296,7 @@ const openQrModal = (boks) => {
 
                     <div>
                         <label class="mb-1 block text-sm font-medium text-slate-700">Nomor Boks</label>
-                        <input v-model="form.nomor_boks" type="text" placeholder="mis. BOX-A01" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+                        <input v-model="form.nomor_boks" type="text" placeholder="mis. A01" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
                         <p v-if="inlineErrors.nomor_boks" class="mt-1 text-xs text-red-600">{{ inlineErrors.nomor_boks }}</p>
                     </div>
 

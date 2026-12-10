@@ -66,12 +66,12 @@ class ArsipController extends Controller
                 'jenis_dokumen' => $request->input('jenis_dokumen', 'semua'),
                 'status_pengecekan' => $request->input('status_pengecekan', 'semua'),
                 'status_retensi' => $request->input('status_retensi', 'semua'),
+                'sifat_surat' => $this->normalizedSifatSuratFilter($request),
                 'q' => $request->input('q', ''),
                 'tanggal_dari' => $request->input('tanggal_dari', ''),
                 'tanggal_sampai' => $request->input('tanggal_sampai', ''),
                 'sort' => $request->string('sort', 'terbaru')->toString(),
                 'tanpa_lokasi' => $request->boolean('tanpa_lokasi'),
-                'terlambat' => $request->boolean('terlambat'),
                 'tanpa_file' => $request->boolean('tanpa_file'),
                 'metadata_kosong' => $request->boolean('metadata_kosong'),
             ],
@@ -510,77 +510,6 @@ class ArsipController extends Controller
     }
 
     /**
-     * Catat peminjaman dokumen arsip.
-     */
-    public function pinjam(Request $request, DokumenArsip $arsip): RedirectResponse
-    {
-        $this->assertDocumentAccess($request, $arsip);
-
-        $validated = $request->validate([
-            'pihak_terkait' => ['required', 'string', 'max:150'],
-            'keterangan' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        if ($arsip->status_arsip !== 'tersedia') {
-            return back()->withErrors([
-                'sirkulasi' => 'Dokumen tidak tersedia untuk dipinjam.',
-            ]);
-        }
-
-        DB::transaction(function () use ($arsip, $request, $validated) {
-            $arsip->update([
-                'status_arsip' => 'dipinjam',
-                'batas_pengembalian' => now()->addDays(7),
-            ]);
-
-            $this->catatSirkulasi(
-                $arsip,
-                $request->user()->id,
-                'dipinjam',
-                $validated['pihak_terkait'],
-                $validated['keterangan'] ?? null,
-            );
-        });
-
-        return back()->with('warning', 'Peminjaman berhasil dicatat.');
-    }
-
-    /**
-     * Catat pengembalian dokumen arsip.
-     */
-    public function kembalikan(Request $request, DokumenArsip $arsip): RedirectResponse
-    {
-        $this->assertDocumentAccess($request, $arsip);
-
-        $validated = $request->validate([
-            'keterangan' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        if ($arsip->status_arsip !== 'dipinjam') {
-            return back()->withErrors([
-                'sirkulasi' => 'Dokumen tidak sedang dipinjam.',
-            ]);
-        }
-
-        DB::transaction(function () use ($arsip, $request, $validated) {
-            $arsip->update([
-                'status_arsip' => 'tersedia',
-                'batas_pengembalian' => null,
-            ]);
-
-            $this->catatSirkulasi(
-                $arsip,
-                $request->user()->id,
-                'dikembalikan',
-                null,
-                $validated['keterangan'] ?? 'Dokumen dikembalikan ke rak.',
-            );
-        });
-
-        return back()->with('success', 'Pengembalian berhasil dicatat.');
-    }
-
-    /**
      * Tandai dokumen berstatus 'hilang' kembali menjadi 'tersedia'.
      */
     public function settersedia(Request $request, DokumenArsip $arsip): RedirectResponse
@@ -616,7 +545,7 @@ class ArsipController extends Controller
     }
 
     /**
-     * Tandai dokumen sebagai 'hilang' (dari status tersedia/dipinjam).
+     * Tandai dokumen sebagai 'hilang' (dari status tersedia).
      */
     public function tandahilang(Request $request, DokumenArsip $arsip): RedirectResponse
     {
@@ -829,6 +758,11 @@ class ArsipController extends Controller
             $query->retensiStatus($request->string('status_retensi'));
         }
 
+        $sifatSurat = $this->normalizedSifatSuratFilter($request);
+        if ($sifatSurat !== 'semua') {
+            $query->where('sifat_surat', $sifatSurat);
+        }
+
         if ($request->filled('q')) {
             $search = $request->string('q')->toString();
 
@@ -860,12 +794,6 @@ class ArsipController extends Controller
             $query->whereNull('rak_id');
         }
 
-        if ($request->boolean('terlambat')) {
-            $query->where('status_arsip', 'dipinjam')
-                ->whereNotNull('batas_pengembalian')
-                ->where('batas_pengembalian', '<', now());
-        }
-
         if ($request->boolean('tanpa_file')) {
             $query->where(function (Builder $builder): void {
                 $builder->whereNull('file_path')->orWhere('file_path', '');
@@ -892,6 +820,21 @@ class ArsipController extends Controller
         };
 
         return $query;
+    }
+
+    /**
+     * Normalisasi parameter filter sifat_surat ke nilai kolom database
+     * (biasa|penting|segera|rahasia) atau 'semua' jika tidak valid.
+     */
+    protected function normalizedSifatSuratFilter(Request $request): string
+    {
+        $sifat = strtolower(trim($request->string('sifat_surat')->toString()));
+
+        if ($sifat === '' || $sifat === 'semua') {
+            return 'semua';
+        }
+
+        return in_array($sifat, DokumenArsip::SIFAT_SURAT, true) ? $sifat : 'semua';
     }
 
     protected function rakList()

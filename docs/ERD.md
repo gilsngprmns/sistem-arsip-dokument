@@ -1,12 +1,16 @@
-# Entity-Relationship Diagram (ERD)
+﻿# Entity-Relationship Diagram (ERD)
 ## Sistem Arsip Kecamatan Grogol Selatan
+
+> **Sinkron dengan database aktual** (diverifikasi `SHOW CREATE TABLE`, 2026-12-08).
+> Skema acuan: [`sql_dump_erd.sql`](sql_dump_erd.sql). Tidak ada perbedaan kolom,
+> relasi, maupun constraint antara dokumen ini dan dump.
 
 ---
 
 ## 1. USERS
 
-**Tabel:** `users`  
-**Primary Key:** `id` (BIGINT, auto-increment)  
+**Tabel:** `users`
+**Primary Key:** `id` (BIGINT, auto-increment)
 **Business Key:** `email` (unique)
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -14,31 +18,31 @@
 | `id` | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | PK teknis |
 | `name` | VARCHAR(255) | NOT NULL | Nama lengkap petugas |
 | `email` | VARCHAR(255) | UNIQUE, NOT NULL | Email login |
+| `avatar_path` | VARCHAR(255) | NULLABLE | Foto profil |
 | `email_verified_at` | TIMESTAMP | NULLABLE | Waktu verifikasi email |
 | `password` | VARCHAR(255) | NOT NULL | Hash password |
-| `seksi_id` | BIGINT UNSIGNED | FK → `seksi.id`, NULLABLE | Unit kerja |
-| `role` | ENUM('admin','staf') | DEFAULT 'staf' | Level akses |
-| `is_active` | BOOLEAN | DEFAULT true | Status akun |
-| `avatar_path` | VARCHAR(255) | NULLABLE | Foto profil |
-| `login_attempts` | INTEGER | DEFAULT 0 | Counter login gagal |
 | `remember_token` | VARCHAR(100) | NULLABLE | Token remember me |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
+| `seksi_id` | BIGINT UNSIGNED | FK → `seksi.id`, NULLABLE, NULL ON DELETE | Unit kerja |
+| `role` | ENUM('admin','staf') | NOT NULL, DEFAULT 'staf' | Level akses |
+| `is_active` | BOOLEAN | NOT NULL, DEFAULT true | Status akun |
+| `login_attempts` | INTEGER UNSIGNED | NOT NULL, DEFAULT 0 | Counter login gagal |
 
 **Relasi:**
 - `seksi_id` → `seksi.id` (BelongsTo)
 - `users.id` ← `dokumen_arsip.dicatat_oleh` (HasMany DokumenArsip)
+- `users.id` ← `dokumen_arsip.retensi_ditindak_oleh` (HasMany DokumenArsip)
 - `users.id` ← `riwayat_sirkulasi.user_id` (HasMany Sirkulasi)
 - `users.id` ← `riwayat_pengecekan_arsip.user_id` (HasMany Pengecekan)
 - `users.id` ← `activity_logs.user_id` (HasMany Activity)
-- `users.id` ← `rak_arsip.seksi_id` (via Seksi HasMany Users)
 
 ---
 
 ## 2. SEKSI
 
-**Tabel:** `seksi`  
-**Primary Key:** `id` (BIGINT, auto-increment)  
+**Tabel:** `seksi`
+**Primary Key:** `id` (BIGINT, auto-increment)
 **Business Key:** `kode_seksi` (unique), `nama_seksi` (unique)
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -47,8 +51,8 @@
 | `kode_seksi` | VARCHAR(10) | UNIQUE, NULLABLE | Kode unik seksi (PEM, EKB, KSR) |
 | `nama_seksi` | VARCHAR(100) | UNIQUE, NOT NULL | Nama unit kerja |
 | `keterangan` | TEXT | NULLABLE | Deskripsi seksi |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
 **Data Awal:**
 | kode_seksi | nama_seksi |
@@ -64,10 +68,10 @@
 
 ---
 
-## 3. DOKUMEN Arsip
+## 3. DOKUMEN ARSIP
 
-**Tabel:** `dokumen_arsip`  
-**Primary Key:** `id` (BIGINT, auto-increment)  
+**Tabel:** `dokumen_arsip`
+**Primary Key:** `id` (BIGINT, auto-increment)
 **Business Key:** `kode_arsip` (unique)
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -77,40 +81,40 @@
 | `nomor_surat` | VARCHAR(150) | NOT NULL | Nomor surat masuk/keluar |
 | `perihal` | VARCHAR(255) | NOT NULL | Perihal surat |
 | `jenis_surat` | ENUM('masuk','keluar') | NOT NULL | Arah surat |
-| `sifat_surat` | ENUM('biasa','penting','segera','rahasia') | DEFAULT 'biasa' | Tingkat kepentingan |
+| `sifat_surat` | ENUM('biasa','penting','segera','rahasia') | NULLABLE, DEFAULT 'biasa' | Tingkat kepentingan |
 | `tanggal_surat` | DATE | NOT NULL | Tanggal surat |
 | `tanggal_diterima` | DATE | NULLABLE | Tanggal diterima |
 | `asal_instansi` | VARCHAR(150) | NULLABLE | Instansi pengirim |
 | `tujuan_instansi` | VARCHAR(150) | NULLABLE | Instansi tujuan |
-| `seksi_id` | BIGINT UNSIGNED | FK → `seksi.id`, CASCADE DELETE | Unit kerja |
+| `seksi_id` | BIGINT UNSIGNED | FK → `seksi.id`, NOT NULL, CASCADE DELETE | Unit kerja |
 | `rak_id` | BIGINT UNSIGNED | FK → `rak_arsip.id`, NULLABLE, NULL ON DELETE | Lokasi rak fisik |
 | `boks_id` | BIGINT UNSIGNED | FK → `boks_arsip.id`, NULLABLE, NULL ON DELETE | Lokasi boks fisik |
 | `keterangan_posisi` | TEXT | NULLABLE | Keterangan posisi detail |
 | `file_path` | VARCHAR(255) | NULLABLE | Path berkas digital |
+| `is_encrypted` | BOOLEAN | NOT NULL, DEFAULT false | Enkripsi file |
+| `file_hash` | VARCHAR(64) | NULLABLE | Hash SHA-256 file |
+| `retensi_kategori` | VARCHAR(30) | NOT NULL, DEFAULT 'ringan_5_tahun' | Kategori retensi |
+| `retensi_tahun` | INTEGER UNSIGNED | NULLABLE | Durasi retensi kustom |
+| `tanggal_kedaluwarsa` | DATE | NULLABLE | Tanggal kedaluwarsa |
+| `retensi_dipertahankan` | BOOLEAN | NOT NULL, DEFAULT false | Tanda pertahanan |
+| `retensi_ditindak_waktu` | TIMESTAMP | NULLABLE | Waktu tindakan retensi |
+| `retensi_ditindak_oleh` | BIGINT UNSIGNED | FK → `users.id`, NULLABLE, NULL ON DELETE | Petugas penindak |
+| `catatan_retensi` | TEXT | NULLABLE | Catatan tindakan retensi |
+| `encrypted_at` | TIMESTAMP | NULLABLE | Waktu enkripsi |
 | `qr_code_path` | VARCHAR(255) | NULLABLE | Path QR code image |
-| `status_arsip` | ENUM('tersedia','dipinjam','hilang') | DEFAULT 'tersedia' | Status sirkulasi |
-| `batas_pengembalian` | DATETIME | NULLABLE | Deadline pengembalian |
-| `dicatat_oleh` | BIGINT UNSIGNED | FK → `users.id`, NULLABLE, NULL ON DELETE | Petugas pencatat |
-| `catatan` | TEXT | NULLABLE | Catatan tambahan |
-| `jenis_dokumen` | VARCHAR(50) | DEFAULT 'umum' | Klasifikasi (umum/khusus) |
+| `status_arsip` | ENUM('tersedia','hilang') | NOT NULL, DEFAULT 'tersedia' | Status ketersediaan dokumen |
+| `jenis_dokumen` | VARCHAR(50) | NOT NULL, DEFAULT 'umum' | Klasifikasi (umum/khusus) |
 | `nama_pemilik` | VARCHAR(150) | NULLABLE | Nama pemilik (dokumen khusus) |
 | `nik_pemilik` | VARCHAR(20) | NULLABLE | NIK pemilik |
 | `alamat_objek` | TEXT | NULLABLE | Alamat objek |
 | `nomor_alas_hak` | VARCHAR(150) | NULLABLE | Nomor sertifikat/hak |
 | `keterangan_profiling` | TEXT | NULLABLE | Catatan profiling |
-| `status_pengecekan` | VARCHAR(50) | DEFAULT 'belum_dicek' | Status pengecekan |
-| `is_encrypted` | BOOLEAN | DEFAULT false | Enkripsi file |
-| `file_hash` | VARCHAR(64) | NULLABLE | Hash SHA-256 file |
-| `encrypted_at` | TIMESTAMP | NULLABLE | Waktu enkripsi |
-| `retensi_kategori` | VARCHAR(30) | DEFAULT 'ringan_5_tahun' | Kategori retensi |
-| `retensi_tahun` | INTEGER | NULLABLE | Durasi retensi kustom |
-| `tanggal_kedaluwarsa` | DATE | NULLABLE | Tanggal kedaluwarsa |
-| `retensi_dipertahankan` | BOOLEAN | DEFAULT false | Tanda pertahanan |
-| `retensi_ditindak_waktu` | TIMESTAMP | NULLABLE | Waktu tindakan retensi |
-| `retensi_ditindak_oleh` | BIGINT UNSIGNED | FK → `users.id`, NULLABLE, NULL ON DELETE | Petugas penindak |
-| `catatan_retensi` | TEXT | NULLABLE | Catatan tindakan retensi |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `status_pengecekan` | VARCHAR(50) | NOT NULL, DEFAULT 'belum_dicek' | Status pengecekan |
+| `batas_pengembalian` | TIMESTAMP | NULLABLE | Kolom legacy (tidak dipakai alur status baru) |
+| `dicatat_oleh` | BIGINT UNSIGNED | FK → `users.id`, NULLABLE, NULL ON DELETE | Petugas pencatat |
+| `catatan` | TEXT | NULLABLE | Catatan tambahan |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 | `deleted_at` | TIMESTAMP | NULLABLE | Soft delete |
 
 **Relasi:**
@@ -126,9 +130,14 @@
 
 ## 4. RAK ARSIP
 
-**Tabel:** `rak_arsip`  
-**Primary Key:** `id` (BIGINT, auto-increment)  
+**Tabel:** `rak_arsip`
+**Primary Key:** `id` (BIGINT, auto-increment)
 **Business Key:** `kode_rak` (unique)
+
+> **Catatan:** Kapasitas muatan tidak disimpan di rak. Satuan muatan fisik adalah
+> boks (lihat `boks_arsip.kapasitas`). Rak hanya berperan sebagai penanda lokasi
+> teks. Gedung dan ruang tidak dikelola lewat tabel - menggunakan konstanta
+> `RakArsip::GEDUNG` dan `RakArsip::RUANG`.
 
 | Kolom | Tipe | Constraint | Keterangan |
 |-------|------|------------|------------|
@@ -137,11 +146,10 @@
 | `kode_rak` | VARCHAR(50) | UNIQUE, NOT NULL | Kode unik rak |
 | `nama_rak` | VARCHAR(150) | NOT NULL | Nama rak |
 | `nomor_rak` | VARCHAR(50) | NULLABLE | Nomor identifikasi rak |
-| `kapasitas` | INTEGER | NULLABLE | Jumlah slot boks |
 | `deskripsi` | TEXT | NULLABLE | Keterangan rak |
-| `is_active` | BOOLEAN | DEFAULT true | Status aktif |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `is_active` | BOOLEAN | NOT NULL, DEFAULT true | Status aktif |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
 **Relasi:**
 - `seksi_id` → `seksi.id` (BelongsTo)
@@ -152,22 +160,23 @@
 
 ## 5. BOKS ARSIP
 
-**Tabel:** `boks_arsip`  
-**Primary Key:** `id` (BIGINT, auto-increment)  
+**Tabel:** `boks_arsip`
+**Primary Key:** `id` (BIGINT, auto-increment)
 **Business Key:** `kode_boks` (unique)
 
 | Kolom | Tipe | Constraint | Keterangan |
 |-------|------|------------|------------|
 | `id` | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | PK teknis |
-| `rak_id` | BIGINT UNSIGNED | FK → `rak_arsip.id`, CASCADE DELETE | Posisi rak |
+| `rak_id` | BIGINT UNSIGNED | FK → `rak_arsip.id`, NOT NULL, CASCADE DELETE | Posisi rak |
 | `kode_boks` | VARCHAR(50) | UNIQUE, NOT NULL | Kode unik boks |
-| `nomor_boks` | VARCHAR(50) | NULLABLE | Nomor fisik boks |
+| `kapasitas` | INTEGER | NULLABLE | Jumlah dokumen maksimum di boks |
 | `nomor_baris` | VARCHAR(20) | NULLABLE | Posisi baris/rak |
+| `nomor_boks` | VARCHAR(50) | NULLABLE | Nomor fisik boks |
 | `keterangan` | TEXT | NULLABLE | Keterangan boks |
-| `is_active` | BOOLEAN | DEFAULT true | Status aktif |
+| `is_active` | BOOLEAN | NOT NULL, DEFAULT true | Status aktif |
 | `qr_path` | VARCHAR(255) | NULLABLE | Path QR code boks |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
 **Relasi:**
 - `rak_id` → `rak_arsip.id` (BelongsTo)
@@ -177,22 +186,22 @@
 
 ## 6. RIWAYAT SIRKULASI
 
-**Tabel:** `riwayat_sirkulasi`  
+**Tabel:** `riwayat_sirkulasi`
 **Primary Key:** `id` (BIGINT, auto-increment)
 
 | Kolom | Tipe | Constraint | Keterangan |
 |-------|------|------------|------------|
 | `id` | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | PK teknis |
-| `dokumen_arsip_id` | BIGINT UNSIGNED | FK → `dokumen_arsip.id`, CASCADE DELETE | Referensi arsip |
-| `user_id` | BIGINT UNSIGNED | FK → `users.id`, CASCADE DELETE | Petugas terkait |
-| `jenis_aksi` | VARCHAR(50) | ENUM + NULLABLE | Jenis aksi |
-| `pihak_terkait` | VARCHAR(150) | NULLABLE | Pihak/pihak terkait |
+| `dokumen_arsip_id` | BIGINT UNSIGNED | FK → `dokumen_arsip.id`, NOT NULL, CASCADE DELETE | Referensi arsip |
+| `user_id` | BIGINT UNSIGNED | FK → `users.id`, NOT NULL, CASCADE DELETE | Petugas terkait |
+| `jenis_aksi` | ENUM(...) | NULLABLE | Jenis aksi |
+| `pihak_terkait` | VARCHAR(150) | NULLABLE | Pihak terkait |
 | `keterangan` | TEXT | NULLABLE | Catatan aksi |
-| `waktu_aksi` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Waktu aksi |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `waktu_aksi` | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Waktu aksi |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
-**Nilai `jenis_aksi`:** `'dibuat'`, `'dipindai'`, `'dipinjam'`, `'dikembalikan'`, `'diarsipkan'`, `'ditemukan'`, `'dihilangkan'`
+**Nilai `jenis_aksi`:** `'dibuat'`, `'dipindai'`, `'dikembalikan'`, `'diarsipkan'`, `'ditemukan'`, `'dihilangkan'`
 
 **Relasi:**
 - `dokumen_arsip_id` → `dokumen_arsip.id` (BelongsTo)
@@ -202,19 +211,19 @@
 
 ## 7. RIWAYAT PENGECEKAN ARSIP
 
-**Tabel:** `riwayat_pengecekan_arsip`  
+**Tabel:** `riwayat_pengecekan_arsip`
 **Primary Key:** `id` (BIGINT, auto-increment)
 
 | Kolom | Tipe | Constraint | Keterangan |
 |-------|------|------------|------------|
 | `id` | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | PK teknis |
-| `dokumen_arsip_id` | BIGINT UNSIGNED | FK → `dokumen_arsip.id`, CASCADE DELETE | Referensi arsip |
-| `user_id` | BIGINT UNSIGNED | FK → `users.id`, CASCADE DELETE | Petugas pemeriksa |
+| `dokumen_arsip_id` | BIGINT UNSIGNED | FK → `dokumen_arsip.id`, NOT NULL, CASCADE DELETE | Referensi arsip |
+| `user_id` | BIGINT UNSIGNED | FK → `users.id`, NOT NULL, CASCADE DELETE | Petugas pemeriksa |
 | `status_sebelum` | VARCHAR(50) | NULLABLE | Status sebelum pengecekan |
 | `status_sesudah` | VARCHAR(50) | NOT NULL | Status sesudah pengecekan |
 | `catatan` | TEXT | NULLABLE | Catatan pemeriksa |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
 **Relasi:**
 - `dokumen_arsip_id` → `dokumen_arsip.id` (BelongsTo)
@@ -224,7 +233,7 @@
 
 ## 8. ACTIVITY LOGS
 
-**Tabel:** `activity_logs`  
+**Tabel:** `activity_logs`
 **Primary Key:** `id` (BIGINT, auto-increment)
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -232,41 +241,41 @@
 | `id` | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | PK teknis |
 | `user_id` | BIGINT UNSIGNED | FK → `users.id`, NULLABLE, NULL ON DELETE | Petugas pelaku |
 | `action` | VARCHAR(100) | NOT NULL | Nama aksi/route |
-| `route_name` | VARCHAR(100) | NULLABLE | Route name Laravel |
+| `route_name` | VARCHAR(255) | NULLABLE | Route name Laravel |
 | `method` | VARCHAR(10) | NOT NULL | HTTP method |
 | `description` | TEXT | NULLABLE | Deskripsi aksi |
 | `ip_address` | VARCHAR(45) | NULLABLE | IP address |
-| `user_agent` | VARCHAR(255) | NULLABLE | User agent |
+| `user_agent` | TEXT | NULLABLE | User agent |
 | `metadata` | JSON | NULLABLE | Metadata tambahan |
 | `old_values` | JSON | NULLABLE | Nilai sebelum perubahan |
 | `new_values` | JSON | NULLABLE | Nilai sesudah perubahan |
-| `target_type` | VARCHAR(50) | NULLABLE | Tipe target (polymorphic) |
+| `target_type` | VARCHAR(255) | NULLABLE | Tipe target (polymorphic) |
 | `target_id` | BIGINT UNSIGNED | NULLABLE | ID target (polymorphic) |
 | `target_label` | VARCHAR(255) | NULLABLE | Label target untuk display |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
 **Index:** `['action', 'created_at']`, `['target_type', 'target_id']`
 
 **Relasi:**
 - `user_id` → `users.id` (BelongsTo)
 
-> **Catatan:** `target_type` & `target_id` bersifat polymorphic — menyimpan referensi ke entitas yang dilindungi aktivitas (contoh: `target_type='dokumen'`, `target_id=5`).
+> **Catatan:** `target_type` & `target_id` bersifat polymorphic - menyimpan referensi ke entitas yang dilindungi aktivitas (contoh: `target_type='dokumen'`, `target_id=5`). Karena polymorphic, kolom ini **tidak** memiliki foreign key fisik.
 
 ---
 
 ## 9. BERANDA SLIDES
 
-**Tabel:** `beranda_slides`  
+**Tabel:** `beranda_slides`
 **Primary Key:** `id` (BIGINT, auto-increment)
 
 | Kolom | Tipe | Constraint | Keterangan |
 |-------|------|------------|------------|
 | `id` | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | PK teknis |
 | `path` | VARCHAR(255) | NOT NULL | Path gambar slide |
-| `sort` | INTEGER | DEFAULT 0 | Urutan tampilkan |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `sort` | INTEGER | NOT NULL, DEFAULT 0 | Urutan tampilkan |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
 **Relasi:** Tidak ada foreign key (standalone)
 
@@ -274,7 +283,7 @@
 
 ## 10. MANFAAT
 
-**Tabel:** `manfaat`  
+**Tabel:** `manfaat`
 **Primary Key:** `id` (BIGINT, auto-increment)
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -282,10 +291,10 @@
 | `id` | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | PK teknis |
 | `judul` | VARCHAR(150) | NOT NULL | Judul manfaat |
 | `deskripsi` | TEXT | NOT NULL | Penjelasan manfaat |
-| `ikon` | VARCHAR(40) | DEFAULT 'folder' | Icon name |
-| `sort` | INTEGER | DEFAULT 0 | Urutan tampilkan |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `ikon` | VARCHAR(40) | NOT NULL, DEFAULT 'folder' | Icon name |
+| `sort` | INTEGER | NOT NULL, DEFAULT 0 | Urutan tampilkan |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
 **Relasi:** Tidak ada foreign key (standalone)
 
@@ -293,9 +302,8 @@
 
 ## 11. ALUR KERJA
 
-**Tabel:** `alur_kerja`  
-**Primary Key:** `id` (BIGINT, auto-increment)  
-**Business Key:** `nomor` (unique dalam konteks)
+**Tabel:** `alur_kerja`
+**Primary Key:** `id` (BIGINT, auto-increment)
 
 | Kolom | Tipe | Constraint | Keterangan |
 |-------|------|------------|------------|
@@ -304,17 +312,21 @@
 | `judul` | VARCHAR(150) | NOT NULL | Judul tahap |
 | `deskripsi` | TEXT | NOT NULL | Penjelasan tahap |
 | `hasil` | VARCHAR(200) | NULLABLE | Output tahap |
-| `sort` | INTEGER | DEFAULT 0 | Urutan tampilkan |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `sort` | INTEGER | NOT NULL, DEFAULT 0 | Urutan tampilkan |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
 **Relasi:** Tidak ada foreign key (standalone)
+
+> **Catatan:** `nomor` **tidak** unik di skema aktual - boleh ada dua tahap dengan
+> nomor sama (mis. dua langkah "2" pada alur berbeda). Urutan tampil ditentukan
+> `sort`, bukan `nomor`.
 
 ---
 
 ## 12. FAQ
 
-**Tabel:** `faq`  
+**Tabel:** `faq`
 **Primary Key:** `id` (BIGINT, auto-increment)
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -322,9 +334,9 @@
 | `id` | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | PK teknis |
 | `pertanyaan` | VARCHAR(255) | NOT NULL | Pertanyaan |
 | `jawaban` | TEXT | NOT NULL | Jawaban |
-| `sort` | INTEGER | DEFAULT 0 | Urutan tampilkan |
-| `created_at` | TIMESTAMP | — | — |
-| `updated_at` | TIMESTAMP | — | — |
+| `sort` | INTEGER | NOT NULL, DEFAULT 0 | Urutan tampilkan |
+| `created_at` | TIMESTAMP | NULLABLE | - |
+| `updated_at` | TIMESTAMP | NULLABLE | - |
 
 **Relasi:** Tidak ada foreign key (standalone)
 
@@ -333,47 +345,46 @@
 ## DIAGRAM RELASI (ASCII)
 
 ```
-┌──────────────┐       ┌──────────────┐       ┌──────────────────┐
-│    SEKSI     │──1:N──│   USERS      │       │  DOKUMEN Arsip   │
-│  (PK: id)    │       │  (PK: id)    │       │   (PK: id)       │
-│  kode_seksi  │       │  seksi_id *→  │       │  kode_arsip     │
-│  nama_seksi  │       │  role         │       │  nomor_surat    │
-│  keterangan  │       │  email        │       │  jenis_surat    │
-└──────┬───────┘       │  is_active    │       │  sifat_surat    │
-       │              └──────┬───────┘       │  tanggal_surat  │
-       │1:N                 │1:N             └──────┬───────────┘
-       ▼                    ▼                      │
-┌──────────────┐       ┌──────────────────┐        │
-│  RAK Arsip   │       │  RIWAYAT Sirkulasi│        │
-│ (PK: id)     │──1:N──│  (PK: id)        │        │
-│ kode_rak     │       │  dokumen_arsip_id│────────┘
-│ nama_rak     │       │  user_id *→      │
-│ rak_id (FK)  │       │  jenis_aksi      │
-│ секси_id *→  │       │  waktu_aksi      │
-└──────┬───────┘       └──────────────────┘
-       │1:N
-       ▼
-┌──────────────┐       ┌──────────────────────┐
-│  BOKS Arsip  │──1:N──│ RIWAYAT Pengecekan   │
-│ (PK: id)     │       │  (PK: id)            │
-│ kode_boks    │       │  dokumen_arsip_id *→ │
-│ rak_id *→    │       │  user_id *→          │
-│ boks_id (FK) │       │  status_sesudah      │
-└──────┬───────┘       │  catatan             │
-       │1:N            └──────────────────────┘
-       ▼
-┌──────────────────┐       ┌──────────────────┐
-│  DOKUMEN Arsip   │◄────────│  ACTIVITY LOGS  │
-│  (PK: id)        │ 1:N     │  (PK: id)        │
-│  rak_id *→       │       │  user_id *→      │
-│  boks_id *→      │       │  action          │
-│  seksi_id *→     │       │  target_type     │
-│  dicatat_oleh *→ │       │  target_id       │
-│  status_arsip    │       │  old_values      │
-│  file_path       │       │  new_values      │
-│  is_encrypted    │       │  target_label    │
-│  retensi_*       │       └──────────────────┘
-└──────────────────┘
+                        ┌──────────────┐
+                        │    SEKSI     │
+                        │   (PK: id)   │
+                        │ kode_seksi   │
+                        │ nama_seksi   │
+                        │ keterangan   │
+                        └──────┬───────┘
+                               │ 1:N
+        ┌──────────────────────┼──────────────────────┐
+        │                      │                      │
+        ▼                      ▼                      ▼
+ ┌──────────────┐      ┌──────────────┐       ┌──────────────────┐
+ │    USERS     │      │  RAK_ARSIP   │       │  DOKUMEN_ARSIP   │
+ │  (PK: id)    │      │  (PK: id)    │       │   (PK: id)       │
+ │ seksi_id *→  │      │ seksi_id *→  │       │ seksi_id *→      │
+ │ email (UK)   │      │ kode_rak(UK) │       │ rak_id *→        │
+ │ role         │      └──────┬───────┘       │ boks_id *→       │
+ │ is_active    │             │ 1:N           │ dicatat_oleh *→  │
+ └──────┬───────┘             ▼               │ retensi_...  *→  │
+        │              ┌──────────────┐       └──────┬───────────┘
+        │              │  BOKS_ARSIP  │              │ 1:N
+        │              │  (PK: id)    │              │
+        │              │ rak_id *→    │              ├──────────────────┐
+        │              │ kapasitas    │              ▼                  ▼
+        │              └──────────────┘   ┌────────────────────┐ ┌────────────────────────┐
+        │                                 │ RIWAYAT_SIRKULASI  │ │ RIWAYAT_PENGECEKAN_ARSIP│
+        │                                 │ (PK: id)           │ │ (PK: id)               │
+        │                                 │ dokumen_arsip_id *→│ │ dokumen_arsip_id *→    │
+        │                                 │ user_id *→         │ │ user_id *→            │
+        │                                 └────────────────────┘ └────────────────────────┘
+        │
+        └──── 1:N ────┬──────────────────┬──────────────────────┐
+                      ▼                  ▼                      ▼
+             ┌────────────────┐  ┌────────────────────┐  ┌──────────────┐
+             │ RIWAYAT_SIRKUL.│  │ RIWAYAT_PENGECEKAN │  │ ACTIVITY_LOGS│
+             │  user_id *→    │  │  user_id *→        │  │ (PK: id)     │
+             └────────────────┘  └────────────────────┘  │ user_id *→   │
+                                                        │ target_type  │
+                                                        │ target_id    │
+                                                        └──────────────┘
 
 ── STANDALONE (tanpa FK) ────────────────────────────────
 ┌──────────────┐  ┌──────────┐  ┌────────────┐  ┌──────┐
@@ -385,6 +396,11 @@
 │              │  │ ikon     │  │ deskripsi  │  │ sort  │
 └──────────────┘  └──────────┘  └────────────┘  └──────┘
 ```
+
+**Catatan membaca diagram:**
+- `DOKUMEN_ARSIP` adalah **induk pemilik** kedua tabel riwayat - bukan boks/rak.
+  Boks dan rak hanya menandai **lokasi fisik** dokumen, tidak memiliki riwayat.
+- `ACTIVITY_LOGS` bergantung pada `USERS`, bukan pada boks atau dokumen.
 
 ---
 
@@ -412,13 +428,26 @@
 | `dokumen_arsip` | `id` | `kode_arsip` |
 | `rak_arsip` | `id` | `kode_rak` |
 | `boks_arsip` | `id` | `kode_boks` |
-| `riwayat_sirkulasi` | `id` | — (hanya jejak) |
-| `riwayat_pengecekan_arsip` | `id` | — (hanya jejak) |
-| `activity_logs` | `id` | — (hanya jejak) |
-| `beranda_slides` | `id` | — |
-| `manfaat` | `id` | — |
-| `alur_kerja` | `id` | `nomor` |
-| `faq` | `id` | — |
+| `riwayat_sirkulasi` | `id` | - (hanya jejak) |
+| `riwayat_pengecekan_arsip` | `id` | - (hanya jejak) |
+| `activity_logs` | `id` | - (hanya jejak) |
+| `beranda_slides` | `id` | - |
+| `manfaat` | `id` | - |
+| `alur_kerja` | `id` | - (urutan via `sort`) |
+| `faq` | `id` | - |
 
-> **Technical PK** (`id`) dipakai untuk relasi internal database dan routing aplikasi.  
+> **Technical PK** (`id`) dipakai untuk relasi internal database dan routing aplikasi.
 > **Business Key** (`kode_arsip`, `kode_rak`, dll) dipakai untuk identifikasi publik, label, QR code, dan cetak dokumen.
+
+---
+
+## TENTANG UUID
+
+Dokumen ini **hanya** memakai BIGINT `id` - sama persis dengan implementasi nyata.
+UUID (mis. `550e8400-e29b-41d4-a716-446655440001`) **tidak** dipakai di skema mana pun.
+
+Bila bab pembahasan perlu membahas UUID, ajukan sebagai *alternatif desain yang
+dipertimbangkan lalu ditolak*: UUID memberi keamanan multi-server dan ID yang tak
+bisa ditebak, tetapi memakan 36 byte per baris dan memperlambat join. Sistem ini
+berjalan pada satu server dengan kebutuhan utama kecepatan query dan routing
+integer, sehingga BIGINT `id` + business key (`kode_arsip`) dipilih.

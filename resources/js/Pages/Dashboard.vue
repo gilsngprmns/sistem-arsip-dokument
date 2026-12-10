@@ -1,5 +1,4 @@
 <script setup>
-import SirkulasiModal from '@/Components/SirkulasiModal.vue';
 import AppSelect from '@/Components/AppSelect.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { useStafOnline } from '@/composables/useStafOnline';
@@ -12,7 +11,6 @@ const props = defineProps({
         default: () => ({
             total_dokumen: 0,
             dokumen_tersedia: 0,
-            dokumen_dipinjam: 0,
             dokumen_hilang: 0,
             total_user: 0,
             total_boks: 0,
@@ -20,6 +18,7 @@ const props = defineProps({
             per_seksi: [],
             scope: '',
         }),
+
     },
     recentDocuments: {
         type: Array,
@@ -32,7 +31,6 @@ const props = defineProps({
     trends: { type: Array, default: () => [] },
     notifications: { type: Object, default: () => ({}) },
     adminOverview: { type: Object, default: null },
-    activeLoans: { type: Array, default: () => [] },
     trendGranularity: { type: String, default: 'month' },
     trendPeriod: { type: Number, default: 6 },
     dataHealth: {
@@ -57,8 +55,6 @@ const roleLabel = computed(() => {
     const u = page.props.userSeksi;
     return u?.nama_seksi ?? 'Staf';
 });
-const showSirkulasiModal = ref(false);
-const sirkulasiArsip = ref(null);
 
 /* ============ Panel staf online (admin-only, live via polling) ============ */
 // AppLayout juga memanggil useStafOnline(), satu interval, tidak double.
@@ -73,8 +69,6 @@ const timeAgo = (value) => {
     if (h < 24) return `${h} jam lalu`;
     return `${Math.floor(h / 24)} hari lalu`;
 };
-
-const activeTab = ref('peminjaman');
 
 const TREND_OPTIONS = {
     day:  { label: 'Hari',  values: [3, 7, 14] },
@@ -108,10 +102,6 @@ const navigateTrend = () => {
 // Skeleton dipicu oleh AppLayout (state global isLoading, 1000ms).
 // Dashboard hanya menyediakan slot #skeleton untuk konten presisi layout.
 
-const overdueLoanCount = computed(() =>
-    props.activeLoans.filter((loan) => loan.terlambat).length
-);
-
 /* ============ KPI cards ============ */
 const kpiCards = computed(() => [
     {
@@ -127,12 +117,6 @@ const kpiCards = computed(() => [
         iconName: 'tersedia',
     },
     {
-        label: 'Dipinjam',
-        value: props.stats.dokumen_dipinjam,
-        tone: 'border-amber-200 bg-amber-50 text-amber-700',
-        iconName: 'dipinjam',
-    },
-    {
         label: 'Hilang',
         value: props.stats.dokumen_hilang,
         tone: 'border-rose-200 bg-rose-50 text-rose-700',
@@ -143,7 +127,6 @@ const kpiCards = computed(() => [
 /* ============ Alerts panel (right col) ============ */
 const alerts = computed(() => {
     const items = [];
-    const terlambat = props.notifications.terlambat || 0;
     const tanpaLokasi = props.notifications.tanpa_lokasi || 0;
     const metadata = props.dataHealth.metadata_kosong || 0;
     const tanpaFile = props.dataHealth.tanpa_file || 0;
@@ -171,17 +154,6 @@ const alerts = computed(() => {
             tone: 'border-amber-200 bg-amber-50 text-amber-800',
             valueTone: 'text-amber-700',
             link: route('arsip.index', { status_retensi: 'akan_kedaluwarsa' }),
-        });
-    }
-
-    if (terlambat > 0) {
-        items.push({
-            key: 'terlambat',
-            label: 'Peminjaman Terlambat',
-            value: terlambat,
-            hint: 'Dokumen sudah melewati batas pengembalian',
-            tone: 'border-rose-200 bg-rose-50 text-rose-800',
-            valueTone: 'text-rose-700',
         });
     }
 
@@ -239,7 +211,20 @@ const boksStatusLabel = (pct) => {
 
 /* ============ Charts ============ */
 const maxTrend = computed(() =>
-    Math.max(1, ...props.trends.flatMap((item) => [item.pinjam || 0, item.kembali || 0]))
+    Math.max(1, ...props.trends.flatMap((item) => [item.tersedia || 0, item.hilang || 0]))
+);
+
+const trendBarHeight = (value) => {
+    const count = Number(value) || 0;
+    if (count <= 0) return 0;
+    return (count / maxTrend.value) * 100;
+};
+
+const trendPointTitle = (item) =>
+    `${item.label}: Tersedia ${item.tersedia || 0}, Hilang ${item.hilang || 0}`;
+
+const trendChartMinWidth = computed(() =>
+    `${Math.max(props.trends.length * 48, 240)}px`
 );
 
 const SECT_COLORS = ['#2E6BE6', '#F59E0B', '#10B981', '#8B5CF6', '#F43F5E', '#0891B2'];
@@ -316,31 +301,12 @@ const formatDate = (value) =>
         ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(value))
         : '-';
 
-const loanDeadlineLabel = (loan) => {
-    if (loan.sisa_hari === null || loan.sisa_hari === undefined) {
-        return 'Tanpa batas kembali';
-    }
-    if (loan.terlambat || loan.sisa_hari < 0) {
-        const days = Math.abs(loan.sisa_hari);
-        return days === 0 ? 'Jatuh tempo hari ini' : `Terlambat ${days} hari`;
-    }
-    if (loan.sisa_hari === 0) {
-        return 'Jatuh tempo hari ini';
-    }
-    return `Sisa ${loan.sisa_hari} hari`;
-};
-
 const statusBadge = (status) => {
     const map = {
         tersedia: {
             label: 'Tersimpan',
             class: 'bg-emerald-50 text-emerald-800 ring-emerald-300',
             dot: 'bg-emerald-500',
-        },
-        dipinjam: {
-            label: 'Dipinjam',
-            class: 'bg-amber-50 text-amber-900 ring-amber-300',
-            dot: 'bg-amber-500',
         },
         hilang: {
             label: 'Hilang',
@@ -349,16 +315,6 @@ const statusBadge = (status) => {
         },
     };
     return map[status] || map.tersedia;
-};
-
-const openKembalikan = (loan) => {
-    sirkulasiArsip.value = loan;
-    showSirkulasiModal.value = true;
-};
-
-const closeSirkulasi = () => {
-    showSirkulasiModal.value = false;
-    sirkulasiArsip.value = null;
 };
 
 </script>
@@ -405,9 +361,9 @@ const closeSirkulasi = () => {
             <span class="sr-only">Memuat dashboard…</span>
             <!-- Kolom kiri skeleton -->
             <div class="space-y-5 lg:col-span-8">
-                <!-- Baris 1: KPI 4 kolom -->
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div v-for="i in 4" :key="'kpi-' + i" class="h-24 rounded-2xl bg-slate-200" />
+                <!-- Baris 1: KPI 3 kolom -->
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div v-for="i in 3" :key="'kpi-' + i" class="h-24 rounded-2xl bg-slate-200" />
                 </div>
                 <!-- Baris 2: Grafik batang + list per-seksi -->
                 <div class="space-y-5">
@@ -481,8 +437,8 @@ const closeSirkulasi = () => {
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <!-- =============== LEFT COLUMN (lg:col-span-8) =============== -->
             <div class="space-y-5 lg:col-span-8">
-                <!-- Baris 1: KPI 4 kolom -->
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <!-- Baris 1: KPI 3 kolom sejajar -->
+                <div class="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
                     <div
                         v-for="(card, index) in kpiCards"
                         :key="card.label"
@@ -509,24 +465,27 @@ const closeSirkulasi = () => {
                 <!-- Baris 2: Visualisasi (tren + volume per seksi) -->
                 <div class="grid grid-cols-1 gap-5">
                     <!-- Tren Sirkulasi -->
-                    <div v-reveal class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div
+                        v-reveal
+                        class="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"
+                    >
+                        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                             <div class="min-w-0">
                                 <h2 class="text-sm font-bold text-brand-navy">Tren Sirkulasi</h2>
-                                <p class="text-xs text-slate-500">Peminjaman dan pengembalian</p>
+                                <p class="text-xs text-slate-500">Perkembangan dokumen tersedia dan hilang</p>
                             </div>
-                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap sm:shrink-0">
+                            <div class="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
                                 <div class="flex items-center gap-3 text-xs text-slate-500">
                                     <span class="flex items-center gap-1.5 whitespace-nowrap">
-                                        <span class="inline-block h-2 w-2 rounded-full bg-brand-blue"></span>
-                                        Dipinjam
+                                        <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
+                                        Tersedia
                                     </span>
                                     <span class="flex items-center gap-1.5 whitespace-nowrap">
-                                        <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
-                                        Dikembalikan
+                                        <span class="inline-block h-2 w-2 rounded-full bg-rose-500"></span>
+                                        Hilang
                                     </span>
                                 </div>
-                                <div class="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+                                <div class="flex min-w-0 flex-wrap items-center gap-1.5 sm:flex-nowrap">
                                     <div class="min-w-[120px] sm:min-w-[142px]">
                                         <AppSelect
                                             :model-value="trendUnit"
@@ -554,29 +513,47 @@ const closeSirkulasi = () => {
                                 </div>
                             </div>
                         </div>
-                        <div
-                            v-if="props.trends.length"
-                            class="mt-4 grid items-end gap-2 sm:gap-3"
-                            :style="{ gridTemplateColumns: `repeat(${props.trends.length}, minmax(0, 1fr))` }"
-                        >
+                        <div v-if="props.trends.length" class="mt-4 w-full overflow-x-auto">
                             <div
-                                v-for="item in props.trends"
-                                :key="item.label"
-                                class="flex flex-col items-center gap-2"
+                                class="grid items-end gap-2 sm:gap-3"
+                                :style="{
+                                    minWidth: trendChartMinWidth,
+                                    gridTemplateColumns: `repeat(${props.trends.length}, minmax(0, 1fr))`,
+                                }"
                             >
-                                <div class="flex h-32 items-end gap-1">
+                                <div
+                                    v-for="item in props.trends"
+                                    :key="item.label"
+                                    class="flex flex-col items-center gap-2"
+                                    :title="trendPointTitle(item)"
+                                >
                                     <div
-                                        class="w-2.5 rounded-t-md bg-brand-blue sm:w-3"
-                                        :style="{ height: `${item.pinjam ? Math.max(4, ((item.pinjam) / maxTrend) * 100) : 0}%` }"
-                                        :title="`Dipinjam: ${item.pinjam || 0}`"
-                                    />
-                                    <div
-                                        class="w-2.5 rounded-t-md bg-emerald-500 sm:w-3"
-                                        :style="{ height: `${item.kembali ? Math.max(4, ((item.kembali) / maxTrend) * 100) : 0}%` }"
-                                        :title="`Dikembalikan: ${item.kembali || 0}`"
-                                    />
+                                        class="flex h-32 items-end gap-1 pt-3"
+                                        :aria-label="trendPointTitle(item)"
+                                    >
+                                        <div class="relative flex h-full w-2.5 items-end sm:w-3">
+                                            <span
+                                                v-if="(item.tersedia || 0) > 0"
+                                                class="absolute bottom-full left-1/2 mb-0.5 -translate-x-1/2 text-[10px] font-semibold leading-none text-emerald-700"
+                                            >{{ item.tersedia }}</span>
+                                            <div
+                                                class="w-full rounded-t-md bg-emerald-500"
+                                                :style="{ height: `${trendBarHeight(item.tersedia)}%` }"
+                                            />
+                                        </div>
+                                        <div class="relative flex h-full w-2.5 items-end sm:w-3">
+                                            <span
+                                                v-if="(item.hilang || 0) > 0"
+                                                class="absolute bottom-full left-1/2 mb-0.5 -translate-x-1/2 text-[10px] font-semibold leading-none text-rose-700"
+                                            >{{ item.hilang }}</span>
+                                            <div
+                                                class="w-full rounded-t-md bg-rose-500"
+                                                :style="{ height: `${trendBarHeight(item.hilang)}%` }"
+                                            />
+                                        </div>
+                                    </div>
+                                    <span class="text-xs text-slate-500">{{ item.label }}</span>
                                 </div>
-                                <span class="text-xs text-slate-500">{{ item.label }}</span>
                             </div>
                         </div>
                         <div v-else class="flex h-40 items-center justify-center text-sm text-slate-400">
@@ -607,9 +584,10 @@ const closeSirkulasi = () => {
                             >
                                 <div class="flex min-w-0 flex-1 items-center gap-2.5">
                                     <span
-                                        class="h-2.5 w-2.5 shrink-0 rounded-full"
-                                        :style="{ background: seg.warna }"
-                                    />
+                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"
+                                    >
+                                        <AppIcon name="avatar" :size="14" class="h-3.5 w-3.5" decorative />
+                                    </span>
                                     <span class="min-w-0 flex-1 font-medium text-slate-700 line-clamp-2">{{ seg.nama }}</span>
                                 </div>
                                 <div class="shrink-0 text-right">
@@ -624,117 +602,29 @@ const closeSirkulasi = () => {
                     </div>
                 </div>
 
-                <!-- Baris 3: Tabel operasional via tab -->
+                <!-- Baris 3: Arsip terbaru -->
                 <div v-reveal :style="{ transitionDelay: '200ms' }" class="rounded-2xl border border-slate-100 bg-white shadow-sm">
                     <div
-                        class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5"
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5"
                     >
-                        <div class="flex gap-1">
-                            <button
-                                type="button"
-                                class="rounded-lg px-3.5 py-1.5 text-sm font-semibold transition"
-                                :class="
-                                    activeTab === 'peminjaman'
-                                        ? 'bg-brand-blue/10 text-brand-blue'
-                                        : 'text-slate-500 hover:bg-slate-50'
-                                "
-                                @click="activeTab = 'peminjaman'"
-                            >
-                                Peminjaman Aktif
-                                <span v-if="props.activeLoans.length" class="ml-1.5 text-xs text-slate-400">
-                                    ({{ props.activeLoans.length }})
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-bold text-brand-navy">Arsip Terbaru</h2>
+                            <p class="mt-0.5 text-xs text-slate-500">
+                                <span v-if="props.recentDocuments.length">
+                                    {{ props.recentDocuments.length }} dokumen terakhir
                                 </span>
-                            </button>
-                            <button
-                                type="button"
-                                class="rounded-lg px-3.5 py-1.5 text-sm font-semibold transition"
-                                :class="
-                                    activeTab === 'arsip'
-                                        ? 'bg-brand-blue/10 text-brand-blue'
-                                        : 'text-slate-500 hover:bg-slate-50'
-                                "
-                                @click="activeTab = 'arsip'"
-                            >
-                                Arsip Terbaru
-                                <span v-if="props.recentDocuments.length" class="ml-1.5 text-xs text-slate-400">
-                                    ({{ props.recentDocuments.length }})
-                                </span>
-                            </button>
-                        </div>
-                        <div class="flex items-center gap-3 text-xs">
-                            <span
-                                v-if="activeTab === 'peminjaman' && overdueLoanCount"
-                                class="rounded-full bg-rose-100 px-2.5 py-1 font-semibold text-rose-700"
-                            >
-                                {{ overdueLoanCount }} terlambat
-                            </span>
-                            <Link
-                                :href="
-                                    activeTab === 'peminjaman'
-                                        ? route('arsip.index', { status: 'dipinjam', sort: 'batas' })
-                                        : route('arsip.index')
-                                "
-                                class="font-semibold text-brand-blue hover:underline"
-                            >
-                                Lihat semua
-                            </Link>
-                        </div>
-                    </div>
-
-                    <!-- Tab 1: Peminjaman aktif -->
-                    <div v-show="activeTab === 'peminjaman'" class="px-4 py-2 sm:px-5">
-                        <div v-if="props.activeLoans.length" class="divide-y divide-slate-100">
-                            <div
-                                v-for="loan in props.activeLoans"
-                                :key="loan.id"
-                                class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                            >
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <Link
-                                            :href="route('arsip.show', loan.kode_arsip)"
-                                            class="min-w-0 flex-1 truncate font-semibold text-slate-800 hover:text-brand-blue"
-                                        >
-                                            {{ loan.kode_arsip }} · {{ loan.perihal }}
-                                        </Link>
-                                        <span
-                                            class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
-                                            :class="
-                                                loan.terlambat
-                                                    ? 'bg-rose-100 text-rose-700'
-                                                    : 'bg-amber-50 text-amber-700'
-                                            "
-                                        >
-                                            {{ loanDeadlineLabel(loan) }}
-                                        </span>
-                                    </div>
-                                    <p class="mt-0.5 text-xs text-slate-500">
-                                        {{ loan.peminjam || 'Peminjam tidak tercatat' }} ·
-                                        {{ loan.seksi?.nama_seksi || 'Tanpa seksi' }} ·
-                                        Batas {{ formatDate(loan.batas_pengembalian) }}
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    class="inline-flex shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:ml-auto"
-                                    @click="openKembalikan(loan)"
-                                >
-                                    Kembalikan
-                                </button>
-                            </div>
-                        </div>
-                        <div v-else class="py-10 text-center">
-                            <p class="text-sm font-medium text-slate-600">
-                                Tidak ada peminjaman aktif saat ini.
-                            </p>
-                            <p class="mt-1 text-xs text-slate-400">
-                                Arsip yang dipinjam akan muncul di sini.
+                                <span v-else>Belum ada dokumen</span>
                             </p>
                         </div>
+                        <Link
+                            :href="route('arsip.index')"
+                            class="shrink-0 text-xs font-semibold text-brand-blue hover:underline"
+                        >
+                            Lihat semua
+                        </Link>
                     </div>
 
-                    <!-- Tab 2: Arsip terbaru -->
-                    <div v-show="activeTab === 'arsip'" class="px-4 py-2 sm:px-5">
+                    <div class="px-4 py-2 sm:px-5">
                         <div v-if="props.recentDocuments.length" class="divide-y divide-slate-100">
                             <div
                                 v-for="doc in props.recentDocuments"
@@ -826,7 +716,7 @@ const closeSirkulasi = () => {
                     <div v-else class="mt-3 rounded-xl bg-emerald-50 p-4 text-center">
                         <p class="text-sm font-semibold text-emerald-800">Semua terkendali.</p>
                         <p class="mt-0.5 text-xs text-emerald-600">
-                            Tidak ada isu data atau peminjaman terlambat.
+                            Tidak ada isu data yang perlu ditindaklanjuti.
                         </p>
                     </div>
                 </div>
@@ -958,15 +848,15 @@ const closeSirkulasi = () => {
                                 Pintasan admin untuk unduh laporan dan cadangan data.
                             </p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-3 text-xs sm:gap-4">
-                            <span class="rounded-full bg-violet-50 px-2.5 py-1 font-bold text-violet-700">
-                                User: {{ props.stats.total_user }}
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                                User: <span class="font-semibold text-slate-900">{{ props.stats.total_user }}</span>
                             </span>
-                            <span class="rounded-full bg-sky-50 px-2.5 py-1 font-bold text-sky-700">
-                                Boks: {{ props.stats.total_boks }}
+                            <span class="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                                Boks: <span class="font-semibold text-slate-900">{{ props.stats.total_boks }}</span>
                             </span>
-                            <span class="rounded-full bg-rose-50 px-2.5 py-1 font-bold text-rose-700">
-                                Rak: {{ props.stats.total_rak }}
+                            <span class="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                                Rak: <span class="font-semibold text-slate-900">{{ props.stats.total_rak }}</span>
                             </span>
                         </div>
                     </div>
@@ -1013,33 +903,33 @@ const closeSirkulasi = () => {
                         <p class="text-xs text-slate-500">Metrik admin yang diperbarui otomatis.</p>
                     </div>
                     <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-                        <div class="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm">
+                        <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
                             <p class="text-xs text-slate-500">User aktif</p>
-                            <p class="mt-1 text-xl font-bold text-emerald-700">
+                            <p class="mt-1 text-xl font-bold text-slate-900">
                                 {{ props.adminOverview.user_aktif }}
                             </p>
                         </div>
-                        <div class="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm">
+                        <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
                             <p class="text-xs text-slate-500">User nonaktif</p>
-                            <p class="mt-1 text-xl font-bold text-rose-700">
+                            <p class="mt-1 text-xl font-bold text-slate-900">
                                 {{ props.adminOverview.user_nonaktif }}
                             </p>
                         </div>
-                        <div class="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm">
+                        <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
                             <p class="text-xs text-slate-500">Total seksi</p>
                             <p class="mt-1 text-xl font-bold text-slate-900">
                                 {{ props.adminOverview.total_seksi }}
                             </p>
                         </div>
-                        <div class="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm">
+                        <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
                             <p class="text-xs text-slate-500">Tanpa lokasi</p>
-                            <p class="mt-1 text-xl font-bold text-amber-700">
+                            <p class="mt-1 text-xl font-bold text-slate-900">
                                 {{ props.adminOverview.dokumen_tanpa_lokasi }}
                             </p>
                         </div>
-                        <div class="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm">
+                        <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
                             <p class="text-xs text-slate-500">Aktivitas hari ini</p>
-                            <p class="mt-1 text-xl font-bold text-brand-blue">
+                            <p class="mt-1 text-xl font-bold text-slate-900">
                                 {{ props.adminOverview.aktivitas_hari_ini }}
                             </p>
                         </div>
@@ -1048,11 +938,4 @@ const closeSirkulasi = () => {
             </div>
         </div>
     </AppLayout>
-
-    <SirkulasiModal
-        :show="showSirkulasiModal"
-        :arsip="sirkulasiArsip"
-        mode="kembalikan"
-        @close="closeSirkulasi"
-    />
 </template>

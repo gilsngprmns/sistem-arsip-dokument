@@ -5,9 +5,11 @@ namespace App\Http\Middleware;
 use App\Http\Controllers\BackupController;
 use App\Models\DokumenArsip;
 use App\Models\Seksi;
+use App\Services\Backup\AutoWeeklyBackupTrigger;
 use App\Services\Backup\BundleBackupService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Throwable;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -93,6 +95,31 @@ class HandleInertiaRequests extends Middleware
                     app(BundleBackupService::class)->listBundles()
                 )['menunggak'];
             },
+            // Info file auto-backup terbaru (admin-only) untuk auto-download di browser
+            'autoBackupInfo' => function () use ($request) {
+                $user = $request->user();
+                if ($user === null || $user->role !== 'admin') {
+                    return null;
+                }
+
+                // Jalankan pemicu auto-backup sebelum membaca info
+                self::mungkinJalankanAutoBackup();
+
+                return app(BundleBackupService::class)->findRecentAutoBackup(7);
+            },
         ];
+    }
+
+    /**
+     * Pengecekan otomatis: bila admin mengakses sistem, pastikan auto-backup
+     * mingguan berjalan (atomic lock cegah duplikasi).
+     */
+    private static function mungkinJalankanAutoBackup(): void
+    {
+        try {
+            AutoWeeklyBackupTrigger::runForAdmin();
+        } catch (Throwable) {
+            // Kegagalan pemicu tidak boleh mengganggu alur
+        }
     }
 }

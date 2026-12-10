@@ -42,11 +42,11 @@ const seksiLabel = computed(() => {
     return nama || '-';
 });
 
-// Baris posisi fisik stiker: susun dari rak → box/map/slot → keterangan/catatan.
-// Warnanya mengikuti ketersediaan, abu bila ada data, merah bila benar-benar kosong.
+// Dua baris posisi fisik stiker: Rak (baris 1, tegas) dan Boks (baris 2, sekunder).
 const posisi = computed(() => posisiLokasi(props.arsip));
-const posisiTersedia = computed(() => Boolean(posisi.value));
-const rakLabel = computed(() => posisi.value || 'Lokasi belum diisi');
+const posisiTersedia = computed(() => Boolean(posisi.value.tersedia));
+const rakLabel = computed(() => posisi.value.rak || 'Lokasi belum diisi');
+const boksLabel = computed(() => posisi.value.boks || '-');
 
 const rakWarna = computed(() =>
     posisiTersedia.value
@@ -177,18 +177,26 @@ const labelDocumentHtml = () => {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .rak {
-      display: inline-block;
-      max-width: 100%;
+    .rakbox {
       margin-top: 1.2mm;
       background: #fff1f2;
       color: #be123c;
+      padding: 0.8mm 1.2mm;
+      border-radius: 1mm;
+      overflow: hidden;
+    }
+    .rak {
       font-size: 7.5pt;
       font-weight: 700;
-      padding: 0.5mm 1.2mm;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .boks {
+      margin-top: 0.3mm;
+      font-size: 7pt;
+      font-weight: 400;
+      line-height: 1.3;
+      word-break: break-word;
     }
     .nomor, .perihal {
       margin-top: 1mm;
@@ -231,7 +239,10 @@ const labelDocumentHtml = () => {
       <div class="meta">
         <div class="kode">${escapeHtml(a.kode_arsip)}</div>
         <div class="seksi">${escapeHtml(seksiLabel.value)}</div>
-        <div class="rak" style="background:${warn.bg};color:${warn.text};">${escapeHtml(rakLabel.value)}</div>
+        <div class="rakbox" style="background:${warn.bg};color:${warn.text};">
+          <div class="rak">${escapeHtml(rakLabel.value)}</div>
+          <div class="boks">${escapeHtml(boksLabel.value)}</div>
+        </div>
         <div class="nomor">${escapeHtml(a.nomor_surat)} · ${escapeHtml(formatDate(a.tanggal_surat))}</div>
         <div class="perihal">${escapeHtml(a.perihal)}</div>
       </div>
@@ -442,21 +453,21 @@ const downloadPng = async () => {
         ctx.font = '13px Segoe UI, Arial, sans-serif';
         wrapText(ctx, seksiLabel.value, textX, 138, 320, 16, 1);
 
-        // Kotak posisi fisik, warna mengikuti ketersediaan data (slate/rose)
-        ctx.font = 'bold 13px Segoe UI, Arial, sans-serif';
-        let rakTeks = rakLabel.value;
-        if (rakTeks.length > 40) rakTeks = `${rakTeks.slice(0, 39)}…`;
+        // Kotak posisi fisik 2 baris (Rak + Boks), warna mengikuti ketersediaan data
         const rakWarnaPng = rakWarna.value;
-        const rakWidth = Math.min(340, ctx.measureText(rakTeks).width + 20);
         ctx.fillStyle = rakWarnaPng.bg;
-        ctx.fillRect(textX, 152, rakWidth, 24);
+        ctx.fillRect(textX, 152, 320, 36);
         ctx.fillStyle = rakWarnaPng.text;
-        ctx.fillText(rakTeks, textX + 10, 169);
+        ctx.font = 'bold 12px Segoe UI, Arial, sans-serif';
+        wrapText(ctx, rakLabel.value, textX + 10, 165, 300, 14, 2);
+        ctx.fillStyle = rakWarnaPng.text;
+        ctx.font = '12px Segoe UI, Arial, sans-serif';
+        wrapText(ctx, boksLabel.value, textX + 10, 181, 300, 14, 1);
 
         ctx.fillStyle = '#475569';
         ctx.font = '13px Segoe UI, Arial, sans-serif';
-        wrapText(ctx, `${a.nomor_surat} · ${formatDate(a.tanggal_surat)}`, textX, 198, 320, 16, 1);
-        wrapText(ctx, a.perihal, textX, 222, 320, 16, 2);
+        wrapText(ctx, `${a.nomor_surat} · ${formatDate(a.tanggal_surat)}`, textX, 212, 320, 16, 1);
+        wrapText(ctx, a.perihal, textX, 234, 320, 16, 2);
 
         // Footer
         ctx.fillStyle = '#f8fafc';
@@ -569,15 +580,19 @@ const downloadPng = async () => {
                             </p>
                             <p class="mt-1 text-[11px] font-medium text-slate-500">{{ seksiLabel }}</p>
                             <div
-                                class="mt-2 inline-flex max-w-full items-center rounded-md px-2 py-0.5"
+                                class="mt-2 rounded-lg px-2.5 py-1.5"
                                 :class="posisiTersedia ? 'bg-slate-100' : 'bg-rose-50'"
                             >
-                                <span
-                                    class="truncate text-xs font-bold"
-                                    :class="posisiTersedia ? 'text-slate-700' : 'text-rose-700'"
-                                >{{ rakLabel }}</span>
+                                <p
+                                    class="break-words text-xs font-semibold leading-snug"
+                                    :class="posisiTersedia ? 'text-slate-800' : 'text-rose-700'"
+                                >{{ rakLabel }}</p>
+                                <p
+                                    class="break-words text-xs leading-snug"
+                                    :class="posisiTersedia ? 'text-slate-600' : 'text-rose-600'"
+                                >{{ boksLabel }}</p>
                             </div>
-                            <p class="mt-2 line-clamp-1 text-[11px] text-slate-600">
+                            <p class="mt-1.5 line-clamp-1 text-[11px] text-slate-600">
                                 {{ arsip.nomor_surat }} · {{ formatDate(arsip.tanggal_surat) }}
                             </p>
                             <p class="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-500">
@@ -595,43 +610,43 @@ const downloadPng = async () => {
             </div>
 
             <div class="border-t border-slate-200 bg-white px-6 py-5">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p class="text-xs leading-relaxed text-slate-500">
-                        Unduh menghasilkan PNG stiker lengkap. Cetak membuka jendela label khusus (1 halaman).
-                    </p>
-                    <div class="flex flex-wrap items-center justify-end gap-2.5">
+                <div class="grid grid-cols-1 items-stretch gap-3.5 sm:grid-cols-2">
+                    <div class="flex flex-col">
                         <button
                             type="button"
-                            class="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-navy shadow-sm transition hover:border-brand-navy/30 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 disabled:cursor-not-allowed disabled:opacity-50"
+                            class="group flex w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-slate-800 shadow-2xs transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 disabled:cursor-not-allowed disabled:opacity-50 sm:justify-center"
                             :disabled="!qrUrl || busy"
                             title="Unduh label stiker PNG"
                             @click="downloadPng"
                         >
-                            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-brand-navy transition group-hover:bg-brand-navy group-hover:text-white">
-                                <AppIcon name="download" :size="16" :stroke-width="1.8" class="h-4 w-4" decorative />
-                            </span>
+                            <AppIcon name="download" :size="18" :stroke-width="1.8" class="h-5 w-5 shrink-0 text-slate-500 transition group-hover:text-brand-navy" decorative />
                             <span class="text-left leading-tight">
-                                <span class="block text-sm">{{ busy ? 'Menyiapkan…' : 'Unduh Stiker' }}</span>
-                                <span class="block text-[10px] font-medium text-slate-400">PNG siap tempel</span>
+                                <span class="block text-sm font-semibold">{{ busy ? 'Menyiapkan...' : 'Unduh Stiker' }}</span>
+                                <span class="block text-[11px] text-slate-400">Format gambar PNG</span>
                             </span>
                         </button>
+                        <p class="mt-1.5 text-center text-xs leading-relaxed text-slate-500 sm:text-left">
+                            Simpan label stiker sebagai file gambar PNG siap tempel atau dibagikan.
+                        </p>
+                    </div>
 
+                    <div class="flex flex-col">
                         <button
                             type="button"
-                            class="group inline-flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-navy/25 transition hover:bg-[#122a4a] focus:outline-none focus:ring-2 focus:ring-brand-blue/40 focus:ring-offset-2"
+                            class="group flex w-full items-center gap-2.5 rounded-xl bg-slate-900 px-4 py-2.5 text-left text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:justify-center"
                             :disabled="!qrUrl || busy"
-                            :class="{ 'cursor-not-allowed opacity-50': !qrUrl || busy }"
                             title="Cetak label ke printer"
                             @click="printLabel"
                         >
-                            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 transition group-hover:bg-white/25">
-                                <AppIcon name="print" :size="16" :stroke-width="1.8" class="h-4 w-4" decorative />
-                            </span>
+                            <AppIcon name="print" :size="18" :stroke-width="1.8" class="h-5 w-5 shrink-0 text-slate-300 transition group-hover:text-white" decorative />
                             <span class="text-left leading-tight">
-                                <span class="block text-sm">Cetak Printer</span>
-                                <span class="block text-[10px] font-medium text-sky-200/80">1 halaman label</span>
+                                <span class="block text-sm font-semibold">Cetak Stiker</span>
+                                <span class="block text-[11px] text-slate-400">Pratinjau 1 halaman</span>
                             </span>
                         </button>
+                        <p class="mt-1.5 text-center text-xs leading-relaxed text-slate-500 sm:text-left">
+                            Buka jendela cetak khusus 1 halaman untuk langsung dicetak ke printer.
+                        </p>
                     </div>
                 </div>
             </div>

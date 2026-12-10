@@ -30,6 +30,7 @@ class RecordActivity
         $errorBefore  = $request->session()->get('error');
 
         $this->routeName = $request->route()?->getName();
+
         $this->requestInput = $request->except([
             '_token',
             '_method',
@@ -351,6 +352,8 @@ class RecordActivity
                 'password.otp.reset',
                 'password.confirm',
                 'verification.send',
+                // backup.destroy-bulk sudah mencatat sendiri via controller
+                'backup.destroy-bulk',
             ], true);
     }
 
@@ -408,10 +411,6 @@ class RecordActivity
 
             case 'arsip.force-delete':
                 return 'Menghapus permanen dokumen arsip.';
-            case 'arsip.pinjam':
-                return 'Mencatat peminjaman dokumen.';
-            case 'arsip.kembalikan':
-                return 'Mencatat pengembalian dokumen.';
             case 'arsip.settersedia':
                 return 'Mengembalikan status arsip menjadi tersedia.';
             case 'arsip.tandahilang':

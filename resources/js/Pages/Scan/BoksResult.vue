@@ -186,7 +186,6 @@ onUnmounted(() => {
                                 class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
                                 :class="{
                                     'bg-emerald-100 text-emerald-800': doc.status_arsip === 'tersedia',
-                                    'bg-amber-100 text-amber-800': doc.status_arsip === 'dipinjam',
                                     'bg-rose-100 text-rose-800': doc.status_arsip === 'hilang',
                                     'bg-slate-100 text-slate-600': !doc.status_arsip,
                                 }"

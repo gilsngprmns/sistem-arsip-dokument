@@ -59,7 +59,7 @@ class ArsipExportTest extends TestCase
         DokumenArsip::factory()->create([
             'seksi_id' => $seksiB->id,
             'dicatat_oleh' => $admin->id,
-            'status_arsip' => 'dipinjam',
+            'status_arsip' => 'hilang',
         ]);
 
         // Export with filter status=tersedia should still return 200

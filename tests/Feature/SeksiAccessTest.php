@@ -210,28 +210,28 @@ class SeksiAccessTest extends TestCase
     }
 
     // -----------------------------------------------------------------------
-    // pinjam / kembalikan / settersedia / tandahilang: staff hanya akses seksi sendiri
+    // tandahilang / settersedia: staff hanya akses seksi sendiri
     // -----------------------------------------------------------------------
 
-    public function test_staff_cannot_pinjam_document_from_other_seksi(): void
+    public function test_staff_cannot_tandahilang_document_from_other_seksi(): void
     {
         [$staf, $seksiA, $seksiB] = $this->createStaf('Pemerintahan');
         $otherDok = $this->createDokumen($seksiB, $staf->id);
 
-        $this->actingAs($staf)->post('/arsip/' . $otherDok->kode_arsip . '/pinjam', [
-            'pihak_terkait' => 'Peminjam',
+        $this->actingAs($staf)->post('/arsip/' . $otherDok->kode_arsip . '/tandahilang', [
+            'keterangan' => 'Uji akses',
         ])->assertForbidden();
     }
 
-    public function test_staff_can_pinjam_own_seksi_document(): void
+    public function test_staff_can_tandahilang_own_seksi_document(): void
     {
         [$staf, $seksiA, $seksiB] = $this->createStaf('Pemerintahan');
         $ownDok = $this->createDokumen($seksiA, $staf->id);
 
-        $this->actingAs($staf)->post('/arsip/' . $ownDok->kode_arsip . '/pinjam', [
-            'pihak_terkait' => 'Peminjam',
+        $this->actingAs($staf)->post('/arsip/' . $ownDok->kode_arsip . '/tandahilang', [
+            'keterangan' => 'Uji akses',
         ])->assertRedirect();
-        $this->assertEquals('dipinjam', $ownDok->fresh()->status_arsip);
+        $this->assertEquals('hilang', $ownDok->fresh()->status_arsip);
     }
 
     // -----------------------------------------------------------------------

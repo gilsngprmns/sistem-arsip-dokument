@@ -23,7 +23,7 @@ class CadangkanArsip extends Command
 
     public function handle(BundleBackupService $bundles): int
     {
-        $retensi = (int) config('backup.retention_days');
+        $retensi = (int) config('backup.retention_count', 8);
         $target = $this->option('out') ?: config('backup.path');
         $includeFiles = ! $this->option('no-files');
         $dryRun = (bool) $this->option('dry-run');
@@ -62,7 +62,7 @@ class CadangkanArsip extends Command
             round(($hasil['rincian']['total_size_bytes'] ?? 0) / 1024),
         ));
         if ($dihapus > 0) {
-            $this->info("   Retensi {$retensi} hari: {$dihapus} cadangan lama dihapus.");
+            $this->info("   Retensi {$retensi} file terakhir: {$dihapus} cadangan lama dihapus.");
         }
 
         // Jejak audit, user_id null (Sistem) diperbolehkan oleh skema

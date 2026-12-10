@@ -368,7 +368,7 @@ const runNow = () => {
                 <div>
                     <h2 class="text-lg font-semibold text-slate-800">Cadangan Tersimpan</h2>
                     <p class="mt-1 text-sm text-slate-500">
-                        Cadangan terjadwal harian disimpan di server ini (retensi 14 hari).
+                        Cadangan otomatis setiap 7 hari disimpan di server ini (retensi 8 file cadangan terakhir).
                     </p>
                 </div>
                 <div v-if="selectedIds.length > 0" class="shrink-0">
@@ -456,8 +456,7 @@ const runNow = () => {
                 </div>
 
                 <p class="mt-3 text-xs text-slate-400">
-                    Daftar menampilkan {{ limit }} cadangan terbaru. File cadangan lebih tua dari 14 hari
-                    dihapus otomatis oleh retensi server. Unduh file untuk menyimpannya secara lokal.
+                    Daftar menampilkan hingga 8 cadangan terbaru. File cadangan lebih lama dari 8 file terakhir dihapus otomatis oleh retensi server. File auto-backup mingguan juga diunduh otomatis ke browser Admin.
                 </p>
             </template>
         </div>

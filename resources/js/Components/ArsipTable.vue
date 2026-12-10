@@ -2,6 +2,7 @@
 import ActionButtons from '@/Components/ActionButtons.vue';
 import AppPagination from '@/Components/AppPagination.vue';
 import EmptyState from '@/Components/EmptyState.vue';
+import { sifatSuratBadge } from '@/utils/sifatSurat';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -20,7 +21,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits([
-    'edit', 'view', 'label', 'pinjam', 'kembalikan',
+    'edit', 'view', 'label',
     'settersedia', 'tandahilang', 'delete',
     'toggle-row', 'select-all',
 ]);
@@ -75,11 +76,6 @@ const statusBadge = (status) => {
             label: 'Tersimpan',
             class: 'bg-emerald-50 text-emerald-800 ring-emerald-300',
             dot: 'bg-emerald-500',
-        },
-        dipinjam: {
-            label: 'Dipinjam',
-            class: 'bg-amber-50 text-amber-900 ring-amber-300',
-            dot: 'bg-amber-500',
         },
         hilang: {
             label: 'Hilang',
@@ -154,7 +150,16 @@ const fileUrl = (row) => {
                                 {{ statusBadge(row.status_arsip).label }}
                             </span>
                         </div>
-                        <div class="mt-1 text-sm font-semibold text-slate-800">{{ row.nomor_surat }}</div>
+                        <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                            <div class="text-sm font-semibold text-slate-800">{{ row.nomor_surat }}</div>
+                            <span
+                                v-if="row.sifat_surat"
+                                class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                                :class="sifatSuratBadge(row.sifat_surat).class"
+                            >
+                                {{ sifatSuratBadge(row.sifat_surat).label }}
+                            </span>
+                        </div>
                         <p class="mt-2 line-clamp-2 text-sm text-slate-600">{{ row.perihal }}</p>
                     </button>
                     </div>
@@ -191,8 +196,6 @@ const fileUrl = (row) => {
                             :show-view="false"
                             @edit="emit('edit', $event)"
                             @label="emit('label', $event)"
-                            @pinjam="emit('pinjam', $event)"
-                            @kembalikan="emit('kembalikan', $event)"
                             @settersedia="emit('settersedia', $event)"
                             @tandahilang="emit('tandahilang', $event)"
                             @delete="emit('delete', $event)"
@@ -253,7 +256,16 @@ const fileUrl = (row) => {
                             </button>
                         </td>
                         <td class="min-w-[180px] px-2.5 py-3 align-top sm:px-4">
-                            <div class="break-words font-semibold text-slate-800">{{ row.nomor_surat }}</div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <div class="break-words font-semibold text-slate-800">{{ row.nomor_surat }}</div>
+                                <span
+                                    v-if="row.sifat_surat"
+                                    class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                                    :class="sifatSuratBadge(row.sifat_surat).class"
+                                >
+                                    {{ sifatSuratBadge(row.sifat_surat).label }}
+                                </span>
+                            </div>
                             <div class="mt-0.5 text-xs text-slate-500">
                                 {{ formatDate(row.tanggal_surat) }} • <span class="truncate">{{ pihak(row) }}</span>
                             </div>
@@ -304,8 +316,6 @@ const fileUrl = (row) => {
                                 :show-view="false"
                                 @edit="emit('edit', $event)"
                                 @label="emit('label', $event)"
-                                @pinjam="emit('pinjam', $event)"
-                                @kembalikan="emit('kembalikan', $event)"
                                 @settersedia="emit('settersedia', $event)"
                                 @tandahilang="emit('tandahilang', $event)"
                                 @delete="emit('delete', $event)"

@@ -1,8 +1,10 @@
 <script setup>
 import ActionButtons from '@/Components/ActionButtons.vue';
+import AppIcon from '@/Components/AppIcon.vue';
 import Modal from '@/Components/Modal.vue';
 import { Link } from '@inertiajs/vue3';
 import { posisiLokasi } from '@/utils/posisiLokasi';
+import { sifatSuratBadge } from '@/utils/sifatSurat';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -16,11 +18,15 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['close', 'edit', 'label', 'pinjam', 'kembalikan', 'settersedia', 'tandahilang']);
+const emit = defineEmits(['close', 'edit', 'label', 'settersedia', 'tandahilang']);
 
 const formatDate = (value) => (value ? String(value).substring(0, 10) : '-');
 
-const titikRakLabel = computed(() => posisiLokasi(props.arsip) || 'Belum diisi');
+const titikRakLabel = computed(() => {
+    const p = posisiLokasi(props.arsip);
+    if (!p.tersedia) return 'Belum diisi';
+    return [p.rak, p.boks].filter(Boolean).join(' · ');
+});
 
 const pihakLabel = computed(() => {
     if (!props.arsip) return '-';
@@ -30,17 +36,14 @@ const pihakLabel = computed(() => {
     return props.arsip.tujuan_instansi || '-';
 });
 
+const sifatBadge = computed(() => sifatSuratBadge(props.arsip?.sifat_surat));
+
 const statusBadge = computed(() => {
     const map = {
         tersedia: {
             label: 'Tersimpan',
             class: 'bg-emerald-50 text-emerald-800 ring-emerald-300',
             dot: 'bg-emerald-500',
-        },
-        dipinjam: {
-            label: 'Dipinjam',
-            class: 'bg-amber-50 text-amber-900 ring-amber-300',
-            dot: 'bg-amber-500',
         },
         hilang: {
             label: 'Hilang',
@@ -118,6 +121,13 @@ const retensiBadge = computed(() => {
                             >
                                 <span class="h-2 w-2 rounded-full" :class="statusBadge.dot" />
                                 {{ statusBadge.label }}
+                            </span>
+                            <span
+                                v-if="arsip.sifat_surat"
+                                class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                                :class="sifatBadge.class"
+                            >
+                                {{ sifatBadge.label }}
                             </span>
                             <span
                                 v-if="retensiBadge"
@@ -204,8 +214,6 @@ const retensiBadge = computed(() => {
                     :show-dropdown="false"
                     @edit="emit('edit', $event)"
                     @label="emit('label', $event)"
-                    @pinjam="emit('pinjam', $event)"
-                    @kembalikan="emit('kembalikan', $event)"
                     @settersedia="emit('settersedia', $event)"
                     @tandahilang="emit('tandahilang', $event)"
                 />

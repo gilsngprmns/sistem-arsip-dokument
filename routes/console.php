@@ -17,3 +17,4 @@ Artisan::command('inspire', function () {
 | tiap 15 menit agar jadwal ini tereksekusi (PC harus menyala di jam itu).
 */
 Schedule::command('arsip:cadangkan')->dailyAt('02:00');
+Schedule::command('backup:auto-weekly')->dailyAt('01:30');
