@@ -36,7 +36,14 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    next_kode_by_seksi: {
+        type: Object,
+        default: () => ({}),
+    },
 });
+
+const originalSeksiId = props.arsip.seksi_id;
+const originalKodeArsip = props.arsip.kode_arsip;
 
 const form = useForm({
     kode_arsip: props.arsip.kode_arsip,
@@ -67,6 +74,29 @@ const form = useForm({
     retensi_kategori: props.arsip.retensi_kategori ?? 'ringan_5_tahun',
     retensi_tahun: props.arsip.retensi_tahun ?? '',
 });
+
+const isSeksiBerpindah = computed(
+    () => String(form.seksi_id) !== String(originalSeksiId),
+);
+
+const kodeArsipHelpText = computed(() =>
+    isSeksiBerpindah.value
+        ? 'Pratinjau kode arsip baru untuk seksi tujuan (tersimpan setelah klik Simpan).'
+        : 'Nomor arsip bersifat permanen, akan berubah hanya jika seksi berpindah.',
+);
+
+const resolveNextKode = (seksiId) => {
+    const map = props.next_kode_by_seksi ?? {};
+    return map[seksiId] ?? map[String(seksiId)] ?? map[Number(seksiId)] ?? '';
+};
+
+const syncEditKodePreview = () => {
+    if (!isSeksiBerpindah.value) {
+        form.kode_arsip = originalKodeArsip;
+        return;
+    }
+    form.kode_arsip = resolveNextKode(form.seksi_id) || originalKodeArsip;
+};
 
 const isSeksiPemerintahan = computed(() => {
     const seksi = props.seksiList.find((s) => String(s.id) === String(form.seksi_id));
@@ -101,6 +131,8 @@ const filteredBoksList = computed(() => {
 watch(
     () => form.seksi_id,
     () => {
+        syncEditKodePreview();
+
         const stillValid = form.rak_id
             ? filteredRakList.value.some((rak) => Number(rak.id) === Number(form.rak_id))
             : true;
@@ -260,7 +292,7 @@ const submit = () => {
                         readonly
                         class="mt-1 block w-full rounded-xl border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 cursor-not-allowed"
                     />
-                    <p class="mt-1 text-xs text-slate-400">Nomor arsip bersifat permanen, akan berubah hanya jika seksi berpindah.</p>
+                    <p class="mt-1 text-xs text-slate-400">{{ kodeArsipHelpText }}</p>
                 </div>
 
                 <div>

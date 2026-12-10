@@ -2,13 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\BoksArsip;
 use App\Models\DokumenArsip;
 use App\Models\RakArsip;
+use App\Models\RiwayatSirkulasi;
 use App\Models\Seksi;
 use App\Models\User;
 use App\Services\ArsipNumberGeneratorService;
+use App\Services\UnifiedQrCodeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ArsipNumberTest extends TestCase
@@ -145,9 +149,12 @@ class ArsipNumberTest extends TestCase
         ]);
     }
 
-    public function test_update_moves_seksi_generates_new_number(): void
+    public function test_update_moves_seksi_generates_new_number_and_syncs_qr(): void
     {
-        $seksiA = Seksi::create(['kode_seksi' => 'PEM', 'nama_seksi' => 'Pemerintahan']);
+        config(['app.url' => 'http://localhost']);
+        Storage::fake('public');
+
+        $seksiA = Seksi::create(['kode_seksi' => 'KSR', 'nama_seksi' => 'Kesekretariatan']);
         $seksiB = Seksi::create(['kode_seksi' => 'EKB', 'nama_seksi' => 'Ekonomi Pembangunan']);
         $admin = User::factory()->create(['role' => 'admin']);
         $rakA = RakArsip::create(['seksi_id' => $seksiA->id, 'kode_rak' => 'RAK-A', 'nama_rak' => 'Rak A', 'is_active' => true]);
@@ -155,12 +162,30 @@ class ArsipNumberTest extends TestCase
         $rakB = RakArsip::create(['seksi_id' => $seksiB->id, 'kode_rak' => 'RAK-B', 'nama_rak' => 'Rak B', 'is_active' => true]);
         $boksB = BoksArsip::create(['rak_id' => $rakB->id, 'kode_boks' => 'BOK-B', 'kapasitas' => 10, 'is_active' => true]);
 
+        // Dokumen EKB yang sudah ada -> nomor berikutnya harus 0002
+        DokumenArsip::create([
+            'seksi_id' => $seksiB->id,
+            'rak_id' => $rakB->id,
+            'boks_id' => $boksB->id,
+            'kode_arsip' => 'ARS-EKB-0001',
+            'nomor_surat' => '000/EKB/'.now()->year,
+            'perihal' => 'Dokumen EKB existing',
+            'jenis_surat' => 'masuk',
+            'sifat_surat' => 'biasa',
+            'tanggal_surat' => now()->toDateString(),
+        ]);
+
+        $legacyQrPath = 'qrcodes/ARS-KSR-0001-old.svg';
+        Storage::disk('public')->put($legacyQrPath, '<svg></svg>');
+
         $this->actingAs($admin)->post('/arsip', $this->payloadStore($seksiA->id, $rakA->id, $boksA->id, 'Dokumen awal'));
         $doc = DokumenArsip::where('perihal', 'Dokumen awal')->first();
-        $this->assertSame('ARS-PEM-0001', $doc->kode_arsip);
+        $this->assertSame('ARS-KSR-0001', $doc->kode_arsip);
+        $doc->update(['qr_code_path' => $legacyQrPath]);
+        $oldKode = $doc->kode_arsip;
 
         // Pindah ke seksi EKB
-        $this->actingAs($admin)->put('/arsip/' . $doc->kode_arsip, [
+        $response = $this->actingAs($admin)->put('/arsip/'.$oldKode, [
             'nomor_surat' => $doc->nomor_surat,
             'perihal' => $doc->perihal,
             'jenis_surat' => $doc->jenis_surat,
@@ -172,8 +197,38 @@ class ArsipNumberTest extends TestCase
         ]);
 
         $doc->refresh();
-        $this->assertSame('ARS-EKB-0001', $doc->kode_arsip);
+        $this->assertSame('ARS-EKB-0002', $doc->kode_arsip);
         $this->assertSame($seksiB->id, $doc->seksi_id);
+        $this->assertNull($doc->qr_code_path);
+        Storage::disk('public')->assertMissing($legacyQrPath);
+
+        $qr = app(UnifiedQrCodeService::class);
+        $this->assertSame(
+            'http://localhost/arsip/ARS-EKB-0002',
+            $qr->payloadForDocument($doc->kode_arsip)
+        );
+        $this->actingAs($admin)
+            ->get(route('arsip.qr', ['arsip' => $doc->kode_arsip]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/svg+xml');
+
+        $this->assertDatabaseHas('activity_logs', [
+            'action' => 'arsip.pindah_seksi',
+            'target_id' => $doc->id,
+            'target_label' => 'ARS-EKB-0002',
+        ]);
+        $log = ActivityLog::where('action', 'arsip.pindah_seksi')->where('target_id', $doc->id)->first();
+        $this->assertSame('ARS-KSR-0001', $log->metadata['old_kode_arsip'] ?? null);
+        $this->assertSame('ARS-EKB-0002', $log->metadata['new_kode_arsip'] ?? null);
+
+        $this->assertTrue(
+            RiwayatSirkulasi::where('dokumen_arsip_id', $doc->id)
+                ->where('jenis_aksi', 'diarsipkan')
+                ->where('keterangan', 'like', '%ARS-KSR-0001%')
+                ->exists()
+        );
+
+        $response->assertRedirect(route('arsip.show', $doc));
     }
 
     public function test_update_same_seksi_keeps_same_number(): void
@@ -185,7 +240,7 @@ class ArsipNumberTest extends TestCase
         $this->assertSame('ARS-PEM-0001', $doc->kode_arsip);
 
         // Update tanpa pindah seksi
-        $this->actingAs($admin)->put('/arsip/' . $doc->kode_arsip, [
+        $this->actingAs($admin)->put('/arsip/'.$doc->kode_arsip, [
             'nomor_surat' => $doc->nomor_surat,
             'perihal' => 'Dokumen diperbarui',
             'jenis_surat' => $doc->jenis_surat,
@@ -198,6 +253,37 @@ class ArsipNumberTest extends TestCase
 
         $doc->refresh();
         $this->assertSame('ARS-PEM-0001', $doc->kode_arsip, 'Kode tidak berubah saat seksi tetap');
+        $this->assertFalse(
+            ActivityLog::where('action', 'arsip.pindah_seksi')->where('target_id', $doc->id)->exists(),
+            'Pindah seksi tidak boleh dicatat bila seksi tetap'
+        );
+    }
+
+    public function test_index_and_edit_receive_next_kode_by_seksi(): void
+    {
+        $seksi = Seksi::create(['kode_seksi' => 'KSR', 'nama_seksi' => 'Kesekretariatan']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $rak = RakArsip::create(['seksi_id' => $seksi->id, 'kode_rak' => 'RAK-KSR', 'nama_rak' => 'Rak KSR', 'is_active' => true]);
+        $boks = BoksArsip::create(['rak_id' => $rak->id, 'kode_boks' => 'BOK-KSR', 'kapasitas' => 10, 'is_active' => true]);
+
+        $this->actingAs($admin)->post('/arsip', $this->payloadStore($seksi->id, $rak->id, $boks->id, 'Dokumen KSR'));
+        $doc = DokumenArsip::where('perihal', 'Dokumen KSR')->first();
+
+        $this->actingAs($admin)
+            ->get(route('arsip.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('next_kode_by_seksi')
+                ->where('next_kode_by_seksi.'.$seksi->id, 'ARS-KSR-0002')
+            );
+
+        $this->actingAs($admin)
+            ->get(route('arsip.edit', $doc))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('next_kode_by_seksi')
+                ->where('next_kode_by_seksi.'.$seksi->id, 'ARS-KSR-0002')
+            );
     }
 
     public function test_sequence_continues_past_9999_without_reset(): void

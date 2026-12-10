@@ -60,6 +60,7 @@ class ArsipController extends Controller
             'retensiAlert' => $retensiAlert,
             'rakList' => $this->rakList(),
             'boksList' => $this->boksList(),
+            'next_kode_by_seksi' => app(ArsipNumberGeneratorService::class)->nextNumberMapFor($request->user()),
             'filters' => [
                 'seksi_id' => $request->input('seksi_id'),
                 'status' => $request->input('status', 'semua'),
@@ -245,6 +246,7 @@ class ArsipController extends Controller
             'seksiList' => Seksi::orderByOrganisasi()->get(['id', 'nama_seksi', 'kode_seksi']),
             'rakList' => $this->rakList(),
             'boksList' => $this->boksList(),
+            'next_kode_by_seksi' => app(ArsipNumberGeneratorService::class)->nextNumberMapFor(request()->user()),
         ]);
     }
 
@@ -286,9 +288,11 @@ class ArsipController extends Controller
             }
         }
 
-        // Simpan seksi_id lama untuk mendeteksi pindah seksi
+        // Simpan seksi_id & kode lama untuk mendeteksi pindah seksi
         $oldSeksiId = (int) $arsip->seksi_id;
         $newSeksiId = isset($data['seksi_id']) ? (int) $data['seksi_id'] : $oldSeksiId;
+        $oldKodeArsip = (string) $arsip->kode_arsip;
+        $oldQrCodePath = $arsip->qr_code_path;
 
         // Tahap 6: selalu hitung ulang tanggal kedaluwarsa jika dokumen punya retensi kategori,
         // atau jika tanggal_surat / retensi_kategori / retensi_tahun ikut terubah di form ini.
@@ -319,15 +323,85 @@ class ArsipController extends Controller
             $data['tanggal_kedaluwarsa'] = $arsip->tanggal_kedaluwarsa;
         }
 
-        DB::transaction(function () use ($arsip, $data, $oldSeksiId, $newSeksiId) {
+        $kodeBerpindah = false;
+        $newKodeArsip = $oldKodeArsip;
+
+        DB::transaction(function () use (
+            $arsip,
+            $data,
+            $oldSeksiId,
+            $newSeksiId,
+            $oldKodeArsip,
+            $oldQrCodePath,
+            $request,
+            &$kodeBerpindah,
+            &$newKodeArsip,
+        ) {
             $arsip->update($data);
 
-            // Pindah seksi → generate nomor baru di seksi tujuan
+            // Jika seksi tetap sama: pertahankan kode_arsip lama.
+            // Jika seksi berpindah: generate nomor baru di seksi tujuan (sama seperti store).
             if ($newSeksiId !== $oldSeksiId) {
                 $newSeksi = Seksi::findOrFail($newSeksiId);
+                $newKodeArsip = app(ArsipNumberGeneratorService::class)->nextFor($newSeksi);
+                $kodeBerpindah = true;
+
                 $arsip->update([
-                    'kode_arsip' => app(ArsipNumberGeneratorService::class)->nextFor($newSeksi),
+                    'kode_arsip' => $newKodeArsip,
+                    // QR dokumen digenerate on-demand dari kode_arsip; bersihkan path lama.
+                    'qr_code_path' => null,
                 ]);
+
+                $this->hapusFileQrLama($oldQrCodePath);
+
+                $oldSeksi = Seksi::find($oldSeksiId);
+                $oldSeksiLabel = $oldSeksi?->nama_seksi ?? ('#'.$oldSeksiId);
+                $newSeksiLabel = $newSeksi->nama_seksi;
+
+                ActivityLog::create([
+                    'user_id' => $request->user()->id,
+                    'action' => 'arsip.pindah_seksi',
+                    'route_name' => 'arsip.update',
+                    'method' => 'PUT',
+                    'description' => sprintf(
+                        'Memindahkan dokumen dari Seksi %s ke Seksi %s; kode arsip berubah dari %s ke %s.',
+                        $oldSeksiLabel,
+                        $newSeksiLabel,
+                        $oldKodeArsip,
+                        $newKodeArsip
+                    ),
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                    'metadata' => [
+                        'old_seksi_id' => $oldSeksiId,
+                        'new_seksi_id' => $newSeksiId,
+                        'old_kode_arsip' => $oldKodeArsip,
+                        'new_kode_arsip' => $newKodeArsip,
+                    ],
+                    'old_values' => [
+                        'seksi_id' => $oldSeksiId,
+                        'kode_arsip' => $oldKodeArsip,
+                    ],
+                    'new_values' => [
+                        'seksi_id' => $newSeksiId,
+                        'kode_arsip' => $newKodeArsip,
+                    ],
+                    'target_type' => 'dokumen',
+                    'target_id' => $arsip->id,
+                    'target_label' => $newKodeArsip,
+                ]);
+
+                $this->catatSirkulasi(
+                    $arsip,
+                    $request->user()->id,
+                    'diarsipkan',
+                    null,
+                    sprintf(
+                        'Pindah seksi: kode arsip %s diganti menjadi %s.',
+                        $oldKodeArsip,
+                        $newKodeArsip
+                    ),
+                );
             }
         });
 
@@ -335,9 +409,37 @@ class ArsipController extends Controller
             $encryptionService->deleteOldFile($oldAttachment);
         }
 
+        $successMessage = $kodeBerpindah
+            ? sprintf('Dokumen arsip berhasil diperbarui. Kode arsip berubah menjadi %s.', $newKodeArsip)
+            : 'Dokumen arsip berhasil diperbarui.';
+
+        // Binding rute memakai kode_arsip; setelah pindah seksi jangan kembali ke URL lama.
+        if ($kodeBerpindah) {
+            return redirect()
+                ->route('arsip.show', $arsip)
+                ->with('success', $successMessage);
+        }
+
         return redirect()
             ->back()
-            ->with('success', 'Dokumen arsip berhasil diperbarui.');
+            ->with('success', $successMessage);
+    }
+
+    /**
+     * Hapus file QR dokumen lama (warisan) bila path tersimpan berbeda / masih ada di disk.
+     * QR modern digenerate on-demand; path lama hanya dibersihkan agar tidak menyesatkan.
+     */
+    protected function hapusFileQrLama(?string $qrCodePath): void
+    {
+        if (blank($qrCodePath)) {
+            return;
+        }
+
+        foreach (['public', 'local'] as $disk) {
+            if (Storage::disk($disk)->exists($qrCodePath)) {
+                Storage::disk($disk)->delete($qrCodePath);
+            }
+        }
     }
 
     /**

@@ -35,6 +35,10 @@ const props = defineProps({
         type: Object,
         default: null,
     },
+    nextKodeBySeksi: {
+        type: Object,
+        default: () => ({}),
+    },
     onFinish: {
         type: Function,
         default: null,
@@ -86,6 +90,10 @@ const emptyForm = () => ({
 
 const form = useForm(emptyForm());
 
+/** Seksi & kode asli dokumen saat modal edit dibuka (untuk pratinjau pindah seksi). */
+const originalSeksiId = ref(null);
+const originalKodeArsip = ref('');
+
 const filteredBoksList = computed(() => {
     if (!form.rak_id) return [];
     return (props.boksList ?? []).filter((boks) => Number(boks.rak_id) === Number(form.rak_id));
@@ -130,6 +138,41 @@ const title = computed(() =>
     props.mode === 'edit' ? 'Perbarui Metadata Berkas' : 'Perekaman Berkas Arsip Baru',
 );
 
+const isSeksiBerpindah = computed(() => {
+    if (props.mode !== 'edit' || originalSeksiId.value === null || originalSeksiId.value === '') {
+        return false;
+    }
+    return String(form.seksi_id) !== String(originalSeksiId.value);
+});
+
+const kodeArsipHelpText = computed(() => {
+    if (props.mode === 'edit') {
+        return isSeksiBerpindah.value
+            ? 'Pratinjau kode arsip baru untuk seksi tujuan (tersimpan setelah klik Simpan).'
+            : 'Nomor arsip bersifat permanen, akan berubah hanya jika seksi berpindah.';
+    }
+    return 'Nomor dibuat otomatis oleh sistem setelah Seksi dipilih.';
+});
+
+const resolveNextKode = (seksiId) => {
+    if (seksiId === null || seksiId === undefined || seksiId === '') {
+        return '';
+    }
+    const map = props.nextKodeBySeksi ?? {};
+    return map[seksiId] ?? map[String(seksiId)] ?? map[Number(seksiId)] ?? '';
+};
+
+const syncEditKodePreview = () => {
+    if (props.mode !== 'edit') {
+        return;
+    }
+    if (!isSeksiBerpindah.value) {
+        form.kode_arsip = originalKodeArsip.value;
+        return;
+    }
+    form.kode_arsip = resolveNextKode(form.seksi_id) || originalKodeArsip.value;
+};
+
 const fillForm = () => {
     const data =
         props.mode === 'edit' && props.initialData
@@ -157,6 +200,15 @@ const fillForm = () => {
                   keterangan_profiling: props.initialData.keterangan_profiling ?? '',
               }
             : emptyForm();
+
+    // Set baseline dulu agar watch seksi_id tidak menimpa pratinjau saat Object.assign.
+    if (props.mode === 'edit') {
+        originalSeksiId.value = data.seksi_id ?? null;
+        originalKodeArsip.value = data.kode_arsip ?? '';
+    } else {
+        originalSeksiId.value = null;
+        originalKodeArsip.value = '';
+    }
 
     form.clearErrors();
     Object.assign(form, data);
@@ -199,8 +251,15 @@ watch(
     (seksiId) => {
         if (props.mode === 'create') {
             fetchPreview(seksiId);
+        } else {
+            syncEditKodePreview();
         }
-        if (!form.rak_id) return;
+        if (!form.rak_id) {
+            if (!isSeksiPemerintahan.value) {
+                form.jenis_dokumen = 'umum';
+            }
+            return;
+        }
         const stillValid = filteredRakList.value.some((rak) => Number(rak.id) === Number(form.rak_id));
         if (!stillValid) {
             form.rak_id = '';
@@ -332,9 +391,7 @@ const submit = () => {
                         class="mt-1 block w-full rounded-lg border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 cursor-not-allowed"
                     />
                     <p class="mt-1 text-xs text-slate-400">
-                        {{ mode === 'edit'
-                            ? 'Nomor arsip bersifat permanen, akan berubah hanya jika seksi berpindah.'
-                            : 'Nomor dibuat otomatis oleh sistem setelah Seksi dipilih.' }}
+                        {{ kodeArsipHelpText }}
                     </p>
                 </div>
                 <div>

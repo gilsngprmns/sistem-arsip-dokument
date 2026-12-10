@@ -39,12 +39,17 @@ const props = defineProps({
             metadata_kosong: false,
         }),
     },
+    next_kode_by_seksi: {
+        type: Object,
+        default: () => ({}),
+    },
 });
 
 const page = usePage();
 const seksiList = computed(() => page.props.seksiList ?? []);
 const rakList = computed(() => page.props.rakList ?? []);
 const boksList = computed(() => page.props.boksList ?? []);
+const nextKodeBySeksi = computed(() => props.next_kode_by_seksi ?? {});
 const flashSuccess = computed(() => page.props.flash?.success);
 const flashVisible = ref(false);
 let flashTimer = null;
@@ -833,6 +838,7 @@ onUnmounted(() => {
         :seksi-list="seksiList"
         :rak-list="rakList"
         :boks-list="boksList"
+        :next-kode-by-seksi="nextKodeBySeksi"
         :initial-data="editingArsip"
         @close="closeForm"
     />
